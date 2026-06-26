@@ -149,6 +149,14 @@ CREATE TABLE IF NOT EXISTS vendor_stock (
   occupation TEXT DEFAULT '',
   PRIMARY KEY (npc_id, good_id)
 );
+
+-- 玩家数值与需求（Phase 4 / WX-NEED-REQ-001）。每角色生命值 + 体力；体力按 game tick 惰性衰减。
+CREATE TABLE IF NOT EXISTS character_needs (
+  character_id TEXT PRIMARY KEY,
+  hp INTEGER NOT NULL DEFAULT 100 CHECK (hp >= 0 AND hp <= 100),
+  stamina INTEGER NOT NULL DEFAULT 100 CHECK (stamina >= 0 AND stamina <= 100),
+  updated_tick INTEGER NOT NULL DEFAULT 0
+);
 `;
 
 export function initDatabase(dbPath?: string): Database.Database {

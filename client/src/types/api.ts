@@ -83,6 +83,22 @@ export interface BuyResult {
   inventory?: InventoryItemInfo[];
 }
 
+// 玩家数值与需求（Phase 4 / WX-NEED-REQ-002）
+export interface NeedsInfo {
+  characterId: string;
+  hp: number;
+  stamina: number;
+  max: number;
+}
+
+export interface UseItemResult {
+  ok: boolean;
+  code?: string;
+  error?: string;
+  needs?: { hp: number; stamina: number; max: number };
+  inventory?: InventoryItemInfo[];
+}
+
 // 多地图（WX-MAP-REQ-005）
 export interface MapPortal {
   x: number;

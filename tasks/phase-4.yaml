@@ -1,0 +1,57 @@
+phase: phase-4
+tasks:
+  - id: TASK-P4-001
+    title: 需求数据模型 + 体力衰减纯函数 + 播种/重启恢复
+    status: done
+    requirements: [WX-NEED-REQ-001]
+    acceptanceCriteria: [WX-NEED-AC-001]
+    allowedPaths: ["server/src/store/**", "server/src/core/needs.ts", "server/src/services/economy-seed.ts", "server/src/services/app-context.ts", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**"]
+    inputs: [spec/005-phase-4-needs.md, docs/adr/ADR-0005-needs.md]
+    outputs: [server/src/store/db.ts, server/src/store/needs-store.ts, server/src/core/needs.ts, test/needs-store.test.ts, test/needs-rules.test.ts]
+    commands: [npm test]
+    evidence: [needs-store-test, needs-rules-test]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P4-002
+    title: 物品→效果 + use-item / needs 端点（落库 + 事件）
+    status: done
+    requirements: [WX-NEED-REQ-002, WX-SEC-REQ-001]
+    acceptanceCriteria: [WX-NEED-AC-002]
+    allowedPaths: ["server/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**"]
+    inputs: [spec/005-phase-4-needs.md]
+    outputs: [server/src/api/routes/needs.ts, server/src/types/simulation.ts, server/src/index.ts, test/use-item.test.ts]
+    commands: [npm test]
+    evidence: [use-item-test]
+    dependsOn: [TASK-P4-001]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P4-003
+    title: 软惩罚 — 体力0→禁加速跑（gateSprintByStamina + PlayerController）
+    status: done
+    requirements: [WX-NEED-REQ-003]
+    acceptanceCriteria: [WX-NEED-AC-003]
+    allowedPaths: ["client/src/systems/**", "**/*.test.ts"]
+    forbiddenPaths: ["server/src/store/**", "generators/**"]
+    inputs: [spec/005-phase-4-needs.md]
+    outputs: [client/src/systems/player-movement.ts, client/src/systems/PlayerController.ts, test/needs-rules.test.ts]
+    commands: [npm test]
+    evidence: [needs-rules-test]
+    dependsOn: [TASK-P4-002]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P4-004
+    title: 数值 HUD + 背包「用」按钮
+    status: done
+    requirements: [WX-NEED-REQ-004]
+    acceptanceCriteria: [WX-NEED-AC-004]
+    allowedPaths: ["client/src/**", "**/*.spec.ts"]
+    forbiddenPaths: ["server/src/store/**", "generators/**"]
+    inputs: [spec/005-phase-4-needs.md]
+    outputs: [client/src/ui/panels/NeedsHud.tsx, client/src/ui/panels/ShopPanel.tsx, client/src/ui/App.tsx, client/src/ui/services/api-client.ts, client/src/types/api.ts, e2e/needs.spec.ts]
+    commands: [npm run test:e2e]
+    evidence: [playwright-screenshot]
+    dependsOn: [TASK-P4-003]
+    failurePolicy: stop-and-record

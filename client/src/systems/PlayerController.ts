@@ -14,6 +14,7 @@ import {
   createSprintState,
   noteDirectionPress,
   releaseSprint,
+  gateSprintByStamina,
   SPRINT_SPEED_MULTIPLIER,
   type Dir,
   type MoveKeys,
@@ -31,6 +32,8 @@ export class PlayerController {
   private lastSentY = 0;
   private wasMoving = false;
   private sprint: SprintState = createSprintState();
+  // Phase 4：被控角色当前体力（由 NeedsHud 轮询广播）。≤0 时禁用加速跑（WX-NEED-REQ-003）。
+  private controlledStamina = 100;
 
   private keyW?: Phaser.Input.Keyboard.Key;
   private keyA?: Phaser.Input.Keyboard.Key;
@@ -68,6 +71,7 @@ export class PlayerController {
       const onDirDown = (dir: Dir) => (_key: unknown, event?: KeyboardEvent) => {
         if (!this.controlledId) return;
         if (event?.repeat) return;
+        if (this.controlledStamina <= 0) return; // 体力耗尽 → 不进入加速跑。
         // 用 DOM 事件时间戳（按键真实发生时刻），不受帧率/事件队列处理延迟影响。
         const now = event?.timeStamp ?? performance.now();
         this.sprint = noteDirectionPress(this.sprint, dir, now);
@@ -99,15 +103,23 @@ export class PlayerController {
     this.eventBus.on("control_release", () => {
       void this.release();
     });
+
+    // Phase 4：接收被控角色体力，体力≤0 时立即退出加速跑（软惩罚）。
+    this.eventBus.on("needs_update", (payload: { characterId: string | null; stamina: number }) => {
+      if (payload.characterId && payload.characterId === this.controlledId) {
+        this.controlledStamina = payload.stamina;
+        this.sprint = gateSprintByStamina(this.sprint, this.controlledStamina);
+      }
+    });
   }
 
   get controlledCharacterId(): string | null {
     return this.controlledId;
   }
 
-  /** 当前是否处于双击加速跑（供 e2e/调试只读）。 */
+  /** 当前是否处于双击加速跑（供 e2e/调试只读）；体力≤0 时恒为 false。 */
   get sprinting(): boolean {
-    return this.sprint.sprinting;
+    return this.controlledStamina > 0 && this.sprint.sprinting;
   }
 
   async takeControl(charId: string): Promise<void> {
@@ -130,6 +142,7 @@ export class PlayerController {
 
     this.controlledId = charId;
     this.sprite = sprite;
+    this.controlledStamina = 100; // 重置，待 NeedsHud 首次广播真实体力。
     sprite.stopMoving();
     sprite.setControlHighlight(true);
     this.lastSentX = Math.round(sprite.x);
@@ -196,9 +209,9 @@ export class PlayerController {
     // WASD 取消正在进行的点击寻路。
     if (this.sprite.isMoving) this.sprite.stopMoving();
 
-    // 与角色自己寻路/游走同速（CharacterSprite.getWalkSpeed）；加速跑 ×1.5。
-    const speed =
-      this.sprite.getWalkSpeed() * (this.sprint.sprinting ? SPRINT_SPEED_MULTIPLIER : 1);
+    // 与角色自己寻路/游走同速（CharacterSprite.getWalkSpeed）；加速跑 ×1.5（体力>0 才生效）。
+    const sprinting = this.controlledStamina > 0 && this.sprint.sprinting;
+    const speed = this.sprite.getWalkSpeed() * (sprinting ? SPRINT_SPEED_MULTIPLIER : 1);
     const next = computeWasdStep(
       this.mapManager,
       { x: this.sprite.x, y: this.sprite.y },

@@ -95,6 +95,22 @@ export function ShopPanel({ eventBus, selectedCharId, onClose }: ShopPanelProps)
     [vendor, buyerId],
   );
 
+  const handleUse = useCallback(
+    async (name: string, kind: string) => {
+      if (!buyerId) return;
+      const r = await apiClient.useItem(buyerId, name, kind);
+      if (r.ok) {
+        const inv = await apiClient.getInventory(buyerId);
+        setInventory(inv);
+        eventBus.emit("needs_refresh"); // 让 NeedsHud 立即刷新状态条。
+        setStatus(`用了${name}（❤️${r.needs?.hp ?? "?"} ⚡${r.needs?.stamina ?? "?"}）`);
+      } else {
+        setStatus(`用不了：${r.error ?? r.code ?? "未知"}`);
+      }
+    },
+    [buyerId, eventBus],
+  );
+
   if (!vendor) return null;
 
   const gold = vendor.buyerGold ?? inventory?.gold ?? 0;
@@ -146,14 +162,26 @@ export function ShopPanel({ eventBus, selectedCharId, onClose }: ShopPanelProps)
             <span>
               {it.name} <span style={{ opacity: 0.7 }}>×{it.qty}</span>
             </span>
-            <button
-              type="button"
-              style={sellBtnStyle}
-              data-testid={`sell-${it.name}`}
-              onClick={() => void handleSell(it.name, it.kind)}
-            >
-              卖 {GOLD}3
-            </button>
+            <span style={{ display: "flex", gap: 6 }}>
+              {it.kind === "consumable" && (
+                <button
+                  type="button"
+                  style={useBtnStyle}
+                  data-testid={`use-${it.name}`}
+                  onClick={() => void handleUse(it.name, it.kind)}
+                >
+                  用
+                </button>
+              )}
+              <button
+                type="button"
+                style={sellBtnStyle}
+                data-testid={`sell-${it.name}`}
+                onClick={() => void handleSell(it.name, it.kind)}
+              >
+                卖 {GOLD}3
+              </button>
+            </span>
           </div>
         ))}
       </div>
@@ -231,6 +259,16 @@ const sellBtnStyle: React.CSSProperties = {
   borderRadius: 7,
   padding: "5px 10px",
   fontWeight: 600,
+  cursor: "pointer",
+};
+
+const useBtnStyle: React.CSSProperties = {
+  background: "#7ee081",
+  color: "#10331a",
+  border: "none",
+  borderRadius: 7,
+  padding: "5px 12px",
+  fontWeight: 700,
   cursor: "pointer",
 };
 

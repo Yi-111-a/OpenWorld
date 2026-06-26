@@ -10,6 +10,7 @@ import { initDatabase, closeDb } from "../store/db.js";
 import { reloadConfigs } from "../utils/config-loader.js";
 import { TimelineManager } from "./timeline-manager.js";
 import { seedEconomy } from "./economy-seed.js";
+import { absoluteTick } from "../utils/time-helpers.js";
 import type { SceneConfig } from "../types/index.js";
 import type { InitFrameCharacter } from "./timeline-manager.js";
 
@@ -163,8 +164,12 @@ export class AppContext {
     this.characterManager = new CharacterManager(this.worldManager);
     this.characterManager.initialize();
 
-    // Phase 3：播种经济初值（钱包 + 商贩存量）。缺省播种，重启从世界 DB 恢复（WX-ECON-REQ-007）。
-    seedEconomy(this.characterManager.getAllProfiles(), this.worldDirPath);
+    // Phase 3/4：播种经济初值（钱包 + 商贩存量）+ 需求初值（满生命/满体力）。缺省播种，重启从世界 DB 恢复。
+    seedEconomy(
+      this.characterManager.getAllProfiles(),
+      this.worldDirPath,
+      absoluteTick(this.worldManager.getCurrentTime()),
+    );
 
     if (!this.llmClient) {
       this.llmClient = new LLMClient();

@@ -13,6 +13,7 @@ import { SceneTransition } from "./panels/SceneTransition";
 import { WorldIntroBanner } from "./panels/WorldIntroBanner";
 import { ControlHud } from "./panels/ControlHud";
 import { ShopPanel } from "./panels/ShopPanel";
+import { NeedsHud } from "./panels/NeedsHud";
 import { WorldMap } from "./panels/WorldMap";
 import { Timeline } from "./pages/Timeline";
 import { CreateWorldPage } from "./pages/CreateWorldPage";
@@ -476,6 +477,7 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
           <WorldMap eventBus={eventBus} />
           <ControlHud eventBus={eventBus} selectedCharId={selectedCharId} />
           <ShopPanel eventBus={eventBus} selectedCharId={selectedCharId} onClose={() => setSelectedCharId(null)} />
+          <NeedsHud eventBus={eventBus} />
           <SceneTransition
             day={gameTime.day + (transitionPhase === "ending" ? 1 : 0)}
             phase={transitionPhase}

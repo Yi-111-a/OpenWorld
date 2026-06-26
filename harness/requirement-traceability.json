@@ -377,6 +377,38 @@
       "tasks": ["TASK-P3-002", "TASK-P3-005"],
       "tests": ["WX-ECON-TEST-008"],
       "evidence": ["evidence/phase-3"]
+    },
+    {
+      "id": "WX-NEED-REQ-001",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-NEED-AC-001"],
+      "tasks": ["TASK-P4-001"],
+      "tests": ["WX-NEED-TEST-001"],
+      "evidence": ["evidence/phase-4"]
+    },
+    {
+      "id": "WX-NEED-REQ-002",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-NEED-AC-002"],
+      "tasks": ["TASK-P4-002"],
+      "tests": ["WX-NEED-TEST-002"],
+      "evidence": ["evidence/phase-4"]
+    },
+    {
+      "id": "WX-NEED-REQ-003",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-NEED-AC-003"],
+      "tasks": ["TASK-P4-003"],
+      "tests": ["WX-NEED-TEST-003"],
+      "evidence": ["evidence/phase-4"]
+    },
+    {
+      "id": "WX-NEED-REQ-004",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-NEED-AC-004"],
+      "tasks": ["TASK-P4-004"],
+      "tests": ["WX-NEED-TEST-004"],
+      "evidence": ["evidence/phase-4", "evidence/phase-4/playwright"]
     }
   ]
 }

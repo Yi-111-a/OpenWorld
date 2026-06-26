@@ -78,6 +78,15 @@ export function releaseSprint(state: SprintState): SprintState {
   return { sprinting: false, lastDownAt: { ...state.lastDownAt } };
 }
 
+/**
+ * 体力软惩罚（Phase 4 / WX-NEED-REQ-003）：体力 ≤ 0 → 强制退出/禁止加速跑。
+ * 体力 > 0 时原样返回；≤ 0 时清掉 sprinting（保留按下时刻，恢复体力后可再次双击）。
+ */
+export function gateSprintByStamina(state: SprintState, stamina: number): SprintState {
+  if (stamina > 0) return state;
+  return state.sprinting ? { sprinting: false, lastDownAt: { ...state.lastDownAt } } : state;
+}
+
 /** 像素是否可走：在地图边界内且所在网格可走。 */
 export function isPixelWalkable(map: WalkQueryMap, x: number, y: number): boolean {
   const maxX = map.gridWidth * map.tileSize;

@@ -389,6 +389,21 @@ export const apiClient = {
     return res.json().catch(() => ({ ok: false, code: "parse_error", error: `HTTP ${res.status}` }));
   },
 
+  // --- 玩家数值与需求（Phase 4 / WX-NEED-REQ-002/003）---
+
+  getNeeds(characterId: string): Promise<import("../../types/api").NeedsInfo> {
+    return fetchJSON(`/needs/${encodeURIComponent(characterId)}`);
+  },
+
+  async useItem(characterId: string, itemName: string, itemKind: string): Promise<import("../../types/api").UseItemResult> {
+    const res = await fetch(`${API_BASE}/use-item`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ characterId, itemName, itemKind }),
+    });
+    return res.json().catch(() => ({ ok: false, code: "parse_error", error: `HTTP ${res.status}` }));
+  },
+
   async createWorld(params: {
     prompt: string;
     sizeK: CreateJobSizeK;

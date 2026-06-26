@@ -7,6 +7,8 @@ import fs from "node:fs";
 import path from "node:path";
 import type { CharacterProfile } from "../types/index.js";
 import * as economyStore from "../store/economy-store.js";
+import { seedNeeds } from "../store/needs-store.js";
+import { NEEDS_MAX } from "../core/needs.js";
 
 export const DEFAULT_START_GOLD = 120;
 
@@ -37,14 +39,19 @@ function readVendorsJson(worldDir: string): VendorsFile | null {
  * @param profiles 当前世界全部角色
  * @param worldDir 世界目录（含 config/vendors.json）
  */
-export function seedEconomy(profiles: CharacterProfile[], worldDir: string | null | undefined): void {
-  // 1) 钱包：每个角色一份起始金（profile.startGold 优先，否则默认）。缺省播种，不覆盖已有。
+export function seedEconomy(
+  profiles: CharacterProfile[],
+  worldDir: string | null | undefined,
+  currentAbsTick = 0,
+): void {
+  // 1) 钱包 + 需求：每个角色一份起始金 + 满生命/满体力。缺省播种，不覆盖已有（重启恢复）。
   for (const p of profiles) {
     const startGold =
       typeof (p as { startGold?: number }).startGold === "number"
         ? (p as { startGold?: number }).startGold!
         : DEFAULT_START_GOLD;
     economyStore.seedWallet(p.id, startGold);
+    seedNeeds(p.id, NEEDS_MAX, NEEDS_MAX, currentAbsTick);
   }
 
   // 2) 商贩存量：读 vendors.json，按 npcId 播种（仅当该 npc 尚无货）。

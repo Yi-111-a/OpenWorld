@@ -16,6 +16,7 @@ import controlRoutes from "./api/routes/control.js";
 import moveSelfRoutes from "./api/routes/move-self.js";
 import travelRoutes from "./api/routes/travel.js";
 import economyRoutes from "./api/routes/economy.js";
+import needsRoutes from "./api/routes/needs.js";
 import playerDialogueRoutes from "./api/routes/player-dialogue.js";
 import eventsRoutes from "./api/routes/events.js";
 import { createPublicContentRouter } from "./api/routes/content.js";
@@ -108,6 +109,7 @@ async function main() {
   app.use("/api", requireWorld, moveSelfRoutes); // /api/move-self
   app.use("/api", requireWorld, travelRoutes); // /api/travel, /api/map/:mapId
   app.use("/api", requireWorld, economyRoutes); // /api/vendor/:id, /api/inventory/:id, /api/buy, /api/sell
+  app.use("/api", requireWorld, needsRoutes); // /api/needs/:id, /api/use-item
   app.use("/api", requireWorld, playerDialogueRoutes); // /api/player-dialogue
   app.use("/api/characters", requireWorld, characterRoutes);
   app.use("/api/events", requireWorld, eventsRoutes);
