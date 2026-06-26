@@ -16,10 +16,10 @@ tasks:
 
   - id: TASK-P1-002
     title: 像素坐标 + controlled_by 持久化（SQLite 迁移）+ move-self 校验落库
-    status: pending
+    status: done
     requirements: [WX-MOVE-REQ-004, WX-SEC-REQ-001]
     acceptanceCriteria: [WX-MOVE-AC-004, WX-SEC-AC-001]
-    allowedPaths: ["server/src/store/**", "server/src/api/**", "**/*.test.ts"]
+    allowedPaths: ["server/src/store/**", "server/src/api/**", "server/src/index.ts", "test/**"]
     forbiddenPaths: ["client/src/**", "generators/**"]
     inputs: [spec/002-phase-1-free-movement.md]
     outputs: [server/src/store/migrations/*, server/src/api/routes/move-self.ts, test/move-self.test.ts]

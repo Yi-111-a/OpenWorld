@@ -25,4 +25,22 @@
 - **红线**：接管/释放只经 control-manager 校验路径改 `controlled_by`，不被 LLM 旁路（WX-SEC-REQ-001）；
   未触碰 generators/orchestrator；离线 `verify` 全绿。
 
+## TASK-P1-002 — 像素坐标 + controlled_by 持久化 + move-self 校验落库（WX-MOVE-REQ-004 / WX-SEC-REQ-001）
+
+- **实现**：
+  - `server/src/store/db.ts` `runMigrations`：幂等补 `character_states.controlled_by / x / y` 列
+    （与既有 ALTER 同模式；旧库缺列即补默认 NULL，向后兼容）。
+  - `server/src/store/character-state-store.ts`：`setCharacterPosition / getCharacterPosition`。
+  - `server/src/api/walkability.ts`：`isPixelWalkable(x,y,worldSize)` —— 复用世界
+    `map/05-walkable-grid.json`（grid 值 1=可走）+ 整数 + 边界校验；无网格则仅边界约束。
+  - `server/src/api/routes/move-self.ts`：`POST /api/move-self`，校验链 角色存在(404) → 被控(409) →
+    整数(400) → walkable+边界(422，保留上个合法坐标) → 落库。挂载于 `index.ts`。
+- **测试** `test/move-self.test.ts`（WX-MOVE-TEST-004，supertest，6 用例）：未接管 409；可走坐标落库；
+  阻挡 422 保留旧坐标；越界 422；非整数 400；**关库再开库（模拟重启）后坐标 ±0 恢复**（文件型 SQLite）。
+  测试夹具新增 `test/fixtures/baseline-world/map/05-walkable-grid.json`（100×75，含阻挡块）。
+- **AC-004 满足**：move 后 x/y 为校验过的可走坐标；重启后同坐标；非法坐标被拒绝且保留上个合法值。✓
+- **WX-SEC-REQ-001**：玩家位置输入经服务端 walkable/边界校验后才落库，不被旁路。✓
+- **迁移路径说明**：未引入独立 migrations/ 框架；沿用 upstream 在 `db.ts runMigrations` 内幂等 ALTER 的既有模式。
+- **allowedPaths 说明**：本 Task 在 `server/src/index.ts` 挂载 move-self 路由，已纳入其 allowedPaths。
+
 证据 manifest：`evidence/phase-1/latest/manifest.json`（`WX_PHASE=phase-1 npm run verify`）。

@@ -5,5 +5,5 @@
   "currentTask": null,
   "knownBlockers": [],
   "knownFailures": [],
-  "note": "Phase 0 完成并提交。Phase 1 进行中：TASK-P1-001（接管/释放端点 + controlledBy 权威）done，API 往返测试通过。下一步 TASK-P1-002（像素坐标 + controlled_by 持久化迁移 + move-self 校验落库）。"
+  "note": "Phase 0 完成并提交。Phase 1 进行中：P1-001（接管/释放）+ P1-002（像素坐标持久化迁移 + move-self 校验落库 + 重启恢复）done。下一步 TASK-P1-003（buildTickIntents 排除被控角色，其余照常模拟）。"
 }

@@ -157,6 +157,21 @@ function runMigrations(database: Database.Database): void {
   if (!hasMainAreaPointId) {
     database.exec(`ALTER TABLE character_states ADD COLUMN main_area_point_id TEXT DEFAULT NULL`);
   }
+
+  // 玩家控制层（WX-MOVE-REQ-004）：被控标记 + 像素坐标。旧库缺列即补默认 NULL。
+  const characterCols = database
+    .prepare(`PRAGMA table_info(character_states)`)
+    .all() as { name: string }[];
+  const hasCharColumn = (name: string) => characterCols.some((c) => c.name === name);
+  if (!hasCharColumn("controlled_by")) {
+    database.exec(`ALTER TABLE character_states ADD COLUMN controlled_by TEXT DEFAULT NULL`);
+  }
+  if (!hasCharColumn("x")) {
+    database.exec(`ALTER TABLE character_states ADD COLUMN x INTEGER DEFAULT NULL`);
+  }
+  if (!hasCharColumn("y")) {
+    database.exec(`ALTER TABLE character_states ADD COLUMN y INTEGER DEFAULT NULL`);
+  }
 }
 
 export function getDb(): Database.Database {

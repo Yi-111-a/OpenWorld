@@ -178,3 +178,29 @@ export function listControlledCharacterIds(): string[] {
 export function __resetControlColumnCacheForTests(): void {
   controlColumnEnsured = false;
 }
+
+// ---- 被控角色像素坐标（WX-MOVE-REQ-004）----
+// x,y 为整数像素，权威位置由服务端在 walkable+边界校验后落库（见 api/routes/move-self.ts）。
+
+export interface PixelPosition {
+  x: number;
+  y: number;
+}
+
+/** 写入被控角色的权威像素坐标（应在校验通过后调用）。 */
+export function setCharacterPosition(characterId: string, x: number, y: number): void {
+  getDb()
+    .prepare(
+      `UPDATE character_states SET x = ?, y = ?, updated_at = datetime('now') WHERE character_id = ?`,
+    )
+    .run(Math.trunc(x), Math.trunc(y), characterId);
+}
+
+/** 读取被控角色的像素坐标；从未设置过则返回 null。 */
+export function getCharacterPosition(characterId: string): PixelPosition | null {
+  const row = getDb()
+    .prepare(`SELECT x, y FROM character_states WHERE character_id = ?`)
+    .get(characterId) as { x: number | null; y: number | null } | undefined;
+  if (!row || row.x === null || row.y === null) return null;
+  return { x: row.x, y: row.y };
+}

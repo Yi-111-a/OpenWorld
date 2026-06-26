@@ -91,13 +91,16 @@
         "WX-SEC-AC-001"
       ],
       "tasks": [
-        "TASK-P0-003"
+        "TASK-P0-003",
+        "TASK-P1-002"
       ],
       "tests": [
-        "WX-SEC-TEST-001"
+        "WX-SEC-TEST-001",
+        "WX-MOVE-TEST-004"
       ],
       "evidence": [
-        "evidence/phase-0/latest"
+        "evidence/phase-0/latest",
+        "evidence/phase-1/latest"
       ]
     },
     {
@@ -142,15 +145,19 @@
     },
     {
       "id": "WX-MOVE-REQ-004",
-      "status": "approved",
+      "status": "verified",
       "acceptanceCriteria": [
         "WX-MOVE-AC-004"
       ],
       "tasks": [
         "TASK-P1-002"
       ],
-      "tests": [],
-      "evidence": []
+      "tests": [
+        "WX-MOVE-TEST-004"
+      ],
+      "evidence": [
+        "evidence/phase-1/latest"
+      ]
     },
     {
       "id": "WX-MOVE-REQ-005",
