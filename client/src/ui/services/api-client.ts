@@ -359,6 +359,36 @@ export const apiClient = {
     return postJSON("/travel", { characterId, toMapId, viaPortal });
   },
 
+  // --- 经济系统（Phase 3 / WX-ECON-REQ-004/005/008）---
+
+  getVendor(npcId: string, buyerId?: string): Promise<import("../../types/api").VendorInfo> {
+    const q = buyerId ? `?buyerId=${encodeURIComponent(buyerId)}` : "";
+    return fetchJSON(`/vendor/${encodeURIComponent(npcId)}${q}`);
+  },
+
+  getInventory(characterId: string): Promise<import("../../types/api").InventoryInfo> {
+    return fetchJSON(`/inventory/${encodeURIComponent(characterId)}`);
+  },
+
+  // buy/sell 在 4xx 时也返回结构化 { ok:false, code }，便于面板提示（不抛通用错误）。
+  async buy(buyerId: string, npcId: string, goodId: string, qty = 1): Promise<import("../../types/api").BuyResult> {
+    const res = await fetch(`${API_BASE}/buy`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ buyerId, npcId, goodId, qty }),
+    });
+    return res.json().catch(() => ({ ok: false, code: "parse_error", error: `HTTP ${res.status}` }));
+  },
+
+  async sell(sellerId: string, npcId: string, itemName: string, itemKind: string, qty = 1): Promise<import("../../types/api").BuyResult> {
+    const res = await fetch(`${API_BASE}/sell`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sellerId, npcId, itemName, itemKind, qty }),
+    });
+    return res.json().catch(() => ({ ok: false, code: "parse_error", error: `HTTP ${res.status}` }));
+  },
+
   async createWorld(params: {
     prompt: string;
     sizeK: CreateJobSizeK;

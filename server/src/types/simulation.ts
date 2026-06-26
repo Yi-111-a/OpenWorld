@@ -12,7 +12,9 @@ export type SimEventType =
   | "event_triggered"
   | "diary_entry"
   | "daily_plan"
-  | "reflection";
+  | "reflection"
+  | "npc_goods_sold"
+  | "npc_goods_bought";
 
 export interface SimulationEvent {
   id: string;

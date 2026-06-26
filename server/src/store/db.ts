@@ -120,6 +120,35 @@ CREATE TABLE IF NOT EXISTS content_candidates (
   reviewed INTEGER DEFAULT 0,
   created_at TEXT DEFAULT (datetime('now'))
 );
+
+-- 经济系统（Phase 3 / WX-ECON-REQ-001/002/004）。权威状态落库，重启从本 DB 恢复。
+CREATE TABLE IF NOT EXISTS character_wallets (
+  character_id TEXT PRIMARY KEY,
+  gold INTEGER NOT NULL DEFAULT 0 CHECK (gold >= 0),
+  updated_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS inventory_items (
+  id TEXT PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  item_kind TEXT NOT NULL,
+  name TEXT NOT NULL,
+  qty INTEGER NOT NULL DEFAULT 1 CHECK (qty >= 1),
+  acquired_day INTEGER,
+  acquired_tick INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_inventory_owner ON inventory_items(owner_id);
+
+CREATE TABLE IF NOT EXISTS vendor_stock (
+  npc_id TEXT NOT NULL,
+  good_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  unit_price INTEGER NOT NULL CHECK (unit_price >= 1),
+  qty INTEGER NOT NULL CHECK (qty >= 0),
+  occupation TEXT DEFAULT '',
+  PRIMARY KEY (npc_id, good_id)
+);
 `;
 
 export function initDatabase(dbPath?: string): Database.Database {

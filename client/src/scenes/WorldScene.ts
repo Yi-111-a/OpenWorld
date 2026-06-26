@@ -1024,6 +1024,10 @@ export class WorldScene extends Phaser.Scene {
       controlById: (id: string) => {
         this.eventBus.emit("control_take", id);
       },
+      // 选中某角色（走既有 character_clicked 路径），供经济 e2e 打开其商铺面板。
+      selectCharacter: (id: string) => {
+        this.eventBus.emit("character_clicked", id);
+      },
     };
   }
 

@@ -10,6 +10,7 @@ import { mkdirSync, writeFileSync } from "fs";
 import { join } from "path";
 import zlib from "node:zlib";
 import { buildTMJ } from "./utils/tmj-builder.mjs";
+import { writeVendorsJson } from "../../economy/src/vendor-generator.mjs";
 
 // —— 内置确定性 PNG 编码（RGBA, filter 0, zlib deflate）——
 // 不依赖 sharp/原生模块，root 与 generators 上下文均可用；同输入 → 同字节。
@@ -475,6 +476,9 @@ export async function writeMultiMapWorld(design, outDir) {
     });
   }
   writeFileSync(join(charactersDir, "..", "characters-index.json"), JSON.stringify(characterIndex, null, 2));
+
+  // Phase 3：附加 vendors.json（确定性，按各 NPC 职业生成）。
+  writeVendorsJson(outDir);
 
   return { worldConfig, maps, mapGraph, characterIndex };
 }

@@ -9,6 +9,7 @@ import { DialogueGenerator } from "../simulation/dialogue-generator.js";
 import { initDatabase, closeDb } from "../store/db.js";
 import { reloadConfigs } from "../utils/config-loader.js";
 import { TimelineManager } from "./timeline-manager.js";
+import { seedEconomy } from "./economy-seed.js";
 import type { SceneConfig } from "../types/index.js";
 import type { InitFrameCharacter } from "./timeline-manager.js";
 
@@ -161,6 +162,9 @@ export class AppContext {
 
     this.characterManager = new CharacterManager(this.worldManager);
     this.characterManager.initialize();
+
+    // Phase 3：播种经济初值（钱包 + 商贩存量）。缺省播种，重启从世界 DB 恢复（WX-ECON-REQ-007）。
+    seedEconomy(this.characterManager.getAllProfiles(), this.worldDirPath);
 
     if (!this.llmClient) {
       this.llmClient = new LLMClient();

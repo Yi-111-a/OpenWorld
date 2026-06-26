@@ -43,6 +43,46 @@ export interface CharacterInfo {
   anchor?: { type: "region" | "element"; targetId: string } | null;
 }
 
+// 经济系统（Phase 3 / WX-ECON-REQ-004/005）
+export interface VendorGoodInfo {
+  goodId: string;
+  name: string;
+  kind: string;
+  unitPrice: number;
+  qty: number;
+}
+
+export interface VendorInfo {
+  npcId: string;
+  occupation: string;
+  goods: VendorGoodInfo[];
+  buyerGold: number | null;
+}
+
+export interface InventoryItemInfo {
+  id: string;
+  ownerId: string;
+  kind: string;
+  name: string;
+  qty: number;
+}
+
+export interface InventoryInfo {
+  characterId: string;
+  gold: number;
+  slots: number;
+  items: InventoryItemInfo[];
+}
+
+export interface BuyResult {
+  ok: boolean;
+  code?: string;
+  error?: string;
+  goldAfter?: number;
+  vendor?: VendorInfo;
+  inventory?: InventoryItemInfo[];
+}
+
 // 多地图（WX-MAP-REQ-005）
 export interface MapPortal {
   x: number;

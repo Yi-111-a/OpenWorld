@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, rmSync, copyFileSync, existsSync } from "fs";
 import { join, dirname, resolve } from "path";
 import { fileURLToPath, pathToFileURL } from "url";
+import { writeVendorsJson } from "../../economy/src/vendor-generator.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "../../..");
@@ -187,6 +188,9 @@ export function composeWorlds(sources, edges, outDir) {
     join(configDir, "scene.json"),
     JSON.stringify({ ...scene, worldName: world.worldName, worldDescription: world.worldDescription, characterCount: sources.length }, null, 2),
   );
+
+  // Phase 3：附加 vendors.json（确定性，按各保留角色的职业生成）。
+  writeVendorsJson(outDir);
 
   return { maps: enriched.map((m) => ({ id: m.id, name: m.name, char: m._char })), mapGraph };
 }

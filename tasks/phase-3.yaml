@@ -1,0 +1,85 @@
+phase: phase-3
+tasks:
+  - id: TASK-P3-001
+    title: 经济数据模型 + 持久层（钱包/物品库/商贩存量 + 播种）
+    status: done
+    requirements: [WX-ECON-REQ-001, WX-ECON-REQ-002]
+    acceptanceCriteria: [WX-ECON-AC-001, WX-ECON-AC-002]
+    allowedPaths: ["server/src/store/**", "server/src/services/economy-seed.ts", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**"]
+    inputs: [spec/004-phase-3-economy.md, docs/adr/ADR-0004-economy.md]
+    outputs: [server/src/store/db.ts, server/src/store/economy-store.ts, server/src/services/economy-seed.ts, test/economy-store.test.ts]
+    commands: [npm test]
+    evidence: [economy-store-test]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P3-002
+    title: 购买/出售纯领域规则 resolveBuy / resolveSell
+    status: done
+    requirements: [WX-ECON-REQ-005, WX-ECON-REQ-008]
+    acceptanceCriteria: [WX-ECON-AC-005, WX-ECON-AC-008]
+    allowedPaths: ["server/src/core/economy.ts", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/store/**", "generators/**"]
+    inputs: [spec/004-phase-3-economy.md]
+    outputs: [server/src/core/economy.ts, test/economy-rules.test.ts]
+    commands: [npm test]
+    evidence: [economy-rules-test]
+    dependsOn: [TASK-P3-001]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P3-003
+    title: 商贩库存生成 vendors.json（职业库 + 离线确定性）
+    status: done
+    requirements: [WX-ECON-REQ-003]
+    acceptanceCriteria: [WX-ECON-AC-003]
+    allowedPaths: ["generators/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/store/**"]
+    inputs: [spec/004-phase-3-economy.md]
+    outputs: [generators/economy/src/occupations.mjs, generators/economy/src/vendor-generator.mjs, test/vendor-generate.test.ts]
+    commands: [npm test]
+    evidence: [vendor-generate-test]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P3-004
+    title: 服务端经济加载 + 查询端点（GET /api/vendor、/api/inventory）
+    status: done
+    requirements: [WX-ECON-REQ-004]
+    acceptanceCriteria: [WX-ECON-AC-004]
+    allowedPaths: ["server/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**"]
+    inputs: [spec/004-phase-3-economy.md]
+    outputs: [server/src/api/routes/economy.ts, server/src/services/app-context.ts, server/src/index.ts, test/economy-buy.test.ts]
+    commands: [npm test]
+    evidence: [economy-buy-test]
+    dependsOn: [TASK-P3-001, TASK-P3-003]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P3-005
+    title: 购买/出售端点（原子落库 + 事件 + NPC 记忆 + 重启恢复）
+    status: done
+    requirements: [WX-ECON-REQ-005, WX-ECON-REQ-007, WX-ECON-REQ-008, WX-SEC-REQ-001]
+    acceptanceCriteria: [WX-ECON-AC-005, WX-ECON-AC-007, WX-ECON-AC-008]
+    allowedPaths: ["server/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**"]
+    inputs: [spec/004-phase-3-economy.md, docs/adr/ADR-0004-economy.md]
+    outputs: [server/src/api/routes/economy.ts, server/src/types/simulation.ts, test/economy-buy.test.ts]
+    commands: [npm test]
+    evidence: [economy-buy-test]
+    dependsOn: [TASK-P3-002, TASK-P3-004]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P3-006
+    title: 客户端商店/背包/钱包 UI（购买与出售）
+    status: done
+    requirements: [WX-ECON-REQ-006]
+    acceptanceCriteria: [WX-ECON-AC-006]
+    allowedPaths: ["client/src/**", "**/*.spec.ts"]
+    forbiddenPaths: ["server/src/store/**", "generators/**"]
+    inputs: [spec/004-phase-3-economy.md]
+    outputs: [client/src/ui/panels/ShopPanel.tsx, client/src/ui/services/api-client.ts, client/src/types/api.ts, client/src/ui/App.tsx, client/src/scenes/WorldScene.ts, e2e/shop.spec.ts]
+    commands: [npm run test:e2e]
+    evidence: [playwright-screenshot]
+    dependsOn: [TASK-P3-005]
+    failurePolicy: stop-and-record
