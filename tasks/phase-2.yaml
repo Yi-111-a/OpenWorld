@@ -30,7 +30,7 @@ tasks:
 
   - id: TASK-P2-003
     title: generators 按图循环产 N 张地图（离线 mock 图像、各图过校验）
-    status: pending
+    status: done
     requirements: [WX-MAP-REQ-002]
     acceptanceCriteria: [WX-MAP-AC-002]
     allowedPaths: ["generators/**", "**/*.test.ts"]

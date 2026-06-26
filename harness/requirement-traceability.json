@@ -218,15 +218,19 @@
     },
     {
       "id": "WX-MAP-REQ-002",
-      "status": "approved",
+      "status": "implemented",
       "acceptanceCriteria": [
         "WX-MAP-AC-002"
       ],
       "tasks": [
         "TASK-P2-003"
       ],
-      "tests": [],
-      "evidence": []
+      "tests": [
+        "WX-MAP-TEST-002"
+      ],
+      "evidence": [
+        "evidence/phase-2"
+      ]
     },
     {
       "id": "WX-MAP-REQ-003",
