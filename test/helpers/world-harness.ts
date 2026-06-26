@@ -50,6 +50,8 @@ export interface OfflineWorld {
   modules: {
     actionExecutor: any;
     db: any;
+    charStore: any;
+    controlManager: any;
   };
   getFetchCalls: () => number;
   teardown: () => void;
@@ -138,6 +140,8 @@ export async function bootstrapOfflineWorld(opts?: {
     const db = await imp("store/db.ts");
     const configLoader = await imp("utils/config-loader.ts");
     const actionExecutor = await imp("simulation/action-executor.ts");
+    const charStore = await imp("store/character-state-store.ts");
+    const controlManager = await imp("core/control-manager.ts");
     const { WorldManager } = await imp("core/world-manager.ts");
     const { CharacterManager } = await imp("core/character-manager.ts");
     const { LLMClient } = await imp("llm/llm-client.ts");
@@ -178,7 +182,7 @@ export async function bootstrapOfflineWorld(opts?: {
       llmClient,
       promptBuilder,
       engine,
-      modules: { actionExecutor, db },
+      modules: { actionExecutor, db, charStore, controlManager },
       getFetchCalls: () => fetchCalls,
       teardown: () => {
         try {

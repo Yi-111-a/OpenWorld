@@ -24,6 +24,7 @@ import {
   ReflectionSchema,
 } from "../llm/output-schemas.js";
 import * as memoryStore from "../store/memory-store.js";
+import { listControlledCharacterIds } from "../store/character-state-store.js";
 import {
   absoluteTick,
   getBatchTicksForOneCycle,
@@ -55,6 +56,8 @@ export class SimulationEngine {
   private decisionMaker: DecisionMaker;
   private dialogueGenerator: DialogueGenerator;
   private memoryEvalQueue: Promise<void> = Promise.resolve();
+  // 本 tick 被玩家接管的角色集合（WX-MOVE-REQ-003）：AI 不替它决策/移动/拉入对话。
+  private controlledIds: Set<string> = new Set();
 
   constructor(
     private worldManager: WorldManager,
@@ -87,6 +90,9 @@ export class SimulationEngine {
       return this.finalizeTickEvents(events);
     }
 
+    // 被控角色排除出 AI 决策（WX-MOVE-REQ-003）：每 tick 读一次权威被控集合。
+    this.controlledIds = new Set(listControlledCharacterIds());
+
     const allChars = shuffle(this.characterManager.getAllProfiles());
 
     for (const char of allChars) {
@@ -99,6 +105,8 @@ export class SimulationEngine {
     const decisionEligible: string[] = [];
 
     for (const char of allChars) {
+      // 被控角色：AI 不替它决策/移动，其权威 location/position 不被 tick 改动。
+      if (this.controlledIds.has(char.id)) continue;
       try {
         const shouldDecide = this.prepareCharacterForTick(
           char.id,
@@ -643,6 +651,8 @@ export class SimulationEngine {
   private canStartDialogue(charA: string, charB: string): boolean {
     if (charA === charB) return false;
     if (!this.isKnownCharacter(charB)) return false;
+    // 不把被控角色作为 AI 对话对象（其状态不被 tick 改动，WX-MOVE-REQ-003）。
+    if (this.controlledIds.has(charB)) return false;
     if (this.worldManager.findDialogueSessionByParticipants(charA, charB)) {
       return false;
     }

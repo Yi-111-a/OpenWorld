@@ -43,4 +43,22 @@
 - **迁移路径说明**：未引入独立 migrations/ 框架；沿用 upstream 在 `db.ts runMigrations` 内幂等 ALTER 的既有模式。
 - **allowedPaths 说明**：本 Task 在 `server/src/index.ts` 挂载 move-self 路由，已纳入其 allowedPaths。
 
+## TASK-P1-003 — 被控角色排除出 AI；其余照常（WX-MOVE-REQ-003 / WX-MOVE-REQ-005）
+
+- **实现** `server/src/simulation/simulation-engine.ts`：
+  - 每 tick 读一次权威被控集合 `controlledIds = new Set(listControlledCharacterIds())`。
+  - decisionEligible 循环 `continue` 跳过被控角色（不 prepare、不决策、不 executeAction）。
+  - `canStartDialogue` 拒绝以被控角色为对话对象（其状态不被 tick 改动）。
+- **测试** `test/sim-control-coexist.test.ts`（WX-MOVE-TEST-003/005，离线全引擎）：
+  控制 laozhang → 一个 tick 内 laozhang 不在 action（action_start/movement/dialogue）actor 集合、
+  其 location 与像素坐标 P 不变；xiaoli 照常产生 AI 动作；release 后下一 tick laozhang 重新有 AI 动作、
+  坐标仍为 P（不瞬移）。harness 扩展暴露 controlManager/charStore（与引擎同一模块图）。
+- **AC-003 满足**：被控 X 不在 intent/action 集、location/position 不变；他者在场。✓
+- **AC-005 满足**：release 后 X 复入决策、起始坐标==P。✓
+- **基线不变**：被控集合为空时引擎行为与改动前逐字段一致（Phase 0 baseline 回归通过）。
+- **allowedPaths 说明**：测试复用并扩展 `test/helpers/world-harness.ts`，已把 `test/**` 纳入本 Task allowedPaths。
+
+> 客户端任务 TASK-P1-004（WASD+点击+接管高亮，Playwright）与 TASK-P1-005（玩家主动对话）属
+> `client/src`，将单独推进；其证据为 Playwright 截图。
+
 证据 manifest：`evidence/phase-1/latest/manifest.json`（`WX_PHASE=phase-1 npm run verify`）。

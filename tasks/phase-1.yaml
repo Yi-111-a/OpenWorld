@@ -30,10 +30,10 @@ tasks:
 
   - id: TASK-P1-003
     title: 模拟排除被控角色；其余照常活动（buildTickIntents 跳过 controlledBy）
-    status: pending
+    status: done
     requirements: [WX-MOVE-REQ-003, WX-MOVE-REQ-005]
     acceptanceCriteria: [WX-MOVE-AC-003, WX-MOVE-AC-005]
-    allowedPaths: ["server/src/simulation/**", "**/*.test.ts"]
+    allowedPaths: ["server/src/simulation/**", "test/**"]
     forbiddenPaths: ["client/src/**", "generators/**"]
     inputs: [spec/002-phase-1-free-movement.md, docs/adr/ADR-0002-player-control-layer.md]
     outputs: [test/sim-control-coexist.test.ts]

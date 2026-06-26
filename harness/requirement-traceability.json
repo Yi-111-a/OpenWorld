@@ -133,15 +133,19 @@
     },
     {
       "id": "WX-MOVE-REQ-003",
-      "status": "approved",
+      "status": "verified",
       "acceptanceCriteria": [
         "WX-MOVE-AC-003"
       ],
       "tasks": [
         "TASK-P1-003"
       ],
-      "tests": [],
-      "evidence": []
+      "tests": [
+        "WX-MOVE-TEST-003"
+      ],
+      "evidence": [
+        "evidence/phase-1/latest"
+      ]
     },
     {
       "id": "WX-MOVE-REQ-004",
@@ -161,15 +165,19 @@
     },
     {
       "id": "WX-MOVE-REQ-005",
-      "status": "approved",
+      "status": "verified",
       "acceptanceCriteria": [
         "WX-MOVE-AC-005"
       ],
       "tasks": [
         "TASK-P1-003"
       ],
-      "tests": [],
-      "evidence": []
+      "tests": [
+        "WX-MOVE-TEST-005"
+      ],
+      "evidence": [
+        "evidence/phase-1/latest"
+      ]
     },
     {
       "id": "WX-MOVE-REQ-006",
