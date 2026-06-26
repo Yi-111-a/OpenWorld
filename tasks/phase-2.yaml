@@ -58,7 +58,7 @@ tasks:
 
   - id: TASK-P2-005
     title: 客户端穿行 — 边缘门/传送点 + 世界地图（两者都要）
-    status: pending
+    status: done
     requirements: [WX-MAP-REQ-005]
     acceptanceCriteria: [WX-MAP-AC-005]
     allowedPaths: ["client/src/**", "**/*.spec.ts"]

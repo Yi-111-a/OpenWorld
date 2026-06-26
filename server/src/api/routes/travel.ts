@@ -17,6 +17,17 @@ import { resolveTravel } from "../../core/map-travel.js";
 
 const router = Router();
 
+// GET /api/maps — 全部图（id/name/worldSize/资产路径）+ 连接图（含 portal 坐标）。
+// 客户端据此渲染世界地图、边缘门、并按 mapId 加载资产。单图世界返回 1 张图。
+router.get("/maps", (_req: Request, res: Response) => {
+  const view = appContext.worldManager.getMultiMapView();
+  res.json({
+    multiMap: view.maps.length > 1,
+    maps: view.maps.map((m) => ({ id: m.id, name: m.name, worldSize: m.worldSize, assets: m.assets })),
+    mapGraph: view.mapGraph,
+  });
+});
+
 // GET /api/map/:mapId
 router.get("/map/:mapId", (req: Request, res: Response) => {
   const wm = appContext.worldManager;

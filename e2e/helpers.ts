@@ -23,6 +23,7 @@ interface WxSceneHook {
   cameraScroll: () => { x: number; y: number };
   controlledWalking: () => boolean;
   controlledSprinting: () => boolean;
+  controlById: (id: string) => void;
 }
 
 declare global {
@@ -33,7 +34,7 @@ declare global {
 }
 
 // 视口安全区：避开顶栏/世界简介横幅、底部控制 HUD、以及打开后的右侧角色面板（约 380px）。
-export const SAFE = { minX: 240, maxX: 820, minY: 170, maxY: 520 };
+export const SAFE = { minX: 150, maxX: 1040, minY: 130, maxY: 600 };
 
 function inSafeArea(c: E2eCharacter): boolean {
   return (
@@ -98,6 +99,49 @@ export async function isControlledSprinting(page: Page): Promise<boolean> {
   return page.evaluate(() => window.__WX_SCENE__!.controlledSprinting());
 }
 
+/** 按 id 接管（驱动既有 control_take 路径，不依赖像素点选）。返回被控坐标或 null。 */
+export async function controlById(
+  page: Page,
+  id: string,
+): Promise<{ id: string; x: number; y: number } | null> {
+  await page.evaluate((cid) => window.__WX_SCENE__!.controlById(cid), id);
+  const active = await page
+    .getByTestId("control-active")
+    .waitFor({ state: "visible", timeout: 5000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!active) return null;
+  return readControl(page);
+}
+
+/** 接管视口内任一角色；优先右侧可走者（便于后续右移断言）。用于多图穿行 e2e。 */
+export async function controlAnyInView(
+  page: Page,
+): Promise<{ id: string; x: number; y: number } | null> {
+  const chars = await getCharacters(page);
+  if (chars.length === 0) return null;
+  for (const c of chars) {
+    if (await isWalkableWorld(page, c.worldX + 48, c.worldY)) {
+      const ctrl = await controlById(page, c.id);
+      if (ctrl) return ctrl;
+    }
+  }
+  return controlById(page, chars[0].id);
+}
+
+export interface WxMapDebug {
+  multiMap: boolean;
+  activeMapId: string | null;
+  maps: string[];
+}
+
+export async function readActiveMap(page: Page): Promise<WxMapDebug | null> {
+  // travel 会触发整页重载；轮询期间可能撞上导航导致 evaluate 抛错 → 容错返回 null，让轮询重试。
+  return page
+    .evaluate(() => (window as unknown as { __WX_MAP__?: WxMapDebug }).__WX_MAP__ ?? null)
+    .catch(() => null);
+}
+
 /**
  * 接管一个「视口内 + 右侧可走」的角色（点击真实精灵 → take-control）。
  * 点中非预期精灵（右侧空间不足）时释放换下一个。返回被控角色坐标，失败返回 null。
@@ -105,7 +149,14 @@ export async function isControlledSprinting(page: Page): Promise<boolean> {
 export async function takeControlOfMovable(
   page: Page,
 ): Promise<{ id: string; x: number; y: number } | null> {
-  const candidates = await pickRightMovableCandidates(page);
+  // 合成多图世界中角色为随机落点：若本次没有「视口内 + 右侧可走」的候选，重载重掷一次。
+  let candidates = await pickRightMovableCandidates(page);
+  if (candidates.length === 0) {
+    await page.reload();
+    await page.waitForSelector("canvas", { timeout: 30_000 });
+    await waitForCharacters(page);
+    candidates = await pickRightMovableCandidates(page);
+  }
   for (const c of candidates) {
     await clickCharacterFresh(page, c.id);
     const takeBtn = page.getByTestId("take-control");

@@ -9,6 +9,12 @@ import { PlayerController } from "../systems/PlayerController";
 import { CharacterSprite } from "../objects/CharacterSprite";
 import { getCharacterColor, actionToEmoji, createCharacterDisplayMetrics } from "../config/game-config";
 import { apiClient } from "../ui/services/api-client";
+import {
+  isMultiMap,
+  getActiveMapId,
+  setActiveMapId,
+  outgoingEdges,
+} from "../systems/map-state";
 import type { CharacterInfo, DialogueEventData, SimulationEvent } from "../types/api";
 
 type DialoguePlaybackTurn = {
@@ -51,6 +57,9 @@ export class WorldScene extends Phaser.Scene {
   private interactiveHoverLabelBg: Phaser.GameObjects.Graphics | null = null;
   private lastObservedDay: number | null = null;
   private isReplaying = false;
+  // 多地图（WX-MAP-REQ-005）：当前图的边缘门 + 穿行中标记。
+  private mapDoors: { toMapId: string; x: number; y: number; name: string }[] = [];
+  private traveling = false;
   private tickPlaybackActive = false;
   private tickPlaybackEventsFlushed = false;
   private pendingPlaybackAsyncOps = 0;
@@ -64,6 +73,7 @@ export class WorldScene extends Phaser.Scene {
   create() {
     console.log("[WorldScene] create() called");
     this.eventBus = EventBus.instance;
+    this.traveling = false; // 场景重建后复位（类字段不随 restart 重置）。
     let tiledJSON: any = null;
 
     try {
@@ -119,6 +129,12 @@ export class WorldScene extends Phaser.Scene {
     );
 
     this.exposeE2eSceneHook();
+
+    // 多地图：渲染当前图的边缘门 + 监听世界地图穿行请求（WX-MAP-REQ-005）。
+    this.renderMapDoors();
+    this.eventBus.on("travel_to_map", (toMapId: string) => {
+      void this.travelToMap(toMapId);
+    });
 
     // 受控时点击另一个角色 → 玩家主动发起对话（WX-MOVE-REQ-006，走既有对话端点）。
     this.eventBus.on("character_clicked", (clickedId: string) => {
@@ -292,7 +308,12 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private async syncCharactersFromServer(): Promise<void> {
-    const characters = await apiClient.getCharacters();
+    const allCharacters = await apiClient.getCharacters();
+    // 多地图：只渲染当前激活图的角色（按 mapId 作用域）。单图世界不过滤。
+    const activeMapId = getActiveMapId();
+    const characters = isMultiMap()
+      ? allCharacters.filter((c) => (c.mapId ?? null) === activeMapId)
+      : allCharacters;
     console.log("[WorldScene] Got characters:", characters.length);
     const zoom = this.cameras.main.zoom;
     const displayMetrics = createCharacterDisplayMetrics(this.mapPixelWidth, this.mapPixelHeight);
@@ -982,7 +1003,68 @@ export class WorldScene extends Phaser.Scene {
         return this.characterSprites.get(id)?.isWalkAnimating() ?? false;
       },
       controlledSprinting: () => this.playerController?.sprinting ?? false,
+      // 按 id 接管（走既有 control_take→takeControl 路径），供多图 e2e 规避随机落点的像素点选。
+      controlById: (id: string) => {
+        this.eventBus.emit("control_take", id);
+      },
     };
+  }
+
+  // 渲染当前图的边缘门（出边 portal 处的可点击门 + 标签）。WX-MAP-REQ-005。
+  private renderMapDoors(): void {
+    this.mapDoors = [];
+    if (!isMultiMap()) return;
+    for (const edge of outgoingEdges()) {
+      if (!edge.fromPortal) continue;
+      const { x, y } = edge.fromPortal;
+      const name = edge.name || `前往 ${edge.toMapId}`;
+      this.mapDoors.push({ toMapId: edge.toMapId, x, y, name });
+
+      const size = 40;
+      const door = this.add
+        .rectangle(x, y, size, size, 0xffe066, 0.55)
+        .setStrokeStyle(3, 0x8a6d00, 1);
+      door.setDepth(20);
+      door.setInteractive({ useHandCursor: true });
+      door.on("pointerdown", () => {
+        void this.travelToMap(edge.toMapId);
+      });
+      this.add
+        .text(x, y - size, name, {
+          fontSize: "16px",
+          color: "#fff8d0",
+          backgroundColor: "rgba(0,0,0,0.6)",
+          padding: { left: 6, right: 6, top: 2, bottom: 2 },
+          fontFamily: "'PingFang SC', 'Microsoft YaHei', sans-serif",
+        })
+        .setOrigin(0.5, 1)
+        .setDepth(21);
+    }
+  }
+
+  // 被控角色穿行到另一张图：经 /api/travel 落库 → 切换激活图 → 重建场景。
+  private async travelToMap(toMapId: string): Promise<void> {
+    if (this.traveling) return;
+    const controlled = this.playerController?.controlledCharacterId;
+    if (!controlled) {
+      console.warn("[WorldScene] travel 需要先接管一个角色");
+      return;
+    }
+    this.traveling = true;
+    try {
+      await apiClient.travel(controlled, toMapId, true);
+    } catch (e) {
+      console.warn("[WorldScene] travel failed:", e);
+      this.traveling = false;
+      return;
+    }
+    setActiveMapId(toMapId);
+    this.eventBus.emit("map_changed", { mapId: toMapId });
+    // 整页重载重建场景：按新 mapId 重新加载背景/碰撞/角色。
+    // 用整页重载（而非 Phaser 场景重启）以避免共享 EventBus 上的监听器在重启间累积泄漏。
+    if (typeof window !== "undefined") {
+      window.location.reload();
+    }
   }
 
   update(_time: number, delta: number) {
@@ -990,6 +1072,20 @@ export class WorldScene extends Phaser.Scene {
     this.pathfinder?.update();
     this.playbackController?.update(delta);
     this.playerController?.update(delta);
+
+    // 边缘门：被控角色走到门附近自动穿行（WX-MAP-REQ-005 门方式）。
+    if (!this.traveling && this.mapDoors.length > 0) {
+      const cid = this.playerController?.controlledCharacterId;
+      const sprite = cid ? this.characterSprites.get(cid) : undefined;
+      if (sprite) {
+        for (const door of this.mapDoors) {
+          if (Phaser.Math.Distance.Between(sprite.x, sprite.y, door.x, door.y) <= 36) {
+            void this.travelToMap(door.toMapId);
+            break;
+          }
+        }
+      }
+    }
     if (!this.isReplaying) {
       this.characterMovement?.updateAmbientMovement(
         performance.now(),

@@ -1,8 +1,6 @@
 import Phaser from "phaser";
 import { SPRITE_FRAME_WIDTH, SPRITE_FRAME_HEIGHT } from "../config/game-config";
-
-const MAP_TMJ_PATH = "/assets/map/06-final.tmj";
-const MAP_BACKGROUND_PATH = "/assets/map/06-background.png";
+import { mapAssetUrls } from "../systems/map-state";
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -49,8 +47,10 @@ export class BootScene extends Phaser.Scene {
       } catch (_) { /* protect the loader pipeline */ }
     });
 
-    this.load.json("world-map", MAP_TMJ_PATH);
-    this.load.image("world-base", MAP_BACKGROUND_PATH);
+    // 地图信息已在 main.tsx 创建 Phaser 前拉取，这里同步排入当前激活图资产（单图世界用根路径）。
+    const { tmj, background } = mapAssetUrls();
+    this.load.json("world-map", tmj);
+    this.load.image("world-base", background);
 
     const charIds = await this.fetchCharacterManifest();
     for (const charId of charIds) {

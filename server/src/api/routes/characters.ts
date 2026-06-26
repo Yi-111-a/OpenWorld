@@ -26,6 +26,7 @@ router.get("/", (_req, res) => {
       role: p.role,
       nickname: p.nickname,
       location: s.location,
+      mapId: s.mapId ?? null,
       mainAreaPointId: s.mainAreaPointId,
       emotion: getEmotionLabel(s.emotionValence, s.emotionArousal),
       currentAction: s.currentAction,

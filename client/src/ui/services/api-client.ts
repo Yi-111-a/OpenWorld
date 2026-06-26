@@ -346,6 +346,19 @@ export const apiClient = {
     return postJSON("/player-dialogue", { characterId, targetId });
   },
 
+  // 多地图（WX-MAP-REQ-005）
+  getMaps(): Promise<import("../../types/api").MultiMapInfo> {
+    return fetchJSON("/maps");
+  },
+
+  travel(
+    characterId: string,
+    toMapId: string,
+    viaPortal?: boolean,
+  ): Promise<{ ok: boolean; fromMapId: string | null; toMapId: string; landing?: { x: number; y: number }; location?: string; error?: string }> {
+    return postJSON("/travel", { characterId, toMapId, viaPortal });
+  },
+
   async createWorld(params: {
     prompt: string;
     sizeK: CreateJobSizeK;

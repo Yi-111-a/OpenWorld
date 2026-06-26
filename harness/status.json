@@ -1,9 +1,9 @@
 {
   "project": "WorldX-fork",
-  "currentPhase": "phase-1",
+  "currentPhase": "phase-2",
   "phaseStatus": "in_progress",
   "currentTask": null,
   "knownBlockers": [],
   "knownFailures": [],
-  "note": "Phase 0 完成并提交。Phase 1：P1-001/002/003/005 done/verified；P1-004（客户端移动/接管高亮）done/verified——已用可玩实例世界(library/worlds/world_2026-04-19T17-12-41)实跑 Playwright 产出真实截图(evidence/phase-1/playwright)，WX-MOVE-REQ-002 升级 verified。手玩复评修复 3 处客户端集成问题(接管时相机不再随 WASD 平移、WASD 行走动画、被控角色排除出客户端环境游走)，均有 e2e 行为断言守护。离线 verify 全绿。"
+  "note": "Phase 0/1 完成并验证。Phase 2（多地图生成+穿行）P2-001~005 全部 done：maps[]+mapGraph 数据模型(向后兼容单图)、orchestrator 多图设计(离线确定性主街+衙门)、generators 按图离线合成资产(确定性 + portal 坐标)、服务端多图加载+travel 端点+按 mapId 作用域、客户端世界地图+边缘门穿行(整页重载重建)。WX-MAP-REQ-001~006 verified。离线 verify 全绿(88 单测)；多图穿行 Playwright 3/3 通过(evidence/phase-2/playwright)；Phase 1 e2e 在单图世界回归 3/3 通过(客户端多图分支均 guard、单图走根路径不变)。真实出图/AI 跨图为后续，env 门控不进 CI。"
 }

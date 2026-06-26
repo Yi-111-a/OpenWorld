@@ -33,11 +33,38 @@ export interface CharacterInfo {
   role: string;
   nickname: string;
   location: string;
+  mapId?: string | null;
   mainAreaPointId?: string | null;
   emotion: string;
   currentAction: string | null;
   currentActionLabel?: string | null;
   anchor?: { type: "region" | "element"; targetId: string } | null;
+}
+
+// 多地图（WX-MAP-REQ-005）
+export interface MapPortal {
+  x: number;
+  y: number;
+}
+export interface MapEdge {
+  fromMapId: string;
+  toMapId: string;
+  fromSide?: string;
+  toSide?: string;
+  name?: string;
+  fromPortal?: MapPortal;
+  toPortal?: MapPortal;
+}
+export interface MapSummary {
+  id: string;
+  name: string;
+  worldSize: { width: number; height: number; tileSize?: number } | null;
+  assets: { tmj?: string; background?: string; walkableGrid?: string };
+}
+export interface MultiMapInfo {
+  multiMap: boolean;
+  maps: MapSummary[];
+  mapGraph: MapEdge[];
 }
 
 export interface CharacterProfile {
