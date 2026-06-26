@@ -4,7 +4,6 @@ import type { CharacterSprite } from "../objects/CharacterSprite";
 
 const MIN_ZOOM = 0.12;
 const MAX_ZOOM = 3;
-const KEY_PAN_SPEED = 14;
 const CAMERA_EDGE_PADDING_PX = 160;
 
 export class CameraController {
@@ -12,11 +11,8 @@ export class CameraController {
   private mapWidth: number;
   private mapHeight: number;
   private defaultCenter: { x: number; y: number };
-  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
-  private wasd!: Record<string, Phaser.Input.Keyboard.Key>;
+  // 相机仅支持鼠标拖拽平移 + 滚轮缩放；不再有任何键盘平移（WASD/方向键专属人物移动）。
   private isDragging = false;
-  // 接管角色时 WASD/方向键专用于人物移动，相机键盘平移暂停（仍可鼠标拖拽平移）。
-  private controlActive = false;
 
   constructor(
     scene: Phaser.Scene,
@@ -35,7 +31,6 @@ export class CameraController {
 
     this.setupDragPan(cam);
     this.setupScrollZoom(cam);
-    this.setupKeyboard();
     this.setupEventBus();
     scene.scale.on("resize", () => {
       this.applyViewportConstraints(this.scene.cameras.main);
@@ -73,25 +68,6 @@ export class CameraController {
     );
   }
 
-  private setupKeyboard() {
-    if (!this.scene.input.keyboard) return;
-    this.cursors = this.scene.input.keyboard.addKeys(
-      {
-        up: Phaser.Input.Keyboard.KeyCodes.UP,
-        down: Phaser.Input.Keyboard.KeyCodes.DOWN,
-        left: Phaser.Input.Keyboard.KeyCodes.LEFT,
-        right: Phaser.Input.Keyboard.KeyCodes.RIGHT,
-      },
-      false,
-    ) as Phaser.Types.Input.Keyboard.CursorKeys;
-    this.wasd = {
-      W: this.scene.input.keyboard.addKey("W", false),
-      A: this.scene.input.keyboard.addKey("A", false),
-      S: this.scene.input.keyboard.addKey("S", false),
-      D: this.scene.input.keyboard.addKey("D", false),
-    };
-  }
-
   private setupEventBus() {
     const bus = EventBus.instance;
     bus.on("camera_zoom_in", () => this.zoomBy(1.4));
@@ -102,27 +78,12 @@ export class CameraController {
       this.stopFollowing();
       this.panTo(pos.x, pos.y, 400);
     });
-    bus.on("control_changed", (payload: { characterId: string | null }) => {
-      this.controlActive = !!payload?.characterId;
-    });
   }
 
   update() {
     const cam = this.scene.cameras.main;
-    this.handleKeyboardPan(cam);
     this.applyViewportConstraints(cam);
     this.emitState();
-  }
-
-  private handleKeyboardPan(cam: Phaser.Cameras.Scene2D.Camera) {
-    if (!this.cursors) return;
-    // 接管时键盘只控制人物，不平移相机（避免 WASD/方向键同时移动人物与镜头）。
-    if (this.controlActive) return;
-    const speed = KEY_PAN_SPEED / cam.zoom;
-    if (this.cursors.left.isDown || this.wasd.A?.isDown) cam.scrollX -= speed;
-    if (this.cursors.right.isDown || this.wasd.D?.isDown) cam.scrollX += speed;
-    if (this.cursors.up.isDown || this.wasd.W?.isDown) cam.scrollY -= speed;
-    if (this.cursors.down.isDown || this.wasd.S?.isDown) cam.scrollY += speed;
   }
 
   private emitZoom(zoom: number) {

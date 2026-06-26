@@ -50,17 +50,23 @@ test.describe("多地图穿行", () => {
 
     // 衙门角色已按图重建（非空，按 mapId 作用域）。
     expect((await getCharacters(page)).length, "衙门应有角色").toBeGreaterThan(0);
+
+    // 修复①：穿行后**控制自动保持**（无需重新点选）。
+    await expect(page.getByTestId("control-active")).toBeVisible({ timeout: 10_000 });
+    const landed = await readControl(page);
+    expect(landed, "穿行后应仍处于接管态").toBeTruthy();
+
+    // 修复②：落点在**门附近**——衙门南门位于地图下缘，落点 y 应在地图下半部。
+    expect(landed!.y, "落点应靠近衙门南门（地图下缘）").toBeGreaterThan(700);
+
     await page.screenshot({ path: "evidence/phase-2/playwright/travel-yamen.png" });
 
-    // 切图后自由移动在新图仍有效：接管衙门角色 + 方向键右移使 x 增大。
-    const ctrl = await controlAnyInView(page);
-    expect(ctrl, "应已接管衙门角色").toBeTruthy();
-    const before = await readControl(page);
+    // 切图后自由移动仍有效：已被控，直接方向键右移使 x 增大。
     await page.keyboard.down("ArrowRight");
     await page.waitForTimeout(600);
     await page.keyboard.up("ArrowRight");
     const after = await readControl(page);
-    expect(after!.x).toBeGreaterThan(before!.x);
+    expect(after!.x).toBeGreaterThan(landed!.x);
 
     await page.screenshot({ path: "evidence/phase-2/playwright/travel-yamen-moved.png" });
   });

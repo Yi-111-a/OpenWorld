@@ -34,6 +34,8 @@ export interface CharacterInfo {
   nickname: string;
   location: string;
   mapId?: string | null;
+  x?: number | null;
+  y?: number | null;
   mainAreaPointId?: string | null;
   emotion: string;
   currentAction: string | null;

@@ -247,6 +247,7 @@ export class WorldScene extends Phaser.Scene {
 
     try {
       await this.initCharacters();
+      this.maybeReacquireControl();
     } catch (e) {
       console.warn("[WorldScene] Failed to load characters:", e);
     }
@@ -359,6 +360,10 @@ export class WorldScene extends Phaser.Scene {
     char: CharacterInfo,
     mainAreaOccupants: Map<string, string[]>,
   ): { x: number; y: number } {
+    // 多图：服务端已有权威像素坐标（如穿行落点/被控角色位置）→ 直接用，确保落在门附近而非随机点。
+    if (typeof char.x === "number" && typeof char.y === "number") {
+      return { x: char.x, y: char.y };
+    }
     return (
       (char.location === "main_area" && char.mainAreaPointId
         ? this.mapManager.getMainAreaPlacement(char.mainAreaPointId, char.id, {
@@ -1060,10 +1065,30 @@ export class WorldScene extends Phaser.Scene {
     }
     setActiveMapId(toMapId);
     this.eventBus.emit("map_changed", { mapId: toMapId });
+    // 记住穿行的角色 → 重载后在目标图自动重新接管（保持"边走边控"，落点即门附近）。
+    try {
+      sessionStorage.setItem("wx_recontrol", controlled);
+    } catch {
+      // sessionStorage 不可用时忽略：重载后需手动再接管。
+    }
     // 整页重载重建场景：按新 mapId 重新加载背景/碰撞/角色。
     // 用整页重载（而非 Phaser 场景重启）以避免共享 EventBus 上的监听器在重启间累积泄漏。
     if (typeof window !== "undefined") {
       window.location.reload();
+    }
+  }
+
+  // 穿行重载后：若有待重控角色且其已在本图重建，自动重新接管（清掉标记）。
+  private maybeReacquireControl(): void {
+    let id: string | null = null;
+    try {
+      id = sessionStorage.getItem("wx_recontrol");
+      if (id) sessionStorage.removeItem("wx_recontrol");
+    } catch {
+      id = null;
+    }
+    if (id && this.characterSprites.has(id)) {
+      this.eventBus.emit("control_take", id);
     }
   }
 
