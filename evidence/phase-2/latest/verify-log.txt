@@ -34,10 +34,10 @@ TRACE-LINK CHECK OK（含负向自检通过）
  RUN  v4.1.9 C:/Users/yiyin/Desktop/openworld/WorldX/.claude/worktrees/practical-herschel-4d62ce
 
 
- Test Files  17 passed (17)
-      Tests  88 passed (88)
-   Start at  17:47:31
-   Duration  6.09s (transform 725ms, setup 0ms, import 1.93s, tests 1.39s, environment 1ms)
+ Test Files  20 passed (20)
+      Tests  103 passed (103)
+   Start at  19:23:01
+   Duration  10.02s (transform 773ms, setup 0ms, import 3.85s, tests 1.95s, environment 2ms)
 
 
 [exit 0]
