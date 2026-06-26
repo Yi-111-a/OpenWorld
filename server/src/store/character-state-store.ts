@@ -115,3 +115,66 @@ export function getCharactersByLocation(locationId: string): CharacterState[] {
       .all(locationId) as any[]
   ).map(rowToState);
 }
+
+// ---- 玩家控制层（WX-MOVE-REQ-001）----
+// controlled_by 是被控角色的权威标记。列在旧库可能不存在，这里幂等补列
+// （与 db.ts 既有 ALTER 迁移同模式；正式像素坐标迁移见 TASK-P1-002）。
+
+let controlColumnEnsured = false;
+function ensureControlColumn(): void {
+  if (controlColumnEnsured) return;
+  const has = getDb()
+    .prepare(`PRAGMA table_info(character_states)`)
+    .all()
+    .some((col: any) => col.name === "controlled_by");
+  if (!has) {
+    getDb().exec(
+      `ALTER TABLE character_states ADD COLUMN controlled_by TEXT DEFAULT NULL`,
+    );
+  }
+  controlColumnEnsured = true;
+}
+
+/** 设置/清除某角色的被控标记（controllerId 传 null 表示释放）。 */
+export function setControlledBy(characterId: string, controllerId: string | null): void {
+  ensureControlColumn();
+  getDb()
+    .prepare(
+      `UPDATE character_states SET controlled_by = ?, updated_at = datetime('now') WHERE character_id = ?`,
+    )
+    .run(controllerId, characterId);
+}
+
+/** 读取某角色的被控者（无则 null）。 */
+export function getControlledBy(characterId: string): string | null {
+  ensureControlColumn();
+  const row = getDb()
+    .prepare(`SELECT controlled_by FROM character_states WHERE character_id = ?`)
+    .get(characterId) as { controlled_by: string | null } | undefined;
+  return row?.controlled_by ?? null;
+}
+
+/** 清除所有被控标记（MVP 同一时刻最多一个被控角色时用于接管前复位）。 */
+export function clearAllControlled(): void {
+  ensureControlColumn();
+  getDb()
+    .prepare(
+      `UPDATE character_states SET controlled_by = NULL, updated_at = datetime('now') WHERE controlled_by IS NOT NULL`,
+    )
+    .run();
+}
+
+/** 列出当前所有被控角色 id。 */
+export function listControlledCharacterIds(): string[] {
+  ensureControlColumn();
+  return (
+    getDb()
+      .prepare(`SELECT character_id FROM character_states WHERE controlled_by IS NOT NULL`)
+      .all() as { character_id: string }[]
+  ).map((r) => r.character_id);
+}
+
+// 仅供测试：复位「列已确保」缓存，使新 DB（如内存库）会重新补列。
+export function __resetControlColumnCacheForTests(): void {
+  controlColumnEnsured = false;
+}

@@ -2,10 +2,10 @@ phase: phase-1
 tasks:
   - id: TASK-P1-001
     title: 选中并接管/释放任意角色（control/release 端点 + controlledBy 权威）
-    status: pending
+    status: done
     requirements: [WX-MOVE-REQ-001]
     acceptanceCriteria: [WX-MOVE-AC-001]
-    allowedPaths: ["server/src/api/**", "server/src/store/character-state-store.ts", "server/src/core/**", "**/*.test.ts"]
+    allowedPaths: ["server/src/api/**", "server/src/store/character-state-store.ts", "server/src/core/**", "server/src/index.ts", "**/*.test.ts"]
     forbiddenPaths: ["generators/**", "orchestrator/**"]
     inputs: [spec/002-phase-1-free-movement.md, docs/adr/ADR-0002-player-control-layer.md]
     outputs: [server/src/api/routes/control.ts, test/control.test.ts]

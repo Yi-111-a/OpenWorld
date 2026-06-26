@@ -40,14 +40,15 @@ export function gitDirty() {
  * 返回 { dir, manifestPath }。
  */
 export function writeEvidenceManifest(results = {}) {
+  const phase = process.env.WX_PHASE || "phase-0";
   const utc = new Date().toISOString();
   const stamp = utc.replace(/[:.]/g, "-").replace("T", "_").slice(0, 19);
   const short = gitShort();
-  const dir = join(ROOT, "evidence", "phase-0", `${stamp}-${short}`);
+  const dir = join(ROOT, "evidence", phase, `${stamp}-${short}`);
   mkdirSync(dir, { recursive: true });
 
   const manifest = {
-    phase: "phase-0",
+    phase,
     command: results.command ?? "npm run verify",
     cwd: "WorldX",
     utc,
@@ -67,7 +68,7 @@ export function writeEvidenceManifest(results = {}) {
   }
 
   // 同时刷新一个稳定的 latest/ 副本，供追踪矩阵长期引用（不随时间戳变化）。
-  const latestDir = join(ROOT, "evidence", "phase-0", "latest");
+  const latestDir = join(ROOT, "evidence", phase, "latest");
   mkdirSync(latestDir, { recursive: true });
   writeFileSync(join(latestDir, "manifest.json"), manifestJson, "utf-8");
   if (results.logText) {

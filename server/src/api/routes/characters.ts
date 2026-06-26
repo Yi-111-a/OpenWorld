@@ -4,6 +4,7 @@ import { appContext } from "../../services/app-context.js";
 import { getEmotionLabel } from "../../core/emotion-manager.js";
 import { CharacterManager } from "../../core/character-manager.js";
 import { resolveActionLabel } from "../../utils/action-labels.js";
+import { getControlledBy } from "../../store/character-state-store.js";
 
 const router = Router();
 
@@ -30,6 +31,7 @@ router.get("/", (_req, res) => {
       currentAction: s.currentAction,
       currentActionLabel,
       anchor: p.anchor || null,
+      controlledBy: getControlledBy(p.id),
     };
   });
   res.json(result);

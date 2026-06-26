@@ -102,15 +102,19 @@
     },
     {
       "id": "WX-MOVE-REQ-001",
-      "status": "approved",
+      "status": "verified",
       "acceptanceCriteria": [
         "WX-MOVE-AC-001"
       ],
       "tasks": [
         "TASK-P1-001"
       ],
-      "tests": [],
-      "evidence": []
+      "tests": [
+        "WX-MOVE-TEST-001"
+      ],
+      "evidence": [
+        "evidence/phase-1/latest"
+      ]
     },
     {
       "id": "WX-MOVE-REQ-002",

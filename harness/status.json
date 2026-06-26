@@ -1,9 +1,9 @@
 {
   "project": "WorldX-fork",
-  "currentPhase": "phase-0",
-  "phaseStatus": "done",
+  "currentPhase": "phase-1",
+  "phaseStatus": "in_progress",
   "currentTask": null,
   "knownBlockers": [],
   "knownFailures": [],
-  "note": "Phase 0 完成：Harness 结构 + vitest 测试栈（37 用例）+ 离线 provider 替身（WX_OFFLINE 零网络确定性）+ N=5 tick 基线 + npm run verify 离线门禁全绿。下一步 Phase 1（自由移动）。"
+  "note": "Phase 0 完成并提交。Phase 1 进行中：TASK-P1-001（接管/释放端点 + controlledBy 权威）done，API 往返测试通过。下一步 TASK-P1-002（像素坐标 + controlled_by 持久化迁移 + move-self 校验落库）。"
 }

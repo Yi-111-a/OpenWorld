@@ -24,6 +24,8 @@
     "dotenv": "^16.4.7"
   },
   "devDependencies": {
+    "express": "^4.22.2",
+    "supertest": "^7.2.2",
     "tsx": "^4.21.0",
     "typescript": "^5.7.3",
     "vitest": "^4.1.9"
