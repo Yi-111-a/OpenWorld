@@ -28,13 +28,21 @@ function arkSizeForWorld(W, H) {
   return { size: `${aw}x${ah}`, aw, ah };
 }
 
-function sceneForMap(worldName, map) {
-  return [worldName, map.name, map.mapDescription].map((s) => (s || "").trim()).filter(Boolean).join("，") || "古风城镇";
+function sceneForMap(world, map, moodSuffix) {
+  return (
+    [world.worldName, world.worldDescription, map.name, map.mapDescription, moodSuffix]
+      .map((s) => (s || "").trim())
+      .filter(Boolean)
+      .join("，") || "古风城镇"
+  );
 }
 
+// 用法：node apply <worldDir> [onlyMapId|""] [moodSuffix]
+//   moodSuffix 追加到每张图的场景，用来注入氛围/配色（如"夜晚市井夜市，深色夜景配暖黄灯笼灯火"）。
 async function main() {
   const worldDirArg = process.argv[2];
-  const onlyMapId = process.argv[3] || null;
+  const onlyMapId = process.argv[3] ? process.argv[3].trim() || null : null;
+  const moodSuffix = process.argv[4] || "";
   if (!worldDirArg) {
     console.error("用法：node generators/map/src/apply-real-map-backgrounds.mjs <worldDir> [onlyMapId]");
     process.exit(1);
@@ -68,7 +76,7 @@ async function main() {
     }
     const bgPath = join(worldDir, bgRel);
     const { size } = arkSizeForWorld(W, H);
-    const scene = sceneForMap(world.worldName, map);
+    const scene = sceneForMap(world, map, moodSuffix);
     const prompt = buildMapPrompt(scene);
 
     console.log(`\n[apply-bg] ${map.id}：worldSize=${W}x${H} → Seedream ${size}`);
