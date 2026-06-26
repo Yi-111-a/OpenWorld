@@ -333,6 +333,19 @@ export const apiClient = {
     return postJSON("/move-self", { characterId, x, y });
   },
 
+  playerDialogue(
+    characterId: string,
+    targetId: string,
+  ): Promise<{
+    ok: boolean;
+    conversationId: string;
+    turns: { speaker: string; content: string }[];
+    memoriesGenerated: Record<string, string>;
+    events: SimulationEvent[];
+  }> {
+    return postJSON("/player-dialogue", { characterId, targetId });
+  },
+
   async createWorld(params: {
     prompt: string;
     sizeK: CreateJobSizeK;

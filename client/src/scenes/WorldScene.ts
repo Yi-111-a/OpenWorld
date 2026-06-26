@@ -118,6 +118,14 @@ export class WorldScene extends Phaser.Scene {
       this.eventBus,
     );
 
+    // 受控时点击另一个角色 → 玩家主动发起对话（WX-MOVE-REQ-006，走既有对话端点）。
+    this.eventBus.on("character_clicked", (clickedId: string) => {
+      const controlled = this.playerController?.controlledCharacterId;
+      if (controlled && clickedId && clickedId !== controlled) {
+        void this.initiatePlayerDialogue(controlled, clickedId);
+      }
+    });
+
     this.eventBus.on("follow_character", (charId: string) => {
       const sprite = this.characterSprites.get(charId);
       if (sprite) this.cameraController.followCharacter(sprite);
@@ -615,6 +623,17 @@ export class WorldScene extends Phaser.Scene {
         this.playNextDialogueTurn(laneKey);
       },
     );
+  }
+
+  private async initiatePlayerDialogue(initiatorId: string, targetId: string): Promise<void> {
+    try {
+      const result = await apiClient.playerDialogue(initiatorId, targetId);
+      for (const ev of result.events) {
+        this.handleSimEvent(ev as SimulationEvent);
+      }
+    } catch (e) {
+      console.warn("[WorldScene] player dialogue failed:", e);
+    }
   }
 
   private maybeShowActionMonologue(event: SimulationEvent): void {

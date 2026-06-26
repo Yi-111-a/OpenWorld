@@ -14,6 +14,7 @@ import worldsCreateRoutes from "./api/routes/worlds-create.js";
 import characterRoutes from "./api/routes/characters.js";
 import controlRoutes from "./api/routes/control.js";
 import moveSelfRoutes from "./api/routes/move-self.js";
+import playerDialogueRoutes from "./api/routes/player-dialogue.js";
 import eventsRoutes from "./api/routes/events.js";
 import { createPublicContentRouter } from "./api/routes/content.js";
 import simulationRoutes from "./api/routes/simulation.js";
@@ -103,6 +104,7 @@ async function main() {
   app.use("/api/world", worldRoutes);
   app.use("/api", requireWorld, controlRoutes); // /api/control, /api/release, /api/state
   app.use("/api", requireWorld, moveSelfRoutes); // /api/move-self
+  app.use("/api", requireWorld, playerDialogueRoutes); // /api/player-dialogue
   app.use("/api/characters", requireWorld, characterRoutes);
   app.use("/api/events", requireWorld, eventsRoutes);
   app.use("/api/content", requireWorld, createPublicContentRouter());

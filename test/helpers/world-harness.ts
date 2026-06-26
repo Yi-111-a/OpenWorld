@@ -52,7 +52,10 @@ export interface OfflineWorld {
     db: any;
     charStore: any;
     controlManager: any;
+    eventStore: any;
+    playerDialogueRunner: any;
   };
+  dialogueGenerator: any;
   getFetchCalls: () => number;
   teardown: () => void;
 }
@@ -147,6 +150,9 @@ export async function bootstrapOfflineWorld(opts?: {
     const { LLMClient } = await imp("llm/llm-client.ts");
     const { PromptBuilder } = await imp("llm/prompt-builder.ts");
     const { SimulationEngine } = await imp("simulation/simulation-engine.ts");
+    const { DialogueGenerator } = await imp("simulation/dialogue-generator.ts");
+    const eventStore = await imp("store/event-store.ts");
+    const playerDialogueRunner = await imp("api/player-dialogue-runner.ts");
 
     try {
       db.closeDb();
@@ -176,13 +182,21 @@ export async function bootstrapOfflineWorld(opts?: {
       promptBuilder,
     );
 
+    const dialogueGenerator = new DialogueGenerator(
+      llmClient,
+      promptBuilder,
+      characterManager,
+      worldManager,
+    );
+
     return {
       worldManager,
       characterManager,
       llmClient,
       promptBuilder,
       engine,
-      modules: { actionExecutor, db, charStore, controlManager },
+      dialogueGenerator,
+      modules: { actionExecutor, db, charStore, controlManager, eventStore, playerDialogueRunner },
       getFetchCalls: () => fetchCalls,
       teardown: () => {
         try {

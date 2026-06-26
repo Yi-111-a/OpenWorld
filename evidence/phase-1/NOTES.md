@@ -80,4 +80,26 @@
   **实跑截图作为后续在可玩世界 + 浏览器下执行的子项**（见 spawn 的后续任务）。
 - **allowedPaths 说明**：含 e2e/、test/（离线逻辑测试）、package.json（test:e2e 脚本）、scripts/harness（门禁加 client typecheck）。
 
+## TASK-P1-005 — 玩家主动对话（既有对话执行路径落库，WX-MOVE-REQ-006）
+
+- **实现**：
+  - `server/src/api/player-dialogue-runner.ts`：`runPlayerDialogue` 复用 **既有 DialogueGenerator**
+    产生一轮发话 + 收尾；收尾经 memoryManager 写双方对话记忆，事件经 `eventStore.appendEvents` 落库。
+    LLM 输出（台词）经 DialogueGenerator/schema，不直写库（守 WX-SEC-REQ-001）。
+  - `server/src/api/routes/player-dialogue.ts`：`POST /api/player-dialogue { characterId, targetId }`，
+    校验存在/不同/仅被控角色可发起（409）；挂载于 index.ts。
+  - 客户端：`api-client.playerDialogue`；`WorldScene` 受控时点击另一角色 → 发起对话并把返回事件喂入既有播放（气泡）。
+- **离线测试** `test/player-dialogue.test.ts`（WX-MOVE-TEST-006）：接管 laozhang → 对 xiaoli 发起对话 →
+  返回轮次 + 对话事件入库（eventStore 计数增加）+ 双方 conversation 记忆入库 + 零网络。**流程断言覆盖 AC-006**。
+- **AC-006 满足**：被控角色对邻近角色一次对话往返成功、记录入库、经既有对话执行路径（非 LLM 直写）。✓
+  （AC-006 的「非 LLM 直写」要求以流程断言验证，已离线覆盖；Playwright 气泡截图为补充证据，见 e2e/player-dialogue.spec.ts，env 门控。）
+
+## 未决项（env-blocked，已 spawn 后续任务）
+
+P1-004/P1-005 的 **Playwright 实跑截图** 需要：可玩世界（AI 生成的 `map/06-final.tmj` 碰撞层 + 背景 +
+角色精灵图集）+ 浏览器。本离线仓库状态无此资产，CLAUDE.md §4 禁止伪造截图。
+功能逻辑与服务端流程已分别由 `test/player-movement.test.ts`、`test/player-dialogue.test.ts`、
+`test/control.test.ts`、`test/move-self.test.ts`、`test/sim-control-coexist.test.ts` 离线覆盖，
+客户端整体 `tsc` 通过。`e2e/*.spec.ts`（WX_E2E=1）可在具备可玩世界与浏览器时实跑产出截图。
+
 证据 manifest：`evidence/phase-1/latest/manifest.json`（`WX_PHASE=phase-1 npm run verify`）。

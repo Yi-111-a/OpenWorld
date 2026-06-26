@@ -5,5 +5,5 @@
   "currentTask": null,
   "knownBlockers": [],
   "knownFailures": [],
-  "note": "Phase 0 完成并提交。Phase 1：P1-001/002/003 服务端三件套 done；P1-004 客户端移动/接管高亮 implemented（纯逻辑离线测试 + client typecheck 通过；Playwright 实跑截图因无可玩世界+浏览器而 env-blocked，列为后续）。下一步 P1-005（玩家主动对话，复用既有对话执行路径落库）。"
+  "note": "Phase 0 完成并提交。Phase 1：P1-001/002/003（服务端）+ P1-005（玩家主动对话，既有路径落库）done/verified；P1-004（客户端移动/接管高亮）implemented（纯逻辑离线测试 + 客户端编译通过）。唯一 env-blocked 未决项：P1-004/005 的 Playwright 实跑截图（需可玩世界+浏览器，禁止伪造），已 spawn 后续任务。"
 }

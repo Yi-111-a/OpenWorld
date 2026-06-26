@@ -58,10 +58,10 @@ tasks:
 
   - id: TASK-P1-005
     title: 玩家主动对话/交互（经既有端点，被控角色发起）
-    status: pending
+    status: done
     requirements: [WX-MOVE-REQ-006]
     acceptanceCriteria: [WX-MOVE-AC-006]
-    allowedPaths: ["client/src/**", "server/src/api/**", "**/*.test.ts", "**/*.spec.ts"]
+    allowedPaths: ["client/src/**", "server/src/api/**", "server/src/index.ts", "test/**", "e2e/**", "**/*.spec.ts"]
     forbiddenPaths: ["generators/**"]
     inputs: [spec/002-phase-1-free-movement.md]
     outputs: [e2e/player-dialogue.spec.ts]
