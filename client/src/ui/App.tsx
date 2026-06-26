@@ -79,6 +79,7 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
   const [events, setEvents] = useState<SimulationEvent[]>([]);
   const [simStatus, setSimStatus] = useState<"idle" | "running" | "pausing" | "paused" | "error">("idle");
   const [autoPlayEnabled, setAutoPlayEnabled] = useState(false);
+  const [speedMultiplier, setSpeedMultiplier] = useState(1); // 时间流速倍率（×0.5/×1/×2）。
   const [isResetting, setIsResetting] = useState(false);
   const [isReplaying, setIsReplaying] = useState(false);
   const [replayProgress, setReplayProgress] = useState<{ current: number; total: number } | null>(null);
@@ -364,6 +365,12 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
     eventBus.emit("set_auto_play", !autoPlayEnabled);
   }, [autoPlayEnabled, eventBus]);
 
+  // 时间流速：基准 3000ms/tick（×1）；倍率越大间隔越短、时间越快。
+  const handleSpeedChange = useCallback((multiplier: number) => {
+    setSpeedMultiplier(multiplier);
+    eventBus.emit("set_tick_interval", Math.round(3000 / multiplier));
+  }, [eventBus]);
+
   const handleNewTimeline = useCallback(async () => {
     const confirmed = window.confirm(t("app.confirmNewTimeline"));
     if (!confirmed) return;
@@ -446,6 +453,8 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
             isReplaying={isReplaying}
             replayProgress={replayProgress}
             onHeightChange={setTopBarHeight}
+            speedMultiplier={speedMultiplier}
+            onSpeedChange={handleSpeedChange}
           />
           {worldInfo && (worldInfo.originalPrompt?.trim() || worldInfo.worldDescription?.trim()) && (
             <WorldIntroBanner

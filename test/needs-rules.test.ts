@@ -3,23 +3,31 @@ import {
   settleNeeds,
   resolveItemEffect,
   applyEffect,
-  STAMINA_DECAY_PER_TICK,
+  staminaDecayPerTick,
+  STAMINA_DECAY_PER_DAY,
 } from "../server/src/core/needs.js";
 import { gateSprintByStamina, createSprintState } from "../client/src/systems/player-movement.js";
 
-// WX-NEED-REQ-001/002/003 / WX-NEED-TEST-001 —— 需求纯规则：体力衰减、物品效果、钳制、体力 gate。
+// WX-NEED-REQ-001/002/003 / WX-NEED-TEST-001 —— 需求纯规则：体力衰减（每天 −20%）、物品效果、钳制、体力 gate。
 
-describe("settleNeeds：体力按经过 tick 自动衰减、生命不变", () => {
-  it("过 5 tick → 体力 −10、生命不变", () => {
-    const r = settleNeeds({ hp: 100, stamina: 100, updatedTick: 0 }, 5);
-    expect(r.stamina).toBe(100 - STAMINA_DECAY_PER_TICK * 5);
+describe("staminaDecayPerTick + settleNeeds：约每游戏日 −20%", () => {
+  it("每天 −20% 配置；一天的 tick 全走完 → 体力 −20、生命不变", () => {
+    expect(STAMINA_DECAY_PER_DAY).toBe(20);
+    const ticksPerDay = 28;
+    const rate = staminaDecayPerTick(ticksPerDay); // 20/28
+    const r = settleNeeds({ hp: 100, stamina: 100, updatedTick: 0 }, ticksPerDay, rate);
+    expect(r.stamina).toBe(80);
     expect(r.hp).toBe(100);
   });
+  it("不同世界（一天 96 tick）走半天 → 约 −10%", () => {
+    const rate = staminaDecayPerTick(96);
+    expect(settleNeeds({ hp: 100, stamina: 100, updatedTick: 0 }, 48, rate).stamina).toBe(90);
+  });
   it("体力下限 0（不为负）", () => {
-    expect(settleNeeds({ hp: 80, stamina: 4, updatedTick: 0 }, 100).stamina).toBe(0);
+    expect(settleNeeds({ hp: 80, stamina: 4, updatedTick: 0 }, 1000, staminaDecayPerTick(28)).stamina).toBe(0);
   });
   it("时间逆行（elapsed<0）不增体力", () => {
-    expect(settleNeeds({ hp: 80, stamina: 50, updatedTick: 10 }, 3).stamina).toBe(50);
+    expect(settleNeeds({ hp: 80, stamina: 50, updatedTick: 10 }, 3, staminaDecayPerTick(28)).stamina).toBe(50);
   });
 });
 

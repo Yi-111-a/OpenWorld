@@ -4,7 +4,14 @@
 // 体力=0 → 跑不动（软惩罚由客户端 gate，规则函数在此）。LLM 永不直接改数值（命令+校验+落库）。
 
 export const NEEDS_MAX = 100;
-export const STAMINA_DECAY_PER_TICK = 2; // 每个 game tick 体力 −2（惰性按经过 tick 数结算）。
+// 体力衰减：约每**游戏日** −20%（按该世界一天的 tick 数均摊到每 tick）。
+// 一天的 tick 数随世界 scene 配置而变，故按天表达、运行时除以 ticksPerDay 得每 tick 速率。
+export const STAMINA_DECAY_PER_DAY = 20;
+
+/** 由"每天 −20%"换算每 tick 体力衰减速率（ticksPerDay 来自 getTicksPerScene）。 */
+export function staminaDecayPerTick(ticksPerDay: number): number {
+  return STAMINA_DECAY_PER_DAY / Math.max(1, ticksPerDay);
+}
 
 export interface NeedsRow {
   hp: number;
@@ -24,10 +31,11 @@ function clamp(v: number): number {
 /**
  * 惰性结算：按"距上次更新过了多少 game tick"把体力衰减到当前值（生命值不自动衰减）。
  * currentAbsTick 应 >= row.updatedTick；逆行（重载到更早时间）时不增体力，取 max(0, elapsed)。
+ * decayPerTick 由 staminaDecayPerTick(ticksPerDay) 得出（每天 −20%）。
  */
-export function settleNeeds(row: NeedsRow, currentAbsTick: number): Needs {
+export function settleNeeds(row: NeedsRow, currentAbsTick: number, decayPerTick: number): Needs {
   const elapsed = Math.max(0, currentAbsTick - row.updatedTick);
-  const stamina = clamp(row.stamina - STAMINA_DECAY_PER_TICK * elapsed);
+  const stamina = clamp(row.stamina - decayPerTick * elapsed);
   return { hp: clamp(row.hp), stamina };
 }
 

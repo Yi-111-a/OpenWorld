@@ -12,9 +12,9 @@ AI 角色同样有需求并会随时间变累（可在面板查看），但本�
 
 ### WX-NEED-REQ-001 数值模型 + 体力自动衰减 + 持久化
 **状态：** approved
-**描述：** 每角色一行 `character_needs(hp, stamina, updated_tick)`，世界加载播种为满（100/100）；生命值不自动衰减，体力按经过的 game tick 以固定速率（每 tick −2）**惰性结算**（读时按 `当前绝对tick − updated_tick` 计算）；落库、重启从世界 DB 恢复（缺省播种不覆盖）。
+**描述：** 每角色一行 `character_needs(hp, stamina, updated_tick)`，世界加载播种为满（100/100）；生命值不自动衰减，体力约**每游戏日 −20%**（按该世界一天的 tick 数 `getTicksPerScene()` 均摊到每 tick，`staminaDecayPerTick`）**惰性结算**（读时按 `当前绝对tick − updated_tick` 计算）；落库、重启从世界 DB 恢复（缺省播种不覆盖）。
 **验收：**
-- WX-NEED-AC-001：`settleNeeds` 过 N tick → 体力 −2N（下限 0）、生命不变、时间逆行不增；缺省播种不覆盖已有；关库重开后某角色 hp/stamina 与重启前一致。
+- WX-NEED-AC-001：一天的 tick 全走完 → 体力 −20（下限 0）、生命不变、时间逆行不增；`staminaDecayPerTick(ticksPerDay)=20/ticksPerDay` 随世界天长缩放；缺省播种不覆盖已有；关库重开后某角色 hp/stamina 与重启前一致。
 **测试映射：** WX-NEED-TEST-001
 **证据要求：** 单测（needs-rules / needs-store / use-item 重启用例）。
 

@@ -15,10 +15,15 @@ import * as economyStore from "../../store/economy-store.js";
 import * as needsStore from "../../store/needs-store.js";
 import { appendEvent } from "../../store/event-store.js";
 import { generateId } from "../../utils/id-generator.js";
-import { absoluteTick } from "../../utils/time-helpers.js";
-import { settleNeeds, resolveItemEffect, applyEffect, NEEDS_MAX, type NeedsRow } from "../../core/needs.js";
+import { absoluteTick, getTicksPerScene } from "../../utils/time-helpers.js";
+import { settleNeeds, resolveItemEffect, applyEffect, staminaDecayPerTick, NEEDS_MAX, type NeedsRow } from "../../core/needs.js";
 
 const router = Router();
+
+/** 每 tick 体力衰减速率：每天 −20% 均摊到该世界一天的 tick 数。 */
+function decayPerTick(): number {
+  return staminaDecayPerTick(getTicksPerScene());
+}
 
 function characterExists(characterId: string): boolean {
   try {
@@ -45,7 +50,7 @@ router.get("/needs/:characterId", (req: Request, res: Response) => {
     return;
   }
   const tick = currentAbsTick();
-  const needs = settleNeeds(rowOrFull(characterId, tick), tick);
+  const needs = settleNeeds(rowOrFull(characterId, tick), tick, decayPerTick());
   res.json({ characterId, hp: needs.hp, stamina: needs.stamina, max: NEEDS_MAX });
 });
 
@@ -78,7 +83,7 @@ router.post("/use-item", (req: Request, res: Response) => {
   }
 
   const tick = currentAbsTick();
-  const settled = settleNeeds(rowOrFull(characterId, tick), tick);
+  const settled = settleNeeds(rowOrFull(characterId, tick), tick, decayPerTick());
   const after = applyEffect(settled, effect);
   const eventId = generateId();
 
