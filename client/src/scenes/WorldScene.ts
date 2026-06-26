@@ -37,6 +37,9 @@ const FRONTEND_DIALOGUE_INNER_MONOLOGUE_TAIL_MS = 1500;
 const DOOR_TRIGGER_RADIUS = 36;
 const DOOR_RELEASE_RADIUS = 72;
 
+// 角色点击：单击=出现人物面板；双击=接管/再次双击=释放。双击判定窗口（毫秒）。
+const CHARACTER_DOUBLE_CLICK_MS = 300;
+
 export class WorldScene extends Phaser.Scene {
   private mapManager!: MapManager;
   private pathfinder!: PathfindingManager;
@@ -66,6 +69,9 @@ export class WorldScene extends Phaser.Scene {
   private traveling = false;
   // 到达冷却：穿行重载后短时间内忽略"门近邻自动穿行"，避免落在返回门点立即被弹回。
   private doorCooldownUntil = 0;
+  // 角色单/双击判定：记录每个角色上次点击时刻 + 待确认的"单击"延时器。
+  private lastCharacterClickAt: Map<string, number> = new Map();
+  private characterClickTimers: Map<string, Phaser.Time.TimerEvent> = new Map();
   // 离开再武装：到达时落在门点（如返回门）上的门先被压制，待被控角色走出释放半径后才重新可触发，
   // 从根本上消除"落点即弹回"（不依赖计时窗口，故不会因加载耗时而漂移/抖动）。
   private suppressedDoorKeys = new Set<string>();
@@ -145,13 +151,9 @@ export class WorldScene extends Phaser.Scene {
       void this.travelToMap(toMapId);
     });
 
-    // 受控时点击另一个角色 → 玩家主动发起对话（WX-MOVE-REQ-006，走既有对话端点）。
-    this.eventBus.on("character_clicked", (clickedId: string) => {
-      const controlled = this.playerController?.controlledCharacterId;
-      if (controlled && clickedId && clickedId !== controlled) {
-        void this.initiatePlayerDialogue(controlled, clickedId);
-      }
-    });
+    // 角色交互模型：单击 → 出现人物面板（character_clicked）；双击 → 接管/再次双击 → 释放。
+    // 受控时"确认单击"另一个角色 → 玩家主动发起对话（WX-MOVE-REQ-006），双击则取消该对话、改为切换控制。
+    // 见 onSpriteClick / toggleControlByDoubleClick / onConfirmedSingleClick。
 
     this.eventBus.on("follow_character", (charId: string) => {
       const sprite = this.characterSprites.get(charId);
@@ -308,7 +310,7 @@ export class WorldScene extends Phaser.Scene {
           color,
           displayMetrics,
         });
-        sprite.enableClick((id) => this.eventBus.emit("character_clicked", id));
+        sprite.enableClick((id) => this.onSpriteClick(id));
         this.entityLayer.add(sprite);
         this.characterSprites.set(char.id, sprite);
       }
@@ -350,7 +352,7 @@ export class WorldScene extends Phaser.Scene {
           color,
           displayMetrics,
         });
-        sprite.enableClick((id) => this.eventBus.emit("character_clicked", id));
+        sprite.enableClick((id) => this.onSpriteClick(id));
         this.entityLayer.add(sprite);
         this.characterSprites.set(char.id, sprite);
       }
@@ -663,6 +665,53 @@ export class WorldScene extends Phaser.Scene {
         this.playNextDialogueTurn(laneKey);
       },
     );
+  }
+
+  // 单击 → 出现人物面板（即时选中）；双击 → 切换控制（并取消待确认的单击对话）。
+  private onSpriteClick(id: string): void {
+    // 单击立即选中：App 监听 character_clicked 弹出人物面板（双击时也无妨，随后切换控制）。
+    this.eventBus.emit("character_clicked", id);
+
+    const now = performance.now();
+    const prev = this.lastCharacterClickAt.get(id) ?? 0;
+    if (now - prev <= CHARACTER_DOUBLE_CLICK_MS) {
+      // 双击：取消待确认的单击动作，切换控制。
+      this.lastCharacterClickAt.set(id, 0);
+      const pending = this.characterClickTimers.get(id);
+      if (pending) {
+        pending.remove(false);
+        this.characterClickTimers.delete(id);
+      }
+      this.toggleControlByDoubleClick(id);
+      return;
+    }
+
+    this.lastCharacterClickAt.set(id, now);
+    const existing = this.characterClickTimers.get(id);
+    if (existing) existing.remove(false);
+    const timer = this.time.delayedCall(CHARACTER_DOUBLE_CLICK_MS, () => {
+      this.characterClickTimers.delete(id);
+      this.onConfirmedSingleClick(id);
+    });
+    this.characterClickTimers.set(id, timer);
+  }
+
+  // 双击切换控制：未控制该角色 → 接管；正控制它 → 释放。
+  private toggleControlByDoubleClick(id: string): void {
+    const controlled = this.playerController?.controlledCharacterId ?? null;
+    if (controlled === id) {
+      this.eventBus.emit("control_release");
+    } else {
+      this.eventBus.emit("control_take", id);
+    }
+  }
+
+  // 确认单击（窗口内无第二次点击）：受控时点另一个角色 → 玩家主动发起对话（WX-MOVE-REQ-006）。
+  private onConfirmedSingleClick(id: string): void {
+    const controlled = this.playerController?.controlledCharacterId;
+    if (controlled && id && id !== controlled) {
+      void this.initiatePlayerDialogue(controlled, id);
+    }
   }
 
   private async initiatePlayerDialogue(initiatorId: string, targetId: string): Promise<void> {
