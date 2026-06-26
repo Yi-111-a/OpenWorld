@@ -20,6 +20,12 @@ type TickResponse = {
 
 export type PlaybackMode = "live" | "replay";
 
+// 自动播放时每个游戏 tick 的最短真实时长（毫秒）。
+// 之前默认 0 → tick 以服务端响应速度连发，游戏时钟飞速（现实一秒过好几天）。
+// 一个 tick = scene.tickDurationMinutes（默认 15）游戏分钟；此处定 3 秒/tick →
+// 1 游戏小时 ≈ 12 秒、1 游戏日（约 96 tick）≈ 5 分钟，便于观看与体验需求衰减。
+const DEFAULT_TICK_INTERVAL_MS = 3000;
+
 type LiveSimulationContext = {
   worldId: string;
   timelineId: string;
@@ -33,7 +39,7 @@ export class PlaybackController extends Phaser.Events.EventEmitter {
     period: "上午",
   };
   private autoPlay = false;
-  private tickIntervalMs = 0;
+  private tickIntervalMs = DEFAULT_TICK_INTERVAL_MS;
   private nextTickDueAt = 0;
   private tickStartedAt = 0;
   private playbackInProgress = false;
