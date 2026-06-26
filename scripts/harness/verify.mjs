@@ -20,6 +20,7 @@ const STEPS = [
   { name: "structure", cmd: "node", args: ["harness/validate-structure.mjs"] },
   { name: "trace-links", cmd: "node", args: ["scripts/harness/verify-spec-links.mjs"] },
   { name: "typecheck-server", cmd: "npm", args: ["--prefix", "server", "run", "typecheck"] },
+  { name: "typecheck-client", cmd: "npx", args: ["tsc", "--noEmit", "-p", "client"] },
   { name: "tests", cmd: "npx", args: ["vitest", "run"] },
 ];
 

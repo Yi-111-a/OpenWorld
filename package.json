@@ -17,6 +17,7 @@
     "generate:character": "node generators/character/src/index.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
     "verify": "node scripts/harness/verify.mjs",
     "make:baseline": "node scripts/harness/make-baseline.mjs"
   },

@@ -41,6 +41,7 @@ export class CharacterSprite extends Phaser.GameObjects.Container {
   private moveTween: Phaser.Tweens.Tween | null = null;
   private idleTween: Phaser.Tweens.Tween | null = null;
   private walkTween: Phaser.Tweens.Tween | null = null;
+  private controlRing: Phaser.GameObjects.Arc | null = null;
   private labelRoot: HTMLDivElement | null = null;
   private dialogueBubbleRoot: HTMLDivElement | null = null;
   private dialogueBubbleCard: HTMLDivElement | null = null;
@@ -398,6 +399,25 @@ export class CharacterSprite extends Phaser.GameObjects.Container {
 
   setMovementAnchor(anchor: MovementAnchor | null): void {
     this.movementAnchor = anchor ? { ...anchor } : null;
+  }
+
+  /** 接管高亮：在脚下显示发光选中环（WX-MOVE-REQ-001）。 */
+  setControlHighlight(on: boolean): void {
+    if (on) {
+      if (!this.controlRing) {
+        const radius = this.hasSprite
+          ? this.displayMetrics.shadowWidth * 0.7
+          : this.displayMetrics.circleRadius * 1.5;
+        const offsetY = this.hasSprite ? this.displayMetrics.shadowOffsetY : 0;
+        this.controlRing = this.scene.add.circle(0, offsetY, radius);
+        this.controlRing.setStrokeStyle(3, 0xffe066, 0.95);
+        this.controlRing.setFillStyle(0xffe066, 0.1);
+        this.addAt(this.controlRing, 0); // 置于底层，环绕脚下
+      }
+      this.controlRing.setVisible(true);
+    } else {
+      this.controlRing?.setVisible(false);
+    }
   }
 
   faceTowards(otherX: number, otherY: number): void {

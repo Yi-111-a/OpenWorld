@@ -5,6 +5,7 @@ import { PathfindingManager } from "../systems/PathfindingManager";
 import { CharacterMovement } from "../systems/CharacterMovement";
 import { PlaybackController } from "../systems/PlaybackController";
 import { CameraController } from "../systems/CameraController";
+import { PlayerController } from "../systems/PlayerController";
 import { CharacterSprite } from "../objects/CharacterSprite";
 import { getCharacterColor, actionToEmoji, createCharacterDisplayMetrics } from "../config/game-config";
 import { apiClient } from "../ui/services/api-client";
@@ -33,6 +34,7 @@ export class WorldScene extends Phaser.Scene {
   private characterSprites: Map<string, CharacterSprite> = new Map();
   private playbackController!: PlaybackController;
   private cameraController!: CameraController;
+  private playerController!: PlayerController;
   private eventBus!: Phaser.Events.EventEmitter;
   private entityLayer!: Phaser.GameObjects.Container;
   private dialoguePlaybackLanes: Map<string, DialoguePlaybackLane> = new Map();
@@ -107,6 +109,14 @@ export class WorldScene extends Phaser.Scene {
 
     this.playbackController = new PlaybackController(this.eventBus);
     this.playbackController.on("event", this.handleSimEvent, this);
+
+    this.playerController = new PlayerController(
+      this,
+      this.mapManager,
+      this.pathfinder,
+      (id) => this.characterSprites.get(id),
+      this.eventBus,
+    );
 
     this.eventBus.on("follow_character", (charId: string) => {
       const sprite = this.characterSprites.get(charId);
@@ -906,6 +916,7 @@ export class WorldScene extends Phaser.Scene {
     this.cameraController?.update();
     this.pathfinder?.update();
     this.playbackController?.update(delta);
+    this.playerController?.update(delta);
     if (!this.isReplaying) {
       this.characterMovement?.updateAmbientMovement(performance.now());
     }

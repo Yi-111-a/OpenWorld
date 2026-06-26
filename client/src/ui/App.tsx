@@ -11,6 +11,7 @@ import { MapControls } from "./panels/MapControls";
 import { DialoguePanel } from "./panels/DialoguePanel";
 import { SceneTransition } from "./panels/SceneTransition";
 import { WorldIntroBanner } from "./panels/WorldIntroBanner";
+import { ControlHud } from "./panels/ControlHud";
 import { Timeline } from "./pages/Timeline";
 import { CreateWorldPage } from "./pages/CreateWorldPage";
 import { CreateWorldBackground } from "./pages/CreateWorldBackground";
@@ -470,6 +471,7 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
             onDismiss={(id) => setDismissedIds((prev) => new Set(prev).add(id))}
           />
           <MapControls eventBus={eventBus} />
+          <ControlHud eventBus={eventBus} selectedCharId={selectedCharId} />
           <SceneTransition
             day={gameTime.day + (transitionPhase === "ending" ? 1 : 0)}
             phase={transitionPhase}

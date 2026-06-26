@@ -300,6 +300,39 @@ export const apiClient = {
     return patchJSON(`/characters/${id}/runtime-state`, patch);
   },
 
+  // --- 玩家控制层（WX-MOVE-REQ-001 / 004）---
+
+  controlCharacter(characterId: string): Promise<{
+    ok: boolean;
+    controlledCharacterId: string | null;
+    characters: { id: string; controlledBy: string | null }[];
+  }> {
+    return postJSON("/control", { characterId });
+  },
+
+  releaseCharacter(characterId: string): Promise<{
+    ok: boolean;
+    controlledCharacterId: string | null;
+    characters: { id: string; controlledBy: string | null }[];
+  }> {
+    return postJSON("/release", { characterId });
+  },
+
+  getControlState(): Promise<{
+    controlledCharacterId: string | null;
+    characters: { id: string; controlledBy: string | null }[];
+  }> {
+    return fetchJSON("/state");
+  },
+
+  moveSelf(
+    characterId: string,
+    x: number,
+    y: number,
+  ): Promise<{ ok: boolean; characterId: string; x: number; y: number }> {
+    return postJSON("/move-self", { characterId, x, y });
+  },
+
   async createWorld(params: {
     prompt: string;
     sizeK: CreateJobSizeK;

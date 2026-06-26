@@ -58,7 +58,26 @@
 - **基线不变**：被控集合为空时引擎行为与改动前逐字段一致（Phase 0 baseline 回归通过）。
 - **allowedPaths 说明**：测试复用并扩展 `test/helpers/world-harness.ts`，已把 `test/**` 纳入本 Task allowedPaths。
 
-> 客户端任务 TASK-P1-004（WASD+点击+接管高亮，Playwright）与 TASK-P1-005（玩家主动对话）属
-> `client/src`，将单独推进；其证据为 Playwright 截图。
+## TASK-P1-004 — 客户端 WASD + 点击寻路 + 接管高亮（WX-MOVE-REQ-002，状态 implemented）
+
+- **实现**：
+  - `client/src/systems/player-movement.ts`：**纯逻辑**（WASD→归一化位移→墙体滑动→碰撞/边界钳制），无 Phaser 依赖。
+  - `client/src/systems/PlayerController.ts`：Phaser 集成 —— WASD/方向键实时移动、点击地面寻路（复用 PathfindingManager）、
+    Esc 释放、move-self 节流同步；接管/释放调 `/api/control`、`/api/release`、`/api/move-self`；
+    暴露只读 `window.__WX_CONTROL__` 供 e2e 断言。
+  - `client/src/objects/CharacterSprite.ts`：`setControlHighlight` 脚下发光选中环（接管高亮）。
+  - `client/src/ui/panels/ControlHud.tsx`：接管按钮 + 控制提示 + 释放按钮（经 EventBus 与场景通信）。
+  - `WorldScene.ts` 装配 PlayerController 并在 update() 驱动；`api-client.ts` 增 control/release/getControlState/moveSelf。
+- **离线测试** `test/player-movement.test.ts`（WX-MOVE-TEST-002，7 用例）：撞墙不进入阻挡格、越界钳制、
+  贴墙滑动、按住右键 ~600ms 多帧累积 x 增加 ≥24px 且每个落点可走 —— 覆盖 AC-002 的碰撞/边界/推进语义。
+- **静态验证**：`tsc --noEmit -p client` 纳入 `npm run verify` 门禁（客户端整体编译通过）。
+- **Playwright 脚手架**：`playwright.config.ts` + `e2e/free-movement.spec.ts`（env 门控 `WX_E2E=1`，`npm run test:e2e`），
+  断言「接管→按住 ArrowRight→`__WX_CONTROL__.x` 增大→截图→Esc 释放」。
+- **⚠️ 环境阻塞（诚实标注）**：AC-002 要求的 **Playwright 实跑截图无法在本离线环境产出** ——
+  需要一个完整可玩世界（含 AI 生成的 `map/06-final.tmj` 碰撞层 + 背景 + 角色精灵图集）与浏览器；
+  仓库内 `library/worlds/*` 快照缺运行期资源、fixture 缺地图资产，且 CLAUDE.md §4 禁止伪造截图。
+  因此本 Task 标 `in_progress`、REQ-002 标 `implemented`（逻辑已离线验证 + 客户端编译通过），
+  **实跑截图作为后续在可玩世界 + 浏览器下执行的子项**（见 spawn 的后续任务）。
+- **allowedPaths 说明**：含 e2e/、test/（离线逻辑测试）、package.json（test:e2e 脚本）、scripts/harness（门禁加 client typecheck）。
 
 证据 manifest：`evidence/phase-1/latest/manifest.json`（`WX_PHASE=phase-1 npm run verify`）。

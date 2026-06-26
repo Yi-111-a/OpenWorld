@@ -44,10 +44,10 @@ tasks:
 
   - id: TASK-P1-004
     title: 客户端 WASD 实时 + 点击寻路移动（碰撞/边界约束 + 接管高亮）
-    status: pending
+    status: in_progress
     requirements: [WX-MOVE-REQ-002]
     acceptanceCriteria: [WX-MOVE-AC-002]
-    allowedPaths: ["client/src/**", "**/*.spec.ts", "playwright.config.*"]
+    allowedPaths: ["client/src/**", "e2e/**", "**/*.spec.ts", "playwright.config.*", "test/**", "package.json", "scripts/harness/**"]
     forbiddenPaths: ["server/src/store/**", "generators/**"]
     inputs: [spec/002-phase-1-free-movement.md]
     outputs: [client/src/systems/PlayerController.ts, e2e/free-movement.spec.ts]

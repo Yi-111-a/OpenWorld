@@ -25,15 +25,19 @@ TRACE-LINK CHECK OK（含负向自检通过）
 
 [exit 0]
 
+===== [verify] typecheck-client: npx tsc --noEmit -p client =====
+
+[exit 0]
+
 ===== [verify] tests: npx vitest run =====
 
  RUN  v4.1.9 C:/Users/yiyin/Desktop/openworld/WorldX
 
 
- Test Files  10 passed (10)
-      Tests  49 passed (49)
-   Start at  13:07:01
-   Duration  3.65s (transform 394ms, setup 0ms, import 1.12s, tests 870ms, environment 1ms)
+ Test Files  11 passed (11)
+      Tests  56 passed (56)
+   Start at  13:25:45
+   Duration  4.07s (transform 427ms, setup 0ms, import 1.16s, tests 987ms, environment 1ms)
 
 
 [exit 0]
