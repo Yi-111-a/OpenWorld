@@ -10,6 +10,7 @@ import dotenv from "dotenv";
 import { writeFileSync, mkdirSync } from "fs";
 import { join, dirname, resolve } from "path";
 import { fileURLToPath } from "url";
+import { loadPrompt } from "./utils/prompt-loader.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "../../..");
@@ -17,27 +18,25 @@ const ROOT = resolve(__dirname, "../../..");
 dotenv.config({ path: join(ROOT, ".env") });
 
 /**
- * 俯视游戏地图提示词 —— 遵循原版 WorldX 的硬约束（精美、不杂乱的关键）：
- * 严格【正上方俯视】(平面图，非等距/透视)；统一克制的画风；一条主街贯穿、两侧排布；
- * 路面不被遮挡、边界清晰；铺满整图；无人物/文字/水印。
- * @param {string} description 场景描述
- * @param {{ style?: string }} [opts] 画风（默认精致古风工笔/插画；可传"清新水彩""复古像素"等）
+ * 直接复用**原版 WorldX 的出图模板** `step1-map-generation.md`（含 17 条硬约束：
+ * 严格正上方俯视、可进入建筑横切露室内家具、入口为墙体缺口、无人物无文字、路面不被遮挡、边界清晰、IP 忠实…）。
+ * 这样既贴合原版质感，也避免我自加的"铺满整图/区块分明"等条款把场景框得过大。
+ * @param {string} description 该图的 art 指令（画风+构图+配色一句话，作为 {{userPrompt}}）
+ * @param {{ originalUserPrompt?:string, mapPlanSummary?:string, regionSummary?:string, elementSummary?:string }} [opts]
  */
 export function buildMapPrompt(description, opts = {}) {
-  const scene = String(description || "一座古风小城").trim();
-  // 默认画风对齐原版 WorldX 示例：精致 2D RPG 游戏地图（有体积/光影/统一氛围），而非平面工笔/插画。
-  const style =
-    opts.style ||
-    "精致细腻的 2D 角色扮演游戏地图美术（类似高品质 RPG Maker / 经典日式 RPG 的城镇地图）：瓦片质感、有体积与柔和光影、统一温暖的光照氛围、色彩协调而不杂乱";
-  return [
-    `请生成一张【游戏地图背景图】。场景：${scene}。`,
-    `视角：必须是接近 90 度的【正上方俯视】（俯瞰平面图 / top-down flat lay）；严禁透视、等距(isometric)、侧视、斜俯视。`,
-    `画风：${style}。整体干净统一、边界清晰可辨。`,
-    `构图：一条主干道（街/路）横贯（或纵贯）画面，建筑与摊位整齐排布在道路两侧；功能区块分明，路面留出充足、连贯、可供角色行走的空地。`,
-    `克制：不要堆砌、不要密密麻麻、不要花哨；树木/路灯/招牌等都要矮小，绝不可显著遮挡路面；不要强景深、强模糊、强透视或拼贴感。`,
-    `画面铺满整张图（edge-to-edge，无黑边、无相框、无留白边）。`,
-    `严禁出现：任何人物/角色/生物；任何文字、字母、数字；UI、按钮、图标、指北针、水印、签名、logo。`,
-  ].join("\n");
+  const userPrompt = String(description || "一座古风小城").trim();
+  return loadPrompt("step1-map-generation.md", {
+    userPrompt,
+    originalUserPrompt: opts.originalUserPrompt || "",
+    // 默认：少量可进入建筑（横切露室内），其余为景观建筑——对齐原版"mostly_enterable"那张的观感。
+    mapPlanSummary:
+      opts.mapPlanSummary ||
+      "- buildingMode: mostly_enterable\n- compositionNotes: 一条主街横贯画面，建筑与摊位沿两侧排布；少量临街店铺为可进入建筑（横切、可见室内家具）\n- worldFunctionSummary: 无\n- regionDesignNotes: 无",
+    regionSummary: opts.regionSummary || "本地图不要求单独的功能区标注，重点表现整个场景的统一功能与风貌。",
+    elementSummary: opts.elementSummary || "本地图没有独立的可交互元素。",
+    additionalConstraints: "",
+  });
 }
 
 async function main() {

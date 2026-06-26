@@ -28,9 +28,10 @@ function arkSizeForWorld(W, H) {
   return { size: `${aw}x${ah}`, aw, ah };
 }
 
-function sceneForMap(world, map, moodSuffix) {
+// art 指令（{{userPrompt}}）：简短的"主题+本图+画风/配色"，不塞长叙事。
+function directiveForMap(world, map, moodSuffix) {
   return (
-    [world.worldName, world.worldDescription, map.name, map.mapDescription, moodSuffix]
+    [world.worldName, map.name, map.mapDescription, moodSuffix]
       .map((s) => (s || "").trim())
       .filter(Boolean)
       .join("，") || "古风城镇"
@@ -76,11 +77,12 @@ async function main() {
     }
     const bgPath = join(worldDir, bgRel);
     const { size } = arkSizeForWorld(W, H);
-    const scene = sceneForMap(world, map, moodSuffix);
-    const prompt = buildMapPrompt(scene);
+    const directive = directiveForMap(world, map, moodSuffix);
+    // 用原版模板（含可进入建筑横切露室内等 17 条规则）；叙事放 originalUserPrompt（仅作 IP 参考）。
+    const prompt = buildMapPrompt(directive, { originalUserPrompt: world.worldDescription || "" });
 
     console.log(`\n[apply-bg] ${map.id}：worldSize=${W}x${H} → Seedream ${size}`);
-    console.log(`[apply-bg] 场景：${scene}`);
+    console.log(`[apply-bg] art 指令：${directive}`);
     process.env.IMAGE_GEN_SIZE = size; // 让 resolveArkSize 用该尺寸（同比例、达标）。
 
     const t0 = Date.now();
