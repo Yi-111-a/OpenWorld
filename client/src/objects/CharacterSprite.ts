@@ -393,6 +393,35 @@ export class CharacterSprite extends Phaser.GameObjects.Container {
     this.stopWalkingAnimation();
   }
 
+  /**
+   * WASD/方向键实时移动时逐帧驱动**行走动画 + 朝向**（区别于 walkAlongPath 的补间寻路）。
+   * 精灵角色播放四向行走帧，色块角色播放走动晃动；反复调用是幂等的。
+   */
+  walkStep(direction: FacingDirection): void {
+    this.facing = direction;
+    if (this.hasSprite) {
+      this.playWalkAnim(direction);
+    } else {
+      this.startWalkingAnimation();
+    }
+  }
+
+  /** 停止实时行走，恢复待机帧/姿态（WASD 松键时调用）。 */
+  stopWalkStep(): void {
+    this.stopWalkingAnimation();
+  }
+
+  /** e2e/调试只读：当前是否在播放行走动画（区别于待机）。 */
+  isWalkAnimating(): boolean {
+    if (this.hasSprite) {
+      return (
+        !!this.bodySprite?.anims?.isPlaying &&
+        (this.bodySprite.anims.currentAnim?.key.includes("walk") ?? false)
+      );
+    }
+    return !!this.walkTween;
+  }
+
   setCurrentAction(action: string | null): void {
     this.currentAction = action;
   }
@@ -759,7 +788,11 @@ export class CharacterSprite extends Phaser.GameObjects.Container {
     return (this.bodyCircle?.radius ?? this.displayMetrics.circleRadius) + this.displayMetrics.circleRadius * 0.1;
   }
 
-  private getWalkSpeed(): number {
+  /**
+   * 角色行走速度（像素/秒）。寻路（walkAlongPath）与玩家 WASD 实时移动共用，
+   * 保证「自己走」与「被接管走」速度一致。随精灵体型缩放。
+   */
+  getWalkSpeed(): number {
     return Math.max(48, this.getWorldBodyHeight() * WALK_SPEED_BODY_HEIGHT_RATIO);
   }
 

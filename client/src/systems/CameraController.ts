@@ -15,6 +15,8 @@ export class CameraController {
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private wasd!: Record<string, Phaser.Input.Keyboard.Key>;
   private isDragging = false;
+  // 接管角色时 WASD/方向键专用于人物移动，相机键盘平移暂停（仍可鼠标拖拽平移）。
+  private controlActive = false;
 
   constructor(
     scene: Phaser.Scene,
@@ -100,6 +102,9 @@ export class CameraController {
       this.stopFollowing();
       this.panTo(pos.x, pos.y, 400);
     });
+    bus.on("control_changed", (payload: { characterId: string | null }) => {
+      this.controlActive = !!payload?.characterId;
+    });
   }
 
   update() {
@@ -111,6 +116,8 @@ export class CameraController {
 
   private handleKeyboardPan(cam: Phaser.Cameras.Scene2D.Camera) {
     if (!this.cursors) return;
+    // 接管时键盘只控制人物，不平移相机（避免 WASD/方向键同时移动人物与镜头）。
+    if (this.controlActive) return;
     const speed = KEY_PAN_SPEED / cam.zoom;
     if (this.cursors.left.isDown || this.wasd.A?.isDown) cam.scrollX -= speed;
     if (this.cursors.right.isDown || this.wasd.D?.isDown) cam.scrollX += speed;

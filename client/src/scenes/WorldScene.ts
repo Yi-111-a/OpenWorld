@@ -118,6 +118,8 @@ export class WorldScene extends Phaser.Scene {
       this.eventBus,
     );
 
+    this.exposeE2eSceneHook();
+
     // 受控时点击另一个角色 → 玩家主动发起对话（WX-MOVE-REQ-006，走既有对话端点）。
     this.eventBus.on("character_clicked", (clickedId: string) => {
       const controlled = this.playerController?.controlledCharacterId;
@@ -931,13 +933,68 @@ export class WorldScene extends Phaser.Scene {
     return container;
   }
 
+  /**
+   * 只读 e2e 调试钩子（不参与权威状态；与 PlayerController 的 `__WX_CONTROL__` 同源思路）。
+   * 暴露角色的世界/屏幕坐标 + 可走查询，供 Playwright 精确点击**真实精灵**——
+   * 仍走既有 pointer→sprite→`character_clicked` 路径（不绕过任何权威逻辑）。
+   * 屏幕坐标公式与 CharacterSprite.updateDomLabelPosition 完全一致。
+   */
+  private exposeE2eSceneHook(): void {
+    if (typeof window === "undefined") return;
+    (window as unknown as { __WX_SCENE__?: unknown }).__WX_SCENE__ = {
+      getCharacters: () => {
+        const cam = this.cameras.main;
+        const wv = cam.worldView;
+        // 画布相对视口的偏移（#game-root 顶部留出顶栏高度），令返回坐标为**页面/视口坐标**，
+        // Playwright 可直接据此点击，无需再做偏移换算。
+        const rect = this.game.canvas?.getBoundingClientRect();
+        const offX = rect?.left ?? 0;
+        const offY = rect?.top ?? 0;
+        return Array.from(this.characterSprites.values()).map((s) => {
+          const screenX = (s.x - wv.x) * cam.zoom + cam.x + offX;
+          const screenY = (s.y - wv.y) * cam.zoom + cam.y + offY;
+          // 点击点取**身体中心**（脚底上移约 0.4 体高），比点脚底更稳地命中精灵 hit-area。
+          const clickY = screenY - s.getWorldBodyHeight() * 0.4 * cam.zoom;
+          return {
+            id: s.characterId,
+            name: s.characterName,
+            worldX: s.x,
+            worldY: s.y,
+            screenX,
+            screenY,
+            clickX: screenX,
+            clickY,
+          };
+        });
+      },
+      isWalkableWorld: (x: number, y: number) => {
+        const grid = this.mapManager.pixelToGrid(x, y);
+        return this.mapManager.isWalkable(grid.gx, grid.gy);
+      },
+      controlledId: () => this.playerController?.controlledCharacterId ?? null,
+      cameraScroll: () => ({
+        x: this.cameras.main.scrollX,
+        y: this.cameras.main.scrollY,
+      }),
+      controlledWalking: () => {
+        const id = this.playerController?.controlledCharacterId;
+        if (!id) return false;
+        return this.characterSprites.get(id)?.isWalkAnimating() ?? false;
+      },
+      controlledSprinting: () => this.playerController?.sprinting ?? false,
+    };
+  }
+
   update(_time: number, delta: number) {
     this.cameraController?.update();
     this.pathfinder?.update();
     this.playbackController?.update(delta);
     this.playerController?.update(delta);
     if (!this.isReplaying) {
-      this.characterMovement?.updateAmbientMovement(performance.now());
+      this.characterMovement?.updateAmbientMovement(
+        performance.now(),
+        this.playerController?.controlledCharacterId ?? null,
+      );
     }
     const zoom = this.cameras.main.zoom;
     for (const sprite of this.characterSprites.values()) {

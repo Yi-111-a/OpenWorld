@@ -1,0 +1,45 @@
+
+===== [verify] structure: node harness/validate-structure.mjs =====
+PASS harness/status.json 符合 WorldX Harness Status
+PASS harness/requirement-traceability.json 符合 WorldX Requirement Traceability
+PASS tasks/phase-0.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-1.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-2.yaml 符合 WorldX Phase Task File
+PASS spec/001 解析到 6 个 Phase 0 requirement，标题均唯一
+PASS 所有 Phase 0 requirement 均在 traceability 有条目
+
+STRUCTURE VALIDATION OK — 7 项通过
+
+[exit 0]
+
+===== [verify] trace-links: node scripts/harness/verify-spec-links.mjs =====
+TRACE-LINK CHECK OK（含负向自检通过）
+
+[exit 0]
+
+===== [verify] typecheck-server: npm --prefix server run typecheck =====
+
+> typecheck
+> tsc --noEmit
+
+
+[exit 0]
+
+===== [verify] typecheck-client: npx tsc --noEmit -p client =====
+
+[exit 0]
+
+===== [verify] tests: npx vitest run =====
+
+ RUN  v4.1.9 C:/Users/yiyin/Desktop/openworld/WorldX/.claude/worktrees/practical-herschel-4d62ce
+
+
+ Test Files  12 passed (12)
+      Tests  63 passed (63)
+   Start at  15:07:45
+   Duration  4.33s (transform 520ms, setup 0ms, import 1.27s, tests 1.02s, environment 1ms)
+
+
+[exit 0]
+
+[verify] overall exit 0

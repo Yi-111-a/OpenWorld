@@ -5,5 +5,5 @@
   "currentTask": null,
   "knownBlockers": [],
   "knownFailures": [],
-  "note": "Phase 0 完成并提交。Phase 1：P1-001/002/003（服务端）+ P1-005（玩家主动对话，既有路径落库）done/verified；P1-004（客户端移动/接管高亮）implemented（纯逻辑离线测试 + 客户端编译通过）。唯一 env-blocked 未决项：P1-004/005 的 Playwright 实跑截图（需可玩世界+浏览器，禁止伪造），已 spawn 后续任务。"
+  "note": "Phase 0 完成并提交。Phase 1：P1-001/002/003/005 done/verified；P1-004（客户端移动/接管高亮）done/verified——已用可玩实例世界(library/worlds/world_2026-04-19T17-12-41)实跑 Playwright 产出真实截图(evidence/phase-1/playwright)，WX-MOVE-REQ-002 升级 verified。手玩复评修复 3 处客户端集成问题(接管时相机不再随 WASD 平移、WASD 行走动画、被控角色排除出客户端环境游走)，均有 e2e 行为断言守护。离线 verify 全绿。"
 }

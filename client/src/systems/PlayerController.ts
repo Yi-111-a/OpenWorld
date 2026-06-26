@@ -9,10 +9,18 @@ import Phaser from "phaser";
 import type { MapManager } from "./MapManager";
 import type { PathfindingManager } from "./PathfindingManager";
 import type { CharacterSprite } from "../objects/CharacterSprite";
-import { computeWasdStep, type MoveKeys } from "./player-movement";
+import {
+  computeWasdStep,
+  createSprintState,
+  noteDirectionPress,
+  releaseSprint,
+  SPRINT_SPEED_MULTIPLIER,
+  type Dir,
+  type MoveKeys,
+  type SprintState,
+} from "./player-movement";
 import { apiClient } from "../ui/services/api-client";
 
-const PLAYER_SPEED_PX_PER_SEC = 150;
 const MOVE_SELF_THROTTLE_MS = 150;
 
 export class PlayerController {
@@ -21,6 +29,8 @@ export class PlayerController {
   private lastSyncAt = 0;
   private lastSentX = 0;
   private lastSentY = 0;
+  private wasMoving = false;
+  private sprint: SprintState = createSprintState();
 
   private keyW?: Phaser.Input.Keyboard.Key;
   private keyA?: Phaser.Input.Keyboard.Key;
@@ -52,6 +62,24 @@ export class PlayerController {
       kb.on("keydown-ESC", () => {
         if (this.controlledId) void this.release();
       });
+
+      // 双击方向键加速跑：按**真实 keydown 事件**喂入纯逻辑（事件驱动，不漏抬起）。
+      // emitOnRepeat 默认 false，再以 event.repeat 兜底过滤系统自动重复。
+      const onDirDown = (dir: Dir) => (_key: unknown, event?: KeyboardEvent) => {
+        if (!this.controlledId) return;
+        if (event?.repeat) return;
+        // 用 DOM 事件时间戳（按键真实发生时刻），不受帧率/事件队列处理延迟影响。
+        const now = event?.timeStamp ?? performance.now();
+        this.sprint = noteDirectionPress(this.sprint, dir, now);
+      };
+      this.keyW?.on("down", onDirDown("up"));
+      this.keyUp?.on("down", onDirDown("up"));
+      this.keyS?.on("down", onDirDown("down"));
+      this.keyDown?.on("down", onDirDown("down"));
+      this.keyA?.on("down", onDirDown("left"));
+      this.keyLeft?.on("down", onDirDown("left"));
+      this.keyD?.on("down", onDirDown("right"));
+      this.keyRight?.on("down", onDirDown("right"));
     }
 
     // 受控时点击空白地面 → 寻路移动（点到角色精灵不触发，交给既有 character_clicked）。
@@ -75,6 +103,11 @@ export class PlayerController {
 
   get controlledCharacterId(): string | null {
     return this.controlledId;
+  }
+
+  /** 当前是否处于双击加速跑（供 e2e/调试只读）。 */
+  get sprinting(): boolean {
+    return this.sprint.sprinting;
   }
 
   async takeControl(charId: string): Promise<void> {
@@ -113,6 +146,8 @@ export class PlayerController {
     if (!id) return;
     this.sprite?.setControlHighlight(false);
     this.sprite?.stopMoving();
+    this.wasMoving = false;
+    this.sprint = createSprintState();
     this.controlledId = null;
     this.sprite = null;
     this.publishDebugState(0, 0);
@@ -142,32 +177,53 @@ export class PlayerController {
     });
   }
 
-  /** 每帧调用：处理 WASD 实时位移。 */
+  /** 每帧调用：处理 WASD 实时位移（含行走动画与朝向）。 */
   update(deltaMs: number): void {
     if (!this.controlledId || !this.sprite) return;
 
     const keys = this.readKeys();
-    if (!keys.up && !keys.down && !keys.left && !keys.right) return;
+
+    if (!keys.up && !keys.down && !keys.left && !keys.right) {
+      // 松开全部方向键：退出加速、停止行走动画、恢复待机。
+      this.sprint = releaseSprint(this.sprint);
+      if (this.wasMoving) {
+        this.sprite.stopWalkStep();
+        this.wasMoving = false;
+      }
+      return;
+    }
 
     // WASD 取消正在进行的点击寻路。
     if (this.sprite.isMoving) this.sprite.stopMoving();
 
+    // 与角色自己寻路/游走同速（CharacterSprite.getWalkSpeed）；加速跑 ×1.5。
+    const speed =
+      this.sprite.getWalkSpeed() * (this.sprint.sprinting ? SPRINT_SPEED_MULTIPLIER : 1);
     const next = computeWasdStep(
       this.mapManager,
       { x: this.sprite.x, y: this.sprite.y },
       keys,
       deltaMs,
-      PLAYER_SPEED_PX_PER_SEC,
+      speed,
     );
 
     if (next.moved) {
       this.sprite.setPosition(next.x, next.y);
+      // 复用精灵四向行走帧（WX-MOVE-REQ-002：朝向随移动更新 + 行走动画）。
+      if (next.direction) this.sprite.walkStep(next.direction);
+      this.wasMoving = true;
+      this.syncPosition(false);
+    } else {
+      // 撞墙/出界完全挡住：停止行走动画，仅更新朝向。
+      if (this.wasMoving) {
+        this.sprite.stopWalkStep();
+        this.wasMoving = false;
+      }
       const dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
       const dy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
       if (dx !== 0 || dy !== 0) {
         this.sprite.faceTowards(this.sprite.x + dx * 16, this.sprite.y + dy * 16);
       }
-      this.syncPosition(false);
     }
   }
 

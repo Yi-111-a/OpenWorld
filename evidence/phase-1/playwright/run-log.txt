@@ -1,0 +1,18 @@
+command: WX_E2E=1 WX_E2E_BASE_URL=http://localhost:3201 npx playwright test --reporter=list
+cwd: /c/Users/yiyin/Desktop/openworld/WorldX/.claude/worktrees/practical-herschel-4d62ce
+utc: 2026-06-26T07:06:50Z
+gitCommit: f5f911ffc9fdb7fb32f8ca862e384bb41bfd07c7  short: f5f911f
+node: v24.14.1  playwright: Version 1.61.1
+server: WX_OFFLINE=1 PORT=3110 (offline); client: vite e2e -> 3201; workers=1 (serial)
+scope: 截图 + 手玩修复(相机不随WASD平移/WASD行走动画/被控排除游走/WASD与自走同速) + 新功能 双击加速跑1.5x
+stability: 8/8 consecutive full-suite passes prior to this capture
+----- playwright output -----
+
+Running 3 tests using 1 worker
+
+  ok 1 [chromium] › e2e\free-movement.spec.ts:23:3 › 自由移动（附身任意角色） › 接管角色后按方向键使其右移 ≥24px 且落点可走，并高亮被控角色 (10.2s)
+  ok 2 [chromium] › e2e\free-movement.spec.ts:63:3 › 自由移动（附身任意角色） › 双击方向键进入加速跑，松开后退出 (9.2s)
+  ok 3 [chromium] › e2e\player-dialogue.spec.ts:20:3 › 玩家主动对话 › 接管后点击另一个角色发起一次对话并显示气泡 (24.1s)
+
+  3 passed (44.1s)
+exitCode: 0

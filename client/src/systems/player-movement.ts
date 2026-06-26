@@ -32,6 +32,52 @@ export interface WasdStepResult extends Vec2 {
   direction: FacingDirection | null;
 }
 
+// —— 双击方向键加速跑（sprint）——
+// 纯逻辑：检测「同一方向在窗口内二次按下（双击）」→ 进入加速；松开全部方向键退出。
+// 采用**事件驱动**（按真实 keydown 事件喂入 noteDirectionPress），不依赖逐帧轮询，
+// 因此不会漏掉两次按下之间短暂的抬起。与 Phaser 解耦，便于离线单测。
+
+/** 加速跑速度倍率（相对正常行走速度）。 */
+export const SPRINT_SPEED_MULTIPLIER = 2;
+/** 双击判定窗口（毫秒）：两次按下间隔不超过此值视为双击。 */
+export const DEFAULT_DOUBLE_TAP_WINDOW_MS = 300;
+
+export type Dir = "up" | "down" | "left" | "right";
+
+export interface SprintState {
+  sprinting: boolean;
+  lastDownAt: Record<Dir, number>;
+}
+
+export function createSprintState(): SprintState {
+  return {
+    sprinting: false,
+    lastDownAt: { up: -Infinity, down: -Infinity, left: -Infinity, right: -Infinity },
+  };
+}
+
+/**
+ * 记录某方向的一次**真实按下**（非自动重复）。
+ * 若距同方向上次按下 ≤ 窗口 → 进入加速（双击触发）。返回新的 state（不改入参）。
+ */
+export function noteDirectionPress(
+  state: SprintState,
+  dir: Dir,
+  now: number,
+  doubleTapWindowMs: number = DEFAULT_DOUBLE_TAP_WINDOW_MS,
+): SprintState {
+  const lastDownAt = { ...state.lastDownAt };
+  const sprinting = state.sprinting || now - lastDownAt[dir] <= doubleTapWindowMs;
+  lastDownAt[dir] = now;
+  return { sprinting, lastDownAt };
+}
+
+/** 松开全部方向键时退出加速（保留各方向上次按下时刻，供下次双击判定）。 */
+export function releaseSprint(state: SprintState): SprintState {
+  if (!state.sprinting) return state;
+  return { sprinting: false, lastDownAt: { ...state.lastDownAt } };
+}
+
 /** 像素是否可走：在地图边界内且所在网格可走。 */
 export function isPixelWalkable(map: WalkQueryMap, x: number, y: number): boolean {
   const maxX = map.gridWidth * map.tileSize;

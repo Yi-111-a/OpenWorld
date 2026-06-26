@@ -14,6 +14,10 @@ export default defineConfig({
   testDir: "./e2e",
   timeout: 60_000,
   retries: 0,
+  // 串行执行：所有用例共享同一台服务端 + 同一世界，且接管为单例（MVP 同一时刻一个被控角色），
+  // 并行 worker 会相互抢夺控制状态导致 flaky。
+  workers: 1,
+  fullyParallel: false,
   use: {
     baseURL: BASE_URL,
     headless: true,
