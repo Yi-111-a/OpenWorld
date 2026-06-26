@@ -44,7 +44,7 @@ tasks:
 
   - id: TASK-P2-004
     title: 服务端多图加载 + 角色按 mapId 归属 + travel 端点（落库）
-    status: pending
+    status: done
     requirements: [WX-MAP-REQ-004, WX-MAP-REQ-006, WX-SEC-REQ-001]
     acceptanceCriteria: [WX-MAP-AC-004, WX-MAP-AC-006]
     allowedPaths: ["server/src/**", "**/*.test.ts"]

@@ -44,8 +44,12 @@ export function buildPerception(
         }))
       : characterManager.getCharactersAtLocation(state.location);
   const hasZones = worldManager.getAvailableMainAreaZones().length > 1;
+  // 多地图作用域（WX-MAP-REQ-006）：只感知同一图内的角色。
+  // 单图世界所有角色 map_id 同为 null → 过滤为恒真（行为不变）。
+  const myMapId = state.mapId ?? null;
   const charactersHere = charsAtLoc
     .filter((c) => c.profile.id !== charId)
+    .filter((c) => (c.state.mapId ?? null) === myMapId)
     .map((c) => {
       const visiblyEmotional =
         Math.abs(c.state.emotionValence) >= 2 || c.state.emotionArousal >= 7;

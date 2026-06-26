@@ -14,6 +14,8 @@ export interface CharacterProfile {
   role: string;
   nickname: string;
   startPosition: string;
+  /** 多地图：该角色所属图 id（单图世界省略 → 视为唯一图）。WX-MAP-REQ-003 */
+  mapId?: string | null;
   backstory?: string;
   appearanceHint?: string;
 
@@ -73,6 +75,8 @@ export interface CanonicalRefs {
 export interface CharacterState {
   characterId: string;
   location: string;
+  /** 多地图：角色当前所属图 id（单图世界为 null/缺省）。WX-MAP-REQ-003/004 */
+  mapId?: string | null;
   mainAreaPointId: string | null;
   currentAction: string | null;
   currentActionTarget: string | null;

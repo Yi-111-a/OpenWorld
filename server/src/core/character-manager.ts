@@ -273,6 +273,7 @@ function buildInitialCharacterState(
   return {
     characterId: profile.id,
     location: profile.startPosition,
+    mapId: profile.mapId ?? null,
     mainAreaPointId,
     currentAction: null,
     currentActionTarget: null,

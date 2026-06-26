@@ -250,15 +250,19 @@
     },
     {
       "id": "WX-MAP-REQ-004",
-      "status": "approved",
+      "status": "implemented",
       "acceptanceCriteria": [
         "WX-MAP-AC-004"
       ],
       "tasks": [
         "TASK-P2-004"
       ],
-      "tests": [],
-      "evidence": []
+      "tests": [
+        "WX-MAP-TEST-004"
+      ],
+      "evidence": [
+        "evidence/phase-2"
+      ]
     },
     {
       "id": "WX-MAP-REQ-005",
@@ -274,15 +278,19 @@
     },
     {
       "id": "WX-MAP-REQ-006",
-      "status": "approved",
+      "status": "implemented",
       "acceptanceCriteria": [
         "WX-MAP-AC-006"
       ],
       "tasks": [
         "TASK-P2-004"
       ],
-      "tests": [],
-      "evidence": []
+      "tests": [
+        "WX-MAP-TEST-006"
+      ],
+      "evidence": [
+        "evidence/phase-2"
+      ]
     }
   ]
 }

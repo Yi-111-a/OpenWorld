@@ -172,6 +172,10 @@ function runMigrations(database: Database.Database): void {
   if (!hasCharColumn("y")) {
     database.exec(`ALTER TABLE character_states ADD COLUMN y INTEGER DEFAULT NULL`);
   }
+  // 多地图（WX-MAP-REQ-003/004）：角色所属图。旧库缺列即补默认 NULL（单图世界恒为 NULL，行为不变）。
+  if (!hasCharColumn("map_id")) {
+    database.exec(`ALTER TABLE character_states ADD COLUMN map_id TEXT DEFAULT NULL`);
+  }
 }
 
 export function getDb(): Database.Database {
