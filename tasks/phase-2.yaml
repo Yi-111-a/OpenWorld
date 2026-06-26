@@ -2,7 +2,7 @@ phase: phase-2
 tasks:
   - id: TASK-P2-001
     title: 数据模型 maps[] + mapGraph + 角色 mapId（含旧单图向后兼容规整）
-    status: pending
+    status: done
     requirements: [WX-MAP-REQ-003]
     acceptanceCriteria: [WX-MAP-AC-003]
     allowedPaths: ["server/src/types/**", "server/src/utils/config-loader.ts", "server/src/store/**", "**/*.test.ts"]
@@ -16,7 +16,7 @@ tasks:
 
   - id: TASK-P2-002
     title: orchestrator 多图设计 + mapGraph（离线确定性）
-    status: pending
+    status: done
     requirements: [WX-MAP-REQ-001]
     acceptanceCriteria: [WX-MAP-AC-001]
     allowedPaths: ["orchestrator/**", "shared/**", "**/*.test.ts"]

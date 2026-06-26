@@ -121,7 +121,7 @@
     },
     {
       "id": "WX-MOVE-REQ-002",
-      "status": "implemented",
+      "status": "verified",
       "acceptanceCriteria": [
         "WX-MOVE-AC-002"
       ],
@@ -132,7 +132,8 @@
         "WX-MOVE-TEST-002"
       ],
       "evidence": [
-        "evidence/phase-1/latest"
+        "evidence/phase-1/latest",
+        "evidence/phase-1/playwright"
       ]
     },
     {
@@ -201,15 +202,19 @@
     },
     {
       "id": "WX-MAP-REQ-001",
-      "status": "approved",
+      "status": "implemented",
       "acceptanceCriteria": [
         "WX-MAP-AC-001"
       ],
       "tasks": [
         "TASK-P2-002"
       ],
-      "tests": [],
-      "evidence": []
+      "tests": [
+        "WX-MAP-TEST-001"
+      ],
+      "evidence": [
+        "evidence/phase-2"
+      ]
     },
     {
       "id": "WX-MAP-REQ-002",
@@ -225,15 +230,19 @@
     },
     {
       "id": "WX-MAP-REQ-003",
-      "status": "approved",
+      "status": "implemented",
       "acceptanceCriteria": [
         "WX-MAP-AC-003"
       ],
       "tasks": [
         "TASK-P2-001"
       ],
-      "tests": [],
-      "evidence": []
+      "tests": [
+        "WX-MAP-TEST-003"
+      ],
+      "evidence": [
+        "evidence/phase-2"
+      ]
     },
     {
       "id": "WX-MAP-REQ-004",
