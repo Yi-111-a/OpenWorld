@@ -33,6 +33,10 @@ type DialoguePlaybackLane = {
 const FRONTEND_DIALOGUE_BUBBLE_MS = 5000;
 const FRONTEND_DIALOGUE_INNER_MONOLOGUE_TAIL_MS = 1500;
 
+// 边缘门自动穿行的近邻触发半径 / 离开再武装半径（像素）。释放半径 > 触发半径，形成迟滞，避免门口抖动。
+const DOOR_TRIGGER_RADIUS = 36;
+const DOOR_RELEASE_RADIUS = 72;
+
 export class WorldScene extends Phaser.Scene {
   private mapManager!: MapManager;
   private pathfinder!: PathfindingManager;
@@ -60,6 +64,11 @@ export class WorldScene extends Phaser.Scene {
   // 多地图（WX-MAP-REQ-005）：当前图的边缘门 + 穿行中标记。
   private mapDoors: { toMapId: string; x: number; y: number; name: string }[] = [];
   private traveling = false;
+  // 到达冷却：穿行重载后短时间内忽略"门近邻自动穿行"，避免落在返回门点立即被弹回。
+  private doorCooldownUntil = 0;
+  // 离开再武装：到达时落在门点（如返回门）上的门先被压制，待被控角色走出释放半径后才重新可触发，
+  // 从根本上消除"落点即弹回"（不依赖计时窗口，故不会因加载耗时而漂移/抖动）。
+  private suppressedDoorKeys = new Set<string>();
   private tickPlaybackActive = false;
   private tickPlaybackEventsFlushed = false;
   private pendingPlaybackAsyncOps = 0;
@@ -372,6 +381,9 @@ export class WorldScene extends Phaser.Scene {
         : null) ||
       this.mapManager.getRandomWalkablePointInLocation(char.location, {
         preferInset: this.mapManager.isPinnedLocation(char.location),
+        // 按角色 id 播种确定性取点：无服务端 x,y 的角色每次回到**同一**可走格，
+        // 这样穿行重载只移动被控角色，其余人保持各自位置（不集体重洗、不挤到门口）。
+        seedKey: char.id,
       }) ||
       { x: 400, y: 300 }
     );
@@ -1087,9 +1099,24 @@ export class WorldScene extends Phaser.Scene {
     } catch {
       id = null;
     }
-    if (id && this.characterSprites.has(id)) {
-      this.eventBus.emit("control_take", id);
+    if (id) {
+      // 穿行刚发生（有待重控标记）→ 进入到达冷却，避免落在返回门点即触发反向穿行。
+      this.doorCooldownUntil = performance.now() + 1500;
+      const sprite = this.characterSprites.get(id);
+      if (sprite) {
+        // 压制落点附近的门（如刚走过来的返回门）：必须先走出释放半径，门才重新可触发。
+        for (const door of this.mapDoors) {
+          if (Phaser.Math.Distance.Between(sprite.x, sprite.y, door.x, door.y) <= DOOR_RELEASE_RADIUS) {
+            this.suppressedDoorKeys.add(this.doorKey(door));
+          }
+        }
+        this.eventBus.emit("control_take", id);
+      }
     }
+  }
+
+  private doorKey(door: { toMapId: string; x: number; y: number }): string {
+    return `${door.toMapId}:${door.x}:${door.y}`;
   }
 
   update(_time: number, delta: number) {
@@ -1099,12 +1126,19 @@ export class WorldScene extends Phaser.Scene {
     this.playerController?.update(delta);
 
     // 边缘门：被控角色走到门附近自动穿行（WX-MAP-REQ-005 门方式）。
-    if (!this.traveling && this.mapDoors.length > 0) {
+    // 防"落点即弹回"：到达冷却期内不触发；落在门上的门先压制，待走出释放半径再武装。
+    if (!this.traveling && this.mapDoors.length > 0 && performance.now() > this.doorCooldownUntil) {
       const cid = this.playerController?.controlledCharacterId;
       const sprite = cid ? this.characterSprites.get(cid) : undefined;
       if (sprite) {
         for (const door of this.mapDoors) {
-          if (Phaser.Math.Distance.Between(sprite.x, sprite.y, door.x, door.y) <= 36) {
+          const key = this.doorKey(door);
+          const dist = Phaser.Math.Distance.Between(sprite.x, sprite.y, door.x, door.y);
+          if (this.suppressedDoorKeys.has(key)) {
+            if (dist > DOOR_RELEASE_RADIUS) this.suppressedDoorKeys.delete(key); // 离开后重新武装
+            continue;
+          }
+          if (dist <= DOOR_TRIGGER_RADIUS) {
             void this.travelToMap(door.toMapId);
             break;
           }

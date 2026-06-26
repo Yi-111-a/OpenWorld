@@ -49,12 +49,9 @@ export function resolveTravel(params: ResolveTravelParams): TravelResolution {
     return { ok: false, error: `当前图与目标图未连通：${currentMapId} → ${toMapId}` };
   }
 
-  // 落点：优先目标图 portal（边缘门缺口中心）；但需**向图内偏移**，否则会落在「返回门」上
-  // 触发立即反向穿行。按 toSide 朝图内推 INWARD_OFFSET 像素。
-  const INWARD_OFFSET = 64;
-  let landing = edge.toPortal
-    ? offsetInward(edge.toPortal, edge.toSide, INWARD_OFFSET)
-    : undefined;
+  // 落点：直接用目标图 portal（边缘门点，落在路网上、与路相连）。不再人工向内偏移——
+  // 客户端到达后有短冷却忽略门近邻自动穿行（doorCooldownUntil），靠冷却而非偏移防"落点即弹回"。
+  let landing = edge.toPortal ? { x: edge.toPortal.x, y: edge.toPortal.y } : undefined;
   if (!landing && target.mainAreaPoints.length > 0) {
     landing = { x: target.mainAreaPoints[0].x, y: target.mainAreaPoints[0].y };
   }
@@ -65,23 +62,4 @@ export function resolveTravel(params: ResolveTravelParams): TravelResolution {
   }
 
   return { ok: true, toMapId, landing, location: "main_area" };
-}
-
-function offsetInward(
-  portal: { x: number; y: number },
-  side: MapGraphEdge["toSide"],
-  amount: number,
-): { x: number; y: number } {
-  switch (side) {
-    case "north":
-      return { x: portal.x, y: portal.y + amount };
-    case "south":
-      return { x: portal.x, y: portal.y - amount };
-    case "west":
-      return { x: portal.x + amount, y: portal.y };
-    case "east":
-      return { x: portal.x - amount, y: portal.y };
-    default:
-      return { x: portal.x, y: portal.y };
-  }
 }

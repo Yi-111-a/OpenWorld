@@ -69,3 +69,17 @@ tasks:
     evidence: [playwright-screenshot]
     dependsOn: [TASK-P2-004]
     failurePolicy: stop-and-record
+
+  - id: TASK-P2-006
+    title: 穿行落点与位置稳定性收尾（路网连通 portal + 确定性落点 + 到达不弹回）
+    status: done
+    requirements: [WX-MAP-REQ-007]
+    acceptanceCriteria: [WX-MAP-AC-007]
+    allowedPaths: ["generators/**", "client/src/**", "server/src/core/map-travel.ts", "**/*.test.ts", "**/*.spec.ts"]
+    forbiddenPaths: ["server/src/store/**", "orchestrator/**"]
+    inputs: [spec/003-phase-2-multi-map.md, docs/adr/ADR-0003-multi-map-world-graph.md]
+    outputs: [generators/map/src/compose-worlds.mjs, client/src/systems/MapManager.ts, client/src/scenes/WorldScene.ts, server/src/core/map-travel.ts, test/portal-connectivity.test.ts, test/placement-stability.test.ts, test/travel-landing.test.ts]
+    commands: [npm run verify]
+    evidence: [portal-connectivity-test, placement-stability-test, travel-landing-test]
+    dependsOn: [TASK-P2-005]
+    failurePolicy: stop-and-record

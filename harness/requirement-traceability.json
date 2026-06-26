@@ -296,6 +296,23 @@
       "evidence": [
         "evidence/phase-2"
       ]
+    },
+    {
+      "id": "WX-MAP-REQ-007",
+      "status": "verified",
+      "acceptanceCriteria": [
+        "WX-MAP-AC-007"
+      ],
+      "tasks": [
+        "TASK-P2-006"
+      ],
+      "tests": [
+        "WX-MAP-TEST-007"
+      ],
+      "evidence": [
+        "evidence/phase-2",
+        "evidence/phase-2/playwright"
+      ]
     }
   ]
 }

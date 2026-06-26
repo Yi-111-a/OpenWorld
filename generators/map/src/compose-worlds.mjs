@@ -5,7 +5,7 @@
 
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, rmSync, copyFileSync, existsSync } from "fs";
 import { join, dirname, resolve } from "path";
-import { fileURLToPath } from "url";
+import { fileURLToPath, pathToFileURL } from "url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "../../..");
@@ -24,21 +24,81 @@ function copyDir(src, dst) {
   }
 }
 
-// grid[y][x]===0 可走。沿指定边的中点向图内扫描，返回首个可走格的像素中心。
-function portalOnSide(grid, gw, gh, tile, side) {
+// grid[y][x]===0 可走。返回该图最大连通可走块的格集合（"gx,gy" 键）。确定性 BFS。
+export function largestWalkableComponent(grid, gw, gh) {
+  const key = (x, y) => `${x},${y}`;
+  const walk = (x, y) => x >= 0 && y >= 0 && x < gw && y < gh && grid[y]?.[x] === 0;
+  const visited = new Set();
+  let best = new Set();
+  for (let y = 0; y < gh; y++) {
+    for (let x = 0; x < gw; x++) {
+      if (!walk(x, y) || visited.has(key(x, y))) continue;
+      const comp = new Set();
+      const queue = [[x, y]];
+      visited.add(key(x, y));
+      while (queue.length) {
+        const [cx, cy] = queue.shift();
+        comp.add(key(cx, cy));
+        for (const [nx, ny] of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]]) {
+          if (walk(nx, ny) && !visited.has(key(nx, ny))) {
+            visited.add(key(nx, ny));
+            queue.push([nx, ny]);
+          }
+        }
+      }
+      if (comp.size > best.size) best = comp;
+    }
+  }
+  return best;
+}
+
+/**
+ * 边缘门落点：传送口必须在路上、与路网连通、确定性。
+ * 1) 优先：该图 `mainAreaPoints`（真实路网节点，互相连通）里**离指定边最近**的点 → 门一定在路网上。
+ * 2) 兜底（无路网点）：该边上属于**最大连通可走块**的格中离该边最近者（再以贴近中点为次序）。
+ * 返回像素坐标（mainAreaPoints 本就是像素中心；兜底格转为格中心像素）。确定性、无随机。
+ */
+export function portalOnSide(grid, gw, gh, tile, side, mainAreaPoints) {
+  const W = gw * tile;
+  const H = gh * tile;
+  const distToSidePx = (px, py) =>
+    side === "north" ? py : side === "south" ? H - py : side === "west" ? px : W - px;
+
+  const pts = Array.isArray(mainAreaPoints)
+    ? mainAreaPoints.filter((p) => p && typeof p.x === "number" && typeof p.y === "number")
+    : [];
+  if (pts.length > 0) {
+    let best = pts[0];
+    let bestD = distToSidePx(best.x, best.y);
+    for (const p of pts) {
+      const d = distToSidePx(p.x, p.y);
+      // 次序：边距相等时取更靠图心横/纵中线者，保证两次同输入完全一致。
+      if (d < bestD) {
+        best = p;
+        bestD = d;
+      }
+    }
+    return { x: best.x, y: best.y };
+  }
+
+  // 兜底：最大连通可走块中离该边最近的格（次序：贴近中点）。
+  const comp = largestWalkableComponent(grid, gw, gh);
   const midX = Math.floor(gw / 2);
   const midY = Math.floor(gh / 2);
-  const walk = (gx, gy) => gx >= 0 && gy >= 0 && gx < gw && gy < gh && grid[gy]?.[gx] === 0;
-  let cell = null;
-  const maxScan = Math.max(gw, gh);
-  for (let k = 0; k < maxScan && !cell; k++) {
-    if (side === "north" && walk(midX, k)) cell = { gx: midX, gy: k };
-    else if (side === "south" && walk(midX, gh - 1 - k)) cell = { gx: midX, gy: gh - 1 - k };
-    else if (side === "west" && walk(k, midY)) cell = { gx: k, gy: midY };
-    else if (side === "east" && walk(gw - 1 - k, midY)) cell = { gx: gw - 1 - k, gy: midY };
+  let best = { gx: midX, gy: midY };
+  let bestScore = Infinity;
+  for (const k of comp) {
+    const [gx, gy] = k.split(",").map(Number);
+    const edgeDist =
+      side === "north" ? gy : side === "south" ? gh - 1 - gy : side === "west" ? gx : gw - 1 - gx;
+    const perp = side === "north" || side === "south" ? Math.abs(gx - midX) : Math.abs(gy - midY);
+    const score = edgeDist * 100000 + perp; // 主序边距，次序贴近中点 → 确定性唯一
+    if (score < bestScore) {
+      bestScore = score;
+      best = { gx, gy };
+    }
   }
-  if (!cell) cell = { gx: midX, gy: midY }; // 兜底：图心
-  return { x: cell.gx * tile + Math.floor(tile / 2), y: cell.gy * tile + Math.floor(tile / 2) };
+  return { x: best.gx * tile + Math.floor(tile / 2), y: best.gy * tile + Math.floor(tile / 2) };
 }
 
 function pickOneCharacter(srcDir) {
@@ -102,8 +162,8 @@ export function composeWorlds(sources, edges, outDir) {
   for (const e of edges) {
     const f = byId.get(e.from);
     const t = byId.get(e.to);
-    const fromPortal = portalOnSide(f._wg.grid, f._wg.gridWidth, f._wg.gridHeight, f._ws.tileSize, e.fromSide);
-    const toPortal = portalOnSide(t._wg.grid, t._wg.gridWidth, t._wg.gridHeight, t._ws.tileSize, e.toSide);
+    const fromPortal = portalOnSide(f._wg.grid, f._wg.gridWidth, f._wg.gridHeight, f._ws.tileSize, e.fromSide, f.mainAreaPoints);
+    const toPortal = portalOnSide(t._wg.grid, t._wg.gridWidth, t._wg.gridHeight, t._ws.tileSize, e.toSide, t.mainAreaPoints);
     mapGraph.push({ fromMapId: e.from, toMapId: e.to, fromSide: e.fromSide, toSide: e.toSide, name: e.name, fromPortal, toPortal });
     mapGraph.push({ fromMapId: e.to, toMapId: e.from, fromSide: e.toSide, toSide: e.fromSide, name: e.backName || e.name, fromPortal: toPortal, toPortal: fromPortal });
   }
@@ -131,18 +191,20 @@ export function composeWorlds(sources, edges, outDir) {
   return { maps: enriched.map((m) => ({ id: m.id, name: m.name, char: m._char })), mapGraph };
 }
 
-// CLI：组合两个内置示例世界。
-const A = join(ROOT, "library/worlds/world_2026-04-19T08-31-24"); // 汴京夜肆
-const B = join(ROOT, "library/worlds/world_2026-04-19T17-12-41"); // Post-Victory Pixel Hamlet
-const OUT = join(ROOT, "output/worlds/world-combined");
+// CLI：组合两个内置示例世界。仅在被直接运行时执行（被 import 时只暴露函数，便于单测无副作用）。
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const A = join(ROOT, "library/worlds/world_2026-04-19T08-31-24"); // 汴京夜肆
+  const B = join(ROOT, "library/worlds/world_2026-04-19T17-12-41"); // Post-Victory Pixel Hamlet
+  const OUT = join(ROOT, "output/worlds/world-combined");
 
-const result = composeWorlds(
-  [
-    { srcDir: A, mapId: "bianjing", name: "汴京夜肆", side: "east" },
-    { srcDir: B, mapId: "hamlet", name: "Post-Victory Pixel Hamlet", side: "west" },
-  ],
-  [{ from: "bianjing", to: "hamlet", fromSide: "east", toSide: "west", name: "城东出口 → 村落", backName: "村口 → 汴京" }],
-  OUT,
-);
-console.log("composed:", JSON.stringify(result, null, 2));
-console.log("output:", OUT);
+  const result = composeWorlds(
+    [
+      { srcDir: A, mapId: "bianjing", name: "汴京夜肆", side: "east" },
+      { srcDir: B, mapId: "hamlet", name: "Post-Victory Pixel Hamlet", side: "west" },
+    ],
+    [{ from: "bianjing", to: "hamlet", fromSide: "east", toSide: "west", name: "城东出口 → 村落", backName: "村口 → 汴京" }],
+    OUT,
+  );
+  console.log("composed:", JSON.stringify(result, null, 2));
+  console.log("output:", OUT);
+}

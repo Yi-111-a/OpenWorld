@@ -5,5 +5,5 @@
   "currentTask": null,
   "knownBlockers": [],
   "knownFailures": [],
-  "note": "Phase 0/1 完成并验证。Phase 2（多地图生成+穿行）P2-001~005 全部 done：maps[]+mapGraph 数据模型(向后兼容单图)、orchestrator 多图设计(离线确定性主街+衙门)、generators 按图离线合成资产(确定性 + portal 坐标)、服务端多图加载+travel 端点+按 mapId 作用域、客户端世界地图+边缘门穿行(整页重载重建)。WX-MAP-REQ-001~006 verified。离线 verify 全绿(88 单测)；多图穿行 Playwright 3/3 通过(evidence/phase-2/playwright)；Phase 1 e2e 在单图世界回归 3/3 通过(客户端多图分支均 guard、单图走根路径不变)。真实出图/AI 跨图为后续，env 门控不进 CI。"
+  "note": "Phase 0/1 完成并验证。Phase 2（多地图生成+穿行）P2-001~006 全部 done：maps[]+mapGraph 数据模型(向后兼容单图)、orchestrator 多图设计(离线确定性主街+衙门)、generators 按图离线合成资产(确定性 + portal 坐标)、服务端多图加载+travel 端点+按 mapId 作用域、客户端世界地图+边缘门穿行(整页重载重建)。P2-006 穿行落点收尾(WX-MAP-REQ-007)：portal 取最近路网节点(+最大连通块兜底)→落点在路上连通；按角色 id 播种确定性取点→穿行只移动被传送者、其余不漂移；落点直接用 toPortal + 客户端到达冷却/离开再武装→不弹回。WX-MAP-REQ-001~007 verified。离线 verify 全绿(103 单测，含新增 15 例 portal 连通/落点稳定/landing 无偏移)；多图穿行 Playwright 稳定性 3/3(每跑前世界 DB 复位)；单图 Phase 1 e2e 回归 3/3(多图分支均 guard、单图走根路径不变)。真实出图/AI 跨图为后续，env 门控不进 CI。"
 }
