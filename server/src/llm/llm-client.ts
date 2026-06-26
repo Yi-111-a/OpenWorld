@@ -10,6 +10,7 @@ import {
   parsePossiblyMalformedJSON,
   type StructuredOutputMode,
 } from "./structured-output.js";
+import { isOfflineLLM, buildOfflineStructuredData } from "./offline-provider.js";
 
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
 const NETWORK_RETRY_DELAY_MS = 1_000;
@@ -43,6 +44,32 @@ export class LLMClient {
   }): Promise<LLMCallResult<T>> {
     const { schema, options } = params;
     const model = this.resolveModel(options);
+
+    // 离线替身（WX-HARNESS-REQ-003）：缺 key 或 WX_OFFLINE=1 时，返回确定性结构化
+    // 输出，绝不发起网络请求（缺 key 不抛、不泄漏）。
+    if (isOfflineLLM(this.config)) {
+      const offlineData = buildOfflineStructuredData(
+        options.taskType,
+        params.messages,
+        schema as unknown as ZodSchema<unknown>,
+      );
+      const offlineParsed = schema.safeParse(offlineData);
+      if (!offlineParsed.success) {
+        throw new Error(
+          `Offline provider produced data that failed schema for taskType "${options.taskType}": ${offlineParsed.error.issues
+            .map((i) => `${i.path.join(".")}: ${i.message}`)
+            .join("; ")}`,
+        );
+      }
+      this.logResult(options, model, 0, 0, 0, true);
+      return {
+        data: offlineParsed.data,
+        usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+        model,
+        durationMs: 0,
+      };
+    }
+
     const maxRetries = options.maxRetries ?? 2;
     const messages = [...params.messages];
     const structuredOutputMode = resolveStructuredOutputMode(

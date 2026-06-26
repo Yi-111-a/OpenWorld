@@ -1,0 +1,71 @@
+phase: phase-0
+tasks:
+  - id: TASK-P0-001
+    title: Harness 结构 + Requirement 纪律（spec/tasks/harness/adr/evidence）
+    status: done
+    requirements: [WX-HARNESS-REQ-001]
+    acceptanceCriteria: [WX-HARNESS-AC-001]
+    allowedPaths: ["spec/**", "tasks/**", "harness/**", "docs/adr/**", "CLAUDE.md", "PHASES.md"]
+    forbiddenPaths: ["server/src/**", "client/src/**", "orchestrator/**", "generators/**"]
+    inputs: [spec/001-phase-0-harness-bootstrap.md, docs/adr/ADR-0001-adopt-harness-engineering.md]
+    outputs: [harness/requirement-traceability.json, harness/status.json, harness/schemas/task.schema.json]
+    commands: [npm run verify]
+    evidence: [verify-log]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P0-002
+    title: 引入 vitest + 现有核心行为测试（不改逻辑）
+    status: done
+    requirements: [WX-HARNESS-REQ-002]
+    acceptanceCriteria: [WX-HARNESS-AC-002]
+    allowedPaths: ["package.json", "vitest.config.*", "**/*.test.ts", "test/**", "tsconfig*.json"]
+    forbiddenPaths: ["server/src/core/**", "server/src/simulation/**", "client/src/**"]
+    inputs: [spec/001-phase-0-harness-bootstrap.md]
+    outputs: [vitest.config.ts, test/config-loader.test.ts, test/world-state.test.ts, test/time.test.ts]
+    commands: [npm test]
+    evidence: [test-report]
+    dependsOn: [TASK-P0-001]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P0-003
+    title: 离线 provider 替身（4 角色 deterministic/mock，WX_OFFLINE）
+    status: done
+    requirements: [WX-HARNESS-REQ-003, WX-SEC-REQ-001]
+    acceptanceCriteria: [WX-HARNESS-AC-003, WX-SEC-AC-001]
+    allowedPaths: ["server/src/llm/**", "orchestrator/src/models/**", "generators/**/models/**", "shared/**", "**/*.test.ts"]
+    forbiddenPaths: ["server/src/store/**"]
+    inputs: [spec/001-phase-0-harness-bootstrap.md, docs/adr/ADR-0001-adopt-harness-engineering.md]
+    outputs: [server/src/llm/offline-provider.ts, test/offline-deterministic.test.ts, test/sec-audit.test.ts]
+    commands: [npm test]
+    evidence: [test-report]
+    dependsOn: [TASK-P0-002]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P0-004
+    title: 基线证据（内置世界加载 + N=5 tick 确定性）
+    status: done
+    requirements: [WX-HARNESS-REQ-004]
+    acceptanceCriteria: [WX-HARNESS-AC-004]
+    allowedPaths: ["test/**", "scripts/**", "evidence/**"]
+    forbiddenPaths: ["server/src/**", "client/src/**"]
+    inputs: [spec/001-phase-0-harness-bootstrap.md]
+    outputs: [test/baseline.test.ts, scripts/harness/make-baseline.mjs]
+    commands: [npm test]
+    evidence: [baseline.json, test-report]
+    dependsOn: [TASK-P0-003]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P0-005
+    title: verify 门禁 + 追踪链校验 + 证据 manifest
+    status: done
+    requirements: [WX-HARNESS-REQ-005]
+    acceptanceCriteria: [WX-HARNESS-AC-005]
+    allowedPaths: ["scripts/harness/**", "package.json", "harness/**"]
+    forbiddenPaths: ["server/src/**", "client/src/**"]
+    inputs: [spec/001-phase-0-harness-bootstrap.md]
+    outputs: [scripts/harness/verify.mjs, scripts/harness/verify-spec-links.mjs, scripts/harness/make-evidence.mjs]
+    commands: [npm run verify]
+    evidence: [verify-log, manifest]
+    dependsOn: [TASK-P0-004]
+    failurePolicy: stop-and-record

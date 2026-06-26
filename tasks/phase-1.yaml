@@ -1,0 +1,71 @@
+phase: phase-1
+tasks:
+  - id: TASK-P1-001
+    title: 选中并接管/释放任意角色（control/release 端点 + controlledBy 权威）
+    status: pending
+    requirements: [WX-MOVE-REQ-001]
+    acceptanceCriteria: [WX-MOVE-AC-001]
+    allowedPaths: ["server/src/api/**", "server/src/store/character-state-store.ts", "server/src/core/**", "**/*.test.ts"]
+    forbiddenPaths: ["generators/**", "orchestrator/**"]
+    inputs: [spec/002-phase-1-free-movement.md, docs/adr/ADR-0002-player-control-layer.md]
+    outputs: [server/src/api/routes/control.ts, test/control.test.ts]
+    commands: [npm test]
+    evidence: [test-report]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P1-002
+    title: 像素坐标 + controlled_by 持久化（SQLite 迁移）+ move-self 校验落库
+    status: pending
+    requirements: [WX-MOVE-REQ-004, WX-SEC-REQ-001]
+    acceptanceCriteria: [WX-MOVE-AC-004, WX-SEC-AC-001]
+    allowedPaths: ["server/src/store/**", "server/src/api/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**"]
+    inputs: [spec/002-phase-1-free-movement.md]
+    outputs: [server/src/store/migrations/*, server/src/api/routes/move-self.ts, test/move-self.test.ts]
+    commands: [npm test]
+    evidence: [restart-position-evidence, test-report]
+    dependsOn: [TASK-P1-001]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P1-003
+    title: 模拟排除被控角色；其余照常活动（buildTickIntents 跳过 controlledBy）
+    status: pending
+    requirements: [WX-MOVE-REQ-003, WX-MOVE-REQ-005]
+    acceptanceCriteria: [WX-MOVE-AC-003, WX-MOVE-AC-005]
+    allowedPaths: ["server/src/simulation/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**"]
+    inputs: [spec/002-phase-1-free-movement.md, docs/adr/ADR-0002-player-control-layer.md]
+    outputs: [test/sim-control-coexist.test.ts]
+    commands: [npm test]
+    evidence: [tick-sequence-evidence]
+    dependsOn: [TASK-P1-002]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P1-004
+    title: 客户端 WASD 实时 + 点击寻路移动（碰撞/边界约束 + 接管高亮）
+    status: pending
+    requirements: [WX-MOVE-REQ-002]
+    acceptanceCriteria: [WX-MOVE-AC-002]
+    allowedPaths: ["client/src/**", "**/*.spec.ts", "playwright.config.*"]
+    forbiddenPaths: ["server/src/store/**", "generators/**"]
+    inputs: [spec/002-phase-1-free-movement.md]
+    outputs: [client/src/systems/PlayerController.ts, e2e/free-movement.spec.ts]
+    commands: [npm run test:e2e]
+    evidence: [playwright-screenshot]
+    dependsOn: [TASK-P1-003]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P1-005
+    title: 玩家主动对话/交互（经既有端点，被控角色发起）
+    status: pending
+    requirements: [WX-MOVE-REQ-006]
+    acceptanceCriteria: [WX-MOVE-AC-006]
+    allowedPaths: ["client/src/**", "server/src/api/**", "**/*.test.ts", "**/*.spec.ts"]
+    forbiddenPaths: ["generators/**"]
+    inputs: [spec/002-phase-1-free-movement.md]
+    outputs: [e2e/player-dialogue.spec.ts]
+    commands: [npm run test:e2e]
+    evidence: [playwright-screenshot, test-report]
+    dependsOn: [TASK-P1-004]
+    failurePolicy: stop-and-record

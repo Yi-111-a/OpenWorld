@@ -1,0 +1,9 @@
+{
+  "project": "WorldX-fork",
+  "currentPhase": "phase-0",
+  "phaseStatus": "done",
+  "currentTask": null,
+  "knownBlockers": [],
+  "knownFailures": [],
+  "note": "Phase 0 完成：Harness 结构 + vitest 测试栈（37 用例）+ 离线 provider 替身（WX_OFFLINE 零网络确定性）+ N=5 tick 基线 + npm run verify 离线门禁全绿。下一步 Phase 1（自由移动）。"
+}

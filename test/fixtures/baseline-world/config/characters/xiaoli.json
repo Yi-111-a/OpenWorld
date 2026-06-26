@@ -1,0 +1,18 @@
+{
+  "id": "xiaoli",
+  "name": "小李",
+  "role": "伙计",
+  "nickname": "小李",
+  "startPosition": "teahouse",
+  "backstory": "茶馆里勤快的伙计，手脚麻利。",
+  "coreMotivation": "把茶馆的活计做好",
+  "coreValues": ["勤快", "热心"],
+  "speakingStyle": "干脆利落",
+  "fears": ["出错被责备"],
+  "preferredLocations": ["teahouse"],
+  "preferredActivities": ["招呼客人"],
+  "socialStyle": "extrovert",
+  "anchor": { "type": "region", "targetId": "teahouse" },
+  "initialMemories": [],
+  "tags": ["worker"]
+}

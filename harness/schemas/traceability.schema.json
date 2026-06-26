@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://worldx-fork/harness/schemas/traceability.schema.json",
+  "title": "WorldX Requirement Traceability",
+  "description": "requirement → AC → task → test → evidence 追踪矩阵。见 spec/001 WX-HARNESS-REQ-001。",
+  "type": "object",
+  "required": ["project", "requirements"],
+  "additionalProperties": true,
+  "properties": {
+    "project": { "type": "string", "minLength": 1 },
+    "phase": { "type": "string" },
+    "note": { "type": "string" },
+    "requirements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "status", "acceptanceCriteria", "tasks", "tests", "evidence"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^WX-[A-Z]+-REQ-\\d{3}$" },
+          "status": {
+            "type": "string",
+            "enum": ["approved", "implemented", "verified", "blocked"]
+          },
+          "acceptanceCriteria": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^WX-[A-Z]+-AC-\\d{3}$" }
+          },
+          "tasks": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^TASK-P\\d+-\\d{3}$" }
+          },
+          "tests": { "type": "array", "items": { "type": "string" } },
+          "evidence": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

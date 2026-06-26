@@ -40,6 +40,35 @@ function logError(step, error) {
   console.error(`[${step}]`, error);
 }
 
+// WX-HARNESS-REQ-003 — 离线替身（ORCHESTRATOR 角色，世界设计）。
+// 缺 ORCHESTRATOR_API_KEY 或 WX_OFFLINE=1 时启用。
+function isOfflineOrchestrator() {
+  return process.env.WX_OFFLINE === "1" || !(process.env.ORCHESTRATOR_API_KEY || "");
+}
+
+// 纯函数 FNV-1a 哈希（不依赖挂钟/随机），保证同输入 → 同输出。
+function fnv1aHex(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, "0");
+}
+
+// 离线下返回确定性 JSON 文本（由消息内容哈希派生），供 chatJSON 解析。
+// 注意：这是离线降级占位，不驱动完整世界设计管线；真实世界设计需配置 key。
+export function buildOfflineOrchestratorText(messages) {
+  const joined = messages.map((m) => `[${m.role}]${m.content}`).join("\n");
+  const hash = fnv1aHex(joined);
+  return JSON.stringify({
+    offline: true,
+    echoHash: hash,
+    summaries: [`离线确定性占位（hash=${hash}）`],
+    notes: "WX_OFFLINE deterministic stub; configure ORCHESTRATOR_API_KEY for real generation.",
+  });
+}
+
 export async function chat(messages, { temperature = 0.3, logStep = "orchestrator", requestTimeoutMs, responseFormatType, maxTokens } = {}) {
   const BASE_URL = process.env.ORCHESTRATOR_BASE_URL || DEFAULT_BASE_URL;
   const API_KEY = process.env.ORCHESTRATOR_API_KEY || "";
@@ -51,6 +80,13 @@ export async function chat(messages, { temperature = 0.3, logStep = "orchestrato
 
   const promptSummary = messages.map((m) => `[${m.role}] ${m.content.slice(0, 500)}`).join("\n");
   logModelCall(logStep, MODEL, promptSummary);
+
+  // 离线替身：不发任何网络请求，返回确定性 JSON 文本。
+  if (isOfflineOrchestrator()) {
+    const text = buildOfflineOrchestratorText(messages);
+    logModelResponse(logStep, `${MODEL} (offline)`, text);
+    return text;
+  }
 
   async function sendRequest() {
     const body = {

@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://worldx-fork/harness/schemas/status.schema.json",
+  "title": "WorldX Harness Status",
+  "description": "当前阶段/任务推进状态。见 spec/001 WX-HARNESS-REQ-001。",
+  "type": "object",
+  "required": ["project", "currentPhase", "phaseStatus"],
+  "additionalProperties": true,
+  "properties": {
+    "project": { "type": "string", "minLength": 1 },
+    "currentPhase": { "type": "string", "pattern": "^phase-\\d+$" },
+    "phaseStatus": {
+      "type": "string",
+      "enum": ["not_started", "in_progress", "blocked", "done"]
+    },
+    "currentTask": { "type": ["string", "null"], "pattern": "^TASK-P\\d+-\\d{3}$" },
+    "knownBlockers": { "type": "array" },
+    "knownFailures": { "type": "array" },
+    "note": { "type": "string" }
+  }
+}

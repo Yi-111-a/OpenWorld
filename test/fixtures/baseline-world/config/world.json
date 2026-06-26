@@ -1,0 +1,74 @@
+{
+  "worldName": "测试小城",
+  "worldDescription": "用于 Harness 离线基线的小型确定性世界。",
+  "worldSocialContext": "平静的小城，街坊邻里彼此熟识。",
+  "contentLanguage": "zh",
+  "scene": {
+    "sceneType": "closed",
+    "startTime": "08:00",
+    "tickDurationMinutes": 15
+  },
+  "worldActions": [],
+  "locations": [
+    {
+      "id": "main_area",
+      "name": "主街",
+      "description": "小城的主街，青石板路两旁是店铺与摊位。",
+      "adjacentLocations": ["teahouse"],
+      "objects": [
+        {
+          "id": "notice_board",
+          "name": "告示板",
+          "locationId": "main_area",
+          "defaultState": "available",
+          "capacity": 2,
+          "interactions": [
+            {
+              "id": "read_notice",
+              "name": "读告示",
+              "description": "读读告示板上的近期通告。",
+              "availableWhenState": ["available"],
+              "duration": 2,
+              "effects": [],
+              "repeatable": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "teahouse",
+      "name": "茶馆",
+      "description": "临街的小茶馆，常有茶客在此歇脚。",
+      "adjacentLocations": ["main_area"],
+      "objects": [
+        {
+          "id": "tea_table",
+          "name": "茶桌",
+          "locationId": "teahouse",
+          "defaultState": "available",
+          "capacity": 4,
+          "interactions": [
+            {
+              "id": "drink_tea",
+              "name": "喝茶",
+              "description": "坐下喝一杯茶。",
+              "availableWhenState": ["available"],
+              "duration": 3,
+              "effects": [],
+              "repeatable": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "mainAreaPoints": [],
+  "worldSize": {
+    "width": 800,
+    "height": 600,
+    "tileSize": 8,
+    "gridWidth": 100,
+    "gridHeight": 75
+  }
+}

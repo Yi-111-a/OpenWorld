@@ -1,0 +1,22 @@
+{
+  "task": "TASK-P0-001",
+  "phase": "phase-0",
+  "requirement": "WX-HARNESS-REQ-001",
+  "acceptanceCriteria": ["WX-HARNESS-AC-001"],
+  "test": "WX-HARNESS-TEST-001",
+  "command": "node harness/validate-structure.mjs",
+  "cwd": "WorldX",
+  "exitCode": 0,
+  "utc": "2026-06-26T04:01:54.267Z",
+  "gitCommit": "4b98c4faec949a9d27ce0442b0bc8c450ab82579",
+  "node": "v24.14.1",
+  "artifacts": ["verify-log.txt"],
+  "checks": [
+    "harness/status.json 符合 status.schema.json",
+    "harness/requirement-traceability.json 符合 traceability.schema.json",
+    "tasks/phase-0.yaml / phase-1.yaml / phase-2.yaml 符合 task.schema.json",
+    "spec/001 的 6 个 Phase 0 requirement 标题唯一",
+    "所有 Phase 0 requirement 在 traceability 有条目"
+  ],
+  "note": "verify 雏形（node harness/validate-structure.mjs）；npm run verify 串联留待 TASK-P0-005（其 allowedPaths 含 package.json）。证据对应当前 git commit。"
+}

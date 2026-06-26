@@ -1,0 +1,18 @@
+{
+  "id": "laozhang",
+  "name": "老张",
+  "role": "茶客",
+  "nickname": "张伯",
+  "startPosition": "teahouse",
+  "backstory": "在茶馆常年喝茶的老人，见惯了街坊往来。",
+  "coreMotivation": "安安稳稳地过好每一天",
+  "coreValues": ["平和", "知足"],
+  "speakingStyle": "慢条斯理，爱讲老话",
+  "fears": ["孤独"],
+  "preferredLocations": ["teahouse"],
+  "preferredActivities": ["喝茶"],
+  "socialStyle": "introvert_selective",
+  "anchor": { "type": "region", "targetId": "teahouse" },
+  "initialMemories": [],
+  "tags": ["elder"]
+}

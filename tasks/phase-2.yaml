@@ -1,0 +1,71 @@
+phase: phase-2
+tasks:
+  - id: TASK-P2-001
+    title: 数据模型 maps[] + mapGraph + 角色 mapId（含旧单图向后兼容规整）
+    status: pending
+    requirements: [WX-MAP-REQ-003]
+    acceptanceCriteria: [WX-MAP-AC-003]
+    allowedPaths: ["server/src/types/**", "server/src/utils/config-loader.ts", "server/src/store/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**"]
+    inputs: [spec/003-phase-2-multi-map.md, docs/adr/ADR-0003-multi-map-world-graph.md]
+    outputs: [server/src/types/map.ts, test/world-load-compat.test.ts]
+    commands: [npm test]
+    evidence: [old-vs-new-load-evidence]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P2-002
+    title: orchestrator 多图设计 + mapGraph（离线确定性）
+    status: pending
+    requirements: [WX-MAP-REQ-001]
+    acceptanceCriteria: [WX-MAP-AC-001]
+    allowedPaths: ["orchestrator/**", "shared/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/store/**"]
+    inputs: [spec/003-phase-2-multi-map.md]
+    outputs: [orchestrator/src/multi-map-designer.mjs, test/multi-map-design.test.ts]
+    commands: [npm test]
+    evidence: [multi-map-design-json, test-report]
+    dependsOn: [TASK-P2-001]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P2-003
+    title: generators 按图循环产 N 张地图（离线 mock 图像、各图过校验）
+    status: pending
+    requirements: [WX-MAP-REQ-002]
+    acceptanceCriteria: [WX-MAP-AC-002]
+    allowedPaths: ["generators/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/store/**"]
+    inputs: [spec/003-phase-2-multi-map.md]
+    outputs: [generators/map/src/multi-map-runner.mjs, test/multi-map-generate.test.ts]
+    commands: [npm test]
+    evidence: [multi-map-artifacts-manifest, test-report]
+    dependsOn: [TASK-P2-002]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P2-004
+    title: 服务端多图加载 + 角色按 mapId 归属 + travel 端点（落库）
+    status: pending
+    requirements: [WX-MAP-REQ-004, WX-MAP-REQ-006, WX-SEC-REQ-001]
+    acceptanceCriteria: [WX-MAP-AC-004, WX-MAP-AC-006]
+    allowedPaths: ["server/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/003-phase-2-multi-map.md, docs/adr/ADR-0003-multi-map-world-graph.md]
+    outputs: [server/src/core/world-manager.ts, server/src/api/routes/travel.ts, test/travel.test.ts, test/sim-map-scope.test.ts]
+    commands: [npm test]
+    evidence: [cross-map-state-evidence]
+    dependsOn: [TASK-P2-003]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P2-005
+    title: 客户端穿行 — 边缘门/传送点 + 世界地图（两者都要）
+    status: pending
+    requirements: [WX-MAP-REQ-005]
+    acceptanceCriteria: [WX-MAP-AC-005]
+    allowedPaths: ["client/src/**", "**/*.spec.ts"]
+    forbiddenPaths: ["server/src/store/**", "generators/**"]
+    inputs: [spec/003-phase-2-multi-map.md, docs/adr/ADR-0003-multi-map-world-graph.md]
+    outputs: [client/src/systems/MapManager.ts, client/src/ui/panels/WorldMap.tsx, e2e/multi-map-travel.spec.ts]
+    commands: [npm run test:e2e]
+    evidence: [playwright-screenshot]
+    dependsOn: [TASK-P2-004]
+    failurePolicy: stop-and-record
