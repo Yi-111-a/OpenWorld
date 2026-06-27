@@ -42,6 +42,18 @@
 测试（离线 verify 全绿，220 测试）：`test/quad-layout.test.ts`（尺寸/阻挡比/连通≥80%/背景同源/字节一致 + writeLayoutQuadWorld 大 bundle）、`test/coordinated-prompts.test.ts`、`test/collision-refine.test.ts`、`test/ark-edit-image.test.ts`。
 程序化大地图样例：`output/worlds/world-quad-layout`（gitignored）；可玩起服 `WORLD_DIR=output/worlds/world-quad-layout npm run dev`。
 
+## v2.1 — img2img-over-layout（画面跟随碰撞 + 接缝对齐，env 门控手动）
+
+实跑确认**火山 Ark / Seedream 支持图生图**（`editImage` 真实调用返回有效图，~1MB）。据此把 `build-seamless-quad.mjs` 的出图改为
+**img2img over 程序化布局背景**：每块以 `renderLayoutBackground(solveBlockLayout(...))`（道路/河/桥/建筑在精确碰撞位置的示意图）为参考图，
+配 `STRUCTURE_PRESERVE` 指令让 Seedream **照此布局上色为水彩地图**；并把已生成邻块的真实边条贴到本块基底对应边界（FrameRonin 续接）。
+效果：
+- **画面跟随碰撞**：AI 重绘的道路/河/建筑落在布局位置 → 与 walkable grid 对齐（不再"贴了漂亮图却穿墙/错位"）；故 `collision-refine`（颜色精修）在此路径下已非必需。
+- **接缝对齐**：缝路在固定边中点、两侧同源 + 邻块边条贴入 → 接缝处道路自然延续。
+- **统一画风**：协调提示词 + img2img 风格一致。
+证据图：`evidence/phase-6/quad-img2img-over-layout.png`（4 块拼图，可见路/河/桥/田与布局一一对应）。
+碰撞仍只来自布局（覆盖背景不动 walkable grid）；真实出图 env 门控、不进 CI、可降级（无 key → 程序化背景）。
+
 ## 真实无缝世界（env 门控，手动）
 配置 `.env` 后：`node generators/map/src/build-seamless-quad.mjs` → 先得确定性可玩 2×2 世界，再贴真实接缝皮肤；
 `WORLD_DIR=output/worlds/world-seamless-quad npm run dev:server` 起服可玩。产物写 `output/`（gitignored）。
