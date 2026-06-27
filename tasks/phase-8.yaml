@@ -1,0 +1,85 @@
+phase: phase-8
+tasks:
+  - id: TASK-P8-001
+    title: 声望模型纯规则（resolveReputationDelta / clamp / tier / label / adjustUnitPrice）
+    status: done
+    requirements: [WX-REP-REQ-001]
+    acceptanceCriteria: [WX-REP-AC-001]
+    allowedPaths: ["server/src/core/**", "server/src/types/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/008-phase-8-reputation.md, docs/adr/ADR-0008-reputation-consequences.md]
+    outputs: [server/src/core/reputation.ts, test/reputation-rules.test.ts]
+    commands: [npm test]
+    evidence: [reputation-rules-test]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P8-002
+    title: 声望持久化（reputation 附加表 + reputation-store + 重启恢复，既有表零改动）
+    status: done
+    requirements: [WX-REP-REQ-002]
+    acceptanceCriteria: [WX-REP-AC-002]
+    allowedPaths: ["server/src/store/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/008-phase-8-reputation.md, docs/adr/ADR-0008-reputation-consequences.md]
+    outputs: [server/src/store/db.ts, server/src/store/reputation-store.ts, test/reputation-store.test.ts]
+    commands: [npm test]
+    evidence: [reputation-store-test]
+    dependsOn: [TASK-P8-001]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P8-003
+    title: 事件驱动累积（reputation-service + buy/sell/completeQuest 单事务挂钩 + reputation_changed）
+    status: done
+    requirements: [WX-REP-REQ-003, WX-SEC-REQ-001]
+    acceptanceCriteria: [WX-REP-AC-003]
+    allowedPaths: ["server/src/services/**", "server/src/api/**", "server/src/types/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/008-phase-8-reputation.md, docs/adr/ADR-0008-reputation-consequences.md]
+    outputs: [server/src/services/reputation-service.ts, server/src/api/routes/economy.ts, server/src/services/quest-service.ts, server/src/types/simulation.ts, test/reputation-accumulate.test.ts]
+    commands: [npm test]
+    evidence: [reputation-accumulate-test]
+    dependsOn: [TASK-P8-002]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P8-004
+    title: 价格后果（resolveBuy 调价 + /api/buy 实收价 + /api/vendor 实收价与声望）
+    status: done
+    requirements: [WX-REP-REQ-004]
+    acceptanceCriteria: [WX-REP-AC-004]
+    allowedPaths: ["server/src/core/**", "server/src/api/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/008-phase-8-reputation.md, docs/adr/ADR-0008-reputation-consequences.md]
+    outputs: [server/src/core/economy.ts, server/src/api/routes/economy.ts, test/reputation-buy.test.ts]
+    commands: [npm test]
+    evidence: [reputation-buy-test]
+    dependsOn: [TASK-P8-003]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P8-005
+    title: 态度暴露 + 委托门控（GET /api/reputation + resolveAcceptQuest 低声望拒绝）
+    status: done
+    requirements: [WX-REP-REQ-005, WX-SEC-REQ-001]
+    acceptanceCriteria: [WX-REP-AC-005]
+    allowedPaths: ["server/src/core/**", "server/src/api/**", "server/src/services/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/008-phase-8-reputation.md, docs/adr/ADR-0008-reputation-consequences.md]
+    outputs: [server/src/core/quests.ts, server/src/services/quest-service.ts, server/src/api/routes/quests.ts, server/src/api/routes/reputation.ts, server/src/index.ts, test/reputation-gate.test.ts]
+    commands: [npm test]
+    evidence: [reputation-gate-test]
+    dependsOn: [TASK-P8-004]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P8-006
+    title: 客户端可见（ShopPanel 声望层级+分值+实收价 + Playwright 截图）
+    status: done
+    requirements: [WX-REP-REQ-006]
+    acceptanceCriteria: [WX-REP-AC-006]
+    allowedPaths: ["client/src/**", "**/*.spec.ts", "e2e/**"]
+    forbiddenPaths: ["server/src/store/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/008-phase-8-reputation.md, docs/adr/ADR-0008-reputation-consequences.md]
+    outputs: [client/src/ui/panels/ShopPanel.tsx, client/src/types/api.ts, client/src/ui/services/api-client.ts, e2e/reputation.spec.ts]
+    commands: [npm run verify]
+    evidence: [playwright-screenshot]
+    dependsOn: [TASK-P8-005]
+    failurePolicy: stop-and-record

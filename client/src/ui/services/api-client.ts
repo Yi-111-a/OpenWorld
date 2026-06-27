@@ -370,6 +370,14 @@ export const apiClient = {
     return fetchJSON(`/inventory/${encodeURIComponent(characterId)}`);
   },
 
+  // 声望（Phase 8 / WX-REP-REQ-005/006）：holder 对 toward 的层级 + 分值（缺省 0/中立）。
+  getReputation(
+    holderId: string,
+    towardId: string,
+  ): Promise<import("../../types/api").ReputationInfo & { holderId: string; towardId: string }> {
+    return fetchJSON(`/reputation?holderId=${encodeURIComponent(holderId)}&towardId=${encodeURIComponent(towardId)}`);
+  },
+
   // buy/sell 在 4xx 时也返回结构化 { ok:false, code }，便于面板提示（不抛通用错误）。
   async buy(buyerId: string, npcId: string, goodId: string, qty = 1): Promise<import("../../types/api").BuyResult> {
     const res = await fetch(`${API_BASE}/buy`, {

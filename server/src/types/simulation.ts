@@ -17,7 +17,8 @@ export type SimEventType =
   | "npc_goods_bought"
   | "item_used"
   | "quest_accepted"
-  | "quest_completed";
+  | "quest_completed"
+  | "reputation_changed";
 
 export interface SimulationEvent {
   id: string;

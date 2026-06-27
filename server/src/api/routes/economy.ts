@@ -17,7 +17,9 @@ import {
   getCharacterPosition,
 } from "../../store/character-state-store.js";
 import * as economyStore from "../../store/economy-store.js";
+import { getReputation } from "../../store/reputation-store.js";
 import { appendEvent } from "../../store/event-store.js";
+import { applyReputationForEvent } from "../../services/reputation-service.js";
 import { generateId } from "../../utils/id-generator.js";
 import {
   resolveBuy,
@@ -26,8 +28,27 @@ import {
   DEFAULT_INTERACT_RADIUS_PX,
   type PartyState,
 } from "../../core/economy.js";
+import { adjustUnitPrice, reputationTier, reputationLabel } from "../../core/reputation.js";
 
 const router = Router();
+
+/** WX-REP-REQ-004/005/006：构造商铺响应（货物附实收价 + seller 对 buyer 的声望）。 */
+function buildVendorPayload(npcId: string, buyerId: string | null) {
+  const score = buyerId ? getReputation(npcId, buyerId) : 0;
+  const goods = economyStore.getVendorGoods(npcId).map((g) => ({
+    ...g,
+    basePrice: g.unitPrice,
+    effectiveUnitPrice: adjustUnitPrice(g.unitPrice, score),
+  }));
+  const tier = reputationTier(score);
+  return {
+    npcId,
+    occupation: economyStore.getVendorOccupation(npcId),
+    goods,
+    buyerGold: buyerId ? economyStore.getGold(buyerId) : null,
+    reputation: buyerId ? { score, tier, label: reputationLabel(tier) } : null,
+  };
+}
 
 const SELL_UNIT_PRICE = 3; // 简化买回价：NPC 按每件固定 3 金币收购玩家物品。
 
@@ -73,12 +94,7 @@ router.get("/vendor/:npcId", (req: Request, res: Response) => {
     return;
   }
   const buyerId = typeof req.query.buyerId === "string" ? req.query.buyerId : null;
-  res.json({
-    npcId,
-    occupation: economyStore.getVendorOccupation(npcId),
-    goods: economyStore.getVendorGoods(npcId),
-    buyerGold: buyerId ? economyStore.getGold(buyerId) : null,
-  });
+  res.json(buildVendorPayload(npcId, buyerId));
 });
 
 // GET /api/inventory/:characterId
@@ -132,6 +148,8 @@ router.post("/buy", (req: Request, res: Response) => {
     goodId,
     qty: quantity,
     interactRadiusPx: DEFAULT_INTERACT_RADIUS_PX,
+    // WX-REP-REQ-004：按 seller 对 buyer 的当前声望调价（购买前读取，购买后再 +3）。
+    reputationScore: getReputation(npcId, buyerId),
   });
 
   if (!result.ok) {
@@ -177,6 +195,14 @@ router.post("/buy", (req: Request, res: Response) => {
       },
       tags: ["economy", "trade"],
     });
+    // Phase 8（WX-REP-REQ-003）：卖家对买家声望 +（npc_goods_sold）。同事务、确定性、不经 LLM。
+    applyReputationForEvent({
+      holderId: npcId,
+      towardId: buyerId,
+      eventType: "npc_goods_sold",
+      gameTime: time,
+      location: seller.location,
+    });
   });
   tx();
 
@@ -205,12 +231,7 @@ router.post("/buy", (req: Request, res: Response) => {
     buyerId,
     npcId,
     goldAfter: result.goldAfter,
-    vendor: {
-      npcId,
-      occupation: economyStore.getVendorOccupation(npcId),
-      goods: economyStore.getVendorGoods(npcId),
-      buyerGold: result.goldAfter,
-    },
+    vendor: buildVendorPayload(npcId, buyerId),
     inventory: economyStore.getInventory(buyerId),
   });
 });
@@ -272,6 +293,14 @@ router.post("/sell", (req: Request, res: Response) => {
       location: seller.location,
       data: { itemName, itemKind, qty: result.qty, unitPrice: result.unitPrice, totalPrice: result.totalPrice },
       tags: ["economy", "trade"],
+    });
+    // Phase 8（WX-REP-REQ-003）：NPC 对卖家声望 +（npc_goods_bought）。同事务、确定性、不经 LLM。
+    applyReputationForEvent({
+      holderId: npcId,
+      towardId: sellerId,
+      eventType: "npc_goods_bought",
+      gameTime: time,
+      location: seller.location,
     });
   });
   tx();

@@ -3,6 +3,7 @@
 
 import type { MemoryEntry } from "../types/character.js";
 import type { QuestDraft, QuestType, QuestProgress, QuestRecord, QuestRewardItem } from "../types/quest.js";
+import { isWary } from "./reputation.js";
 
 // —— 任务触发关键词（确定性模板）——
 const DELIVER_KW = ["送给", "捎给", "送到", "带给", "送一", "交给"];
@@ -110,23 +111,29 @@ export type QuestRuleError =
   | "cross_map"
   | "self_giver"
   | "already_completed"
-  | "condition_unmet";
+  | "condition_unmet"
+  | "low_reputation";
 
 export interface AcceptParams {
   quest: Pick<QuestRecord, "id" | "giverId">;
   progress: QuestProgress | null;
   actorId: string;
   sameMap: boolean;
+  /** WX-REP-REQ-005：委托人（giver）对 actor 的声望；缺省 0 → 中性放行（Phase 7 行为不变）。 */
+  giverReputationTowardActor?: number;
 }
 export type AcceptResult = { ok: true } | { ok: false; code: QuestRuleError; message: string };
 
-/** WX-QUEST-REQ-003 — 接取校验（actor 无关；端点层另加被控守门）。 */
+/** WX-QUEST-REQ-003 / WX-REP-REQ-005 — 接取校验（actor 无关；端点层另加被控守门）。
+ *  低声望（戒备）→ 委托人不愿托付（low_reputation）；声望默认 0 = 中性 → 照常可接。 */
 export function resolveAcceptQuest(p: AcceptParams): AcceptResult {
   if (p.actorId === p.quest.giverId) return { ok: false, code: "self_giver", message: "不能接取自己的委托" };
   if (!p.sameMap) return { ok: false, code: "cross_map", message: "委托人不在同一地图" };
   const status = p.progress?.status ?? "offered";
   if (status === "completed") return { ok: false, code: "already_completed", message: "任务已完成" };
   if (status !== "offered") return { ok: false, code: "not_offered", message: "任务当前不可接取" };
+  if (isWary(p.giverReputationTowardActor ?? 0))
+    return { ok: false, code: "low_reputation", message: "委托人对你戒备，不愿托付" };
   return { ok: true };
 }
 

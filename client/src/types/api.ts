@@ -50,6 +50,16 @@ export interface VendorGoodInfo {
   kind: string;
   unitPrice: number;
   qty: number;
+  // Phase 8（WX-REP-REQ-004）：声望调价后的实收价与货架基准价（可缺省，向后兼容）。
+  basePrice?: number;
+  effectiveUnitPrice?: number;
+}
+
+// Phase 8（WX-REP-REQ-005/006）：(holder 对 toward) 的声望层级 + 分值。
+export interface ReputationInfo {
+  score: number;
+  tier: "friendly" | "neutral" | "wary";
+  label: string;
 }
 
 export interface VendorInfo {
@@ -57,6 +67,7 @@ export interface VendorInfo {
   occupation: string;
   goods: VendorGoodInfo[];
   buyerGold: number | null;
+  reputation?: ReputationInfo | null;
 }
 
 export interface InventoryItemInfo {

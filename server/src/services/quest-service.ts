@@ -8,9 +8,11 @@ import * as questStore from "../store/quest-store.js";
 import * as economyStore from "../store/economy-store.js";
 import { appendEvent, queryEvents } from "../store/event-store.js";
 import { getCharacterPosition } from "../store/character-state-store.js";
+import { getReputation } from "../store/reputation-store.js";
 import { generateId } from "../utils/id-generator.js";
 import { resolveAcceptQuest, resolveCompleteQuest, type QuestRuleError } from "../core/quests.js";
 import { DEFAULT_INTERACT_RADIUS_PX } from "../core/economy.js";
+import { applyReputationForEvent } from "./reputation-service.js";
 
 export type QuestServiceResult =
   | { ok: true; eventId: string; rewardGold?: number }
@@ -61,7 +63,14 @@ export function acceptQuest(actorId: string, questId: string): QuestServiceResul
   const quest = questStore.getQuest(questId);
   if (!quest) return { ok: false, code: "not_found", message: "任务不存在" };
   const progress = questStore.getProgress(questId, actorId);
-  const r = resolveAcceptQuest({ quest, progress, actorId, sameMap: sameMap(actorId, quest.giverId) });
+  const r = resolveAcceptQuest({
+    quest,
+    progress,
+    actorId,
+    sameMap: sameMap(actorId, quest.giverId),
+    // WX-REP-REQ-005：委托人对接取者声望过低（戒备）→ 不愿托付。
+    giverReputationTowardActor: getReputation(quest.giverId, actorId),
+  });
   if (!r.ok) return r;
 
   const time = appContext.worldManager.getCurrentTime();
@@ -126,6 +135,14 @@ export function completeQuest(actorId: string, questId: string): QuestServiceRes
       location,
       data: { questId, title: quest.title, rewardGold: quest.rewardGold },
       tags: ["quest"],
+    });
+    // Phase 8（WX-REP-REQ-003）：委托人对受托人声望 +（quest_completed，最强正向）。同事务、确定性、不经 LLM。
+    applyReputationForEvent({
+      holderId: quest.giverId,
+      towardId: actorId,
+      eventType: "quest_completed",
+      gameTime: time,
+      location,
     });
   });
   tx();

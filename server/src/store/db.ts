@@ -186,6 +186,20 @@ CREATE TABLE IF NOT EXISTS quest_progress (
   PRIMARY KEY (quest_id, receiver_id)
 );
 CREATE INDEX IF NOT EXISTS idx_quest_progress_receiver ON quest_progress(receiver_id);
+
+-- 声望系统（Phase 8 / WX-REP-REQ-002）。附加表，既有表零改动。
+-- (holder_id 对 toward_id) 的有向整数分值，钳于 [-100,100]；缺省（无行）读为 0。
+-- 运行期由命令+纯规则在单事务内累积，重启从本世界 DB 恢复（不重置/不重播种覆盖）。
+CREATE TABLE IF NOT EXISTS reputation (
+  holder_id TEXT NOT NULL,
+  toward_id TEXT NOT NULL,
+  score INTEGER NOT NULL DEFAULT 0 CHECK (score >= -100 AND score <= 100),
+  updated_day INTEGER,
+  updated_tick INTEGER,
+  updated_at TEXT DEFAULT (datetime('now')),
+  PRIMARY KEY (holder_id, toward_id)
+);
+CREATE INDEX IF NOT EXISTS idx_reputation_toward ON reputation(toward_id);
 `;
 
 export function initDatabase(dbPath?: string): Database.Database {

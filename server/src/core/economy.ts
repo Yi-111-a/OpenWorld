@@ -1,6 +1,10 @@
 // server/src/core/economy.ts
 // 经济系统纯领域规则（Phase 3 / WX-ECON-REQ-005/008）。零 IO、可单测。
 // LLM 永不直接改钱包/库存：所有变化必须经此校验 + 路由层落库 + 事件（守 WX-SEC-REQ-001）。
+// Phase 8（WX-REP-REQ-004）：resolveBuy 增可选 reputationScore（seller 对 buyer），用纯函数
+// adjustUnitPrice 调价；reputationScore 缺省/0 时单价恒等于基准价 → Phase 3 行为逐字不变。
+
+import { adjustUnitPrice } from "./reputation.js";
 
 export const DEFAULT_INVENTORY_SLOTS = 12;
 export const DEFAULT_INTERACT_RADIUS_PX = 96;
@@ -38,6 +42,8 @@ export interface ResolveBuyParams {
   goodId: string;
   qty: number;
   interactRadiusPx?: number;
+  /** seller 对 buyer 的声望（WX-REP-REQ-004）；缺省 0 → 单价 == 基准价（Phase 3 不变）。 */
+  reputationScore?: number;
 }
 
 export type ResolveBuyResult =
@@ -48,7 +54,10 @@ export type ResolveBuyResult =
       name: string;
       kind: string;
       qty: number;
+      /** 实收单价（声望调价后；reputationScore=0 时等于 basePrice）。 */
       unitPrice: number;
+      /** 货架基准单价（未调价）。 */
+      basePrice: number;
       totalPrice: number;
       goldBefore: number;
       goldAfter: number;
@@ -99,7 +108,9 @@ export function resolveBuy(params: ResolveBuyParams): ResolveBuyResult {
     return { ok: false, code: "insufficient_stock", message: "存货不足" };
   }
 
-  const totalPrice = good.unitPrice * qty;
+  // WX-REP-REQ-004：按 seller 对 buyer 的声望调价（缺省 0 → 等于基准价）。
+  const effectiveUnitPrice = adjustUnitPrice(good.unitPrice, params.reputationScore ?? 0);
+  const totalPrice = effectiveUnitPrice * qty;
   if (buyer.gold < totalPrice) {
     return { ok: false, code: "insufficient_gold", message: "金币不够" };
   }
@@ -117,7 +128,8 @@ export function resolveBuy(params: ResolveBuyParams): ResolveBuyResult {
     name: good.name,
     kind: good.kind,
     qty,
-    unitPrice: good.unitPrice,
+    unitPrice: effectiveUnitPrice,
+    basePrice: good.unitPrice,
     totalPrice,
     goldBefore: buyer.gold,
     goldAfter: buyer.gold - totalPrice,

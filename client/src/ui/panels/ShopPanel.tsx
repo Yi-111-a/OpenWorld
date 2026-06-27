@@ -129,15 +129,39 @@ export function ShopPanel({ eventBus, selectedCharId, onClose }: ShopPanelProps)
         </button>
       </div>
 
+      {vendor.reputation && (
+        <div style={reputationStyle(vendor.reputation.tier)} data-testid="shop-reputation">
+          <span>对你的态度：</span>
+          <span style={{ fontWeight: 700 }} data-testid="shop-reputation-tier">
+            {vendor.reputation.label}
+          </span>
+          <span style={{ opacity: 0.8 }} data-testid="shop-reputation-score">
+            （声望 {vendor.reputation.score}）
+          </span>
+        </div>
+      )}
+
       <div style={sectionTitleStyle}>货架</div>
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {vendor.goods.length === 0 && <div style={{ opacity: 0.7 }}>（已售罄）</div>}
         {vendor.goods.map((g) => {
-          const disabled = g.qty < 1 || gold < g.unitPrice;
+          const price = g.effectiveUnitPrice ?? g.unitPrice;
+          const base = g.basePrice ?? g.unitPrice;
+          const discounted = price < base;
+          const surcharged = price > base;
+          const disabled = g.qty < 1 || gold < price;
           return (
             <div key={g.goodId} style={rowStyle}>
               <span>
-                {g.name} <span style={{ color: "#ffe066" }}>{GOLD}{g.unitPrice}</span>
+                {g.name}{" "}
+                {discounted && (
+                  <span style={{ color: "#9aa6b2", textDecoration: "line-through", marginRight: 4 }} data-testid={`base-${g.goodId}`}>
+                    {GOLD}{base}
+                  </span>
+                )}
+                <span style={{ color: surcharged ? "#ff9a8b" : "#ffe066" }} data-testid={`price-${g.goodId}`}>
+                  {GOLD}{price}
+                </span>
                 <span style={{ opacity: 0.7 }}> ×{g.qty}</span>
               </span>
               <button
@@ -289,3 +313,21 @@ const statusStyle: React.CSSProperties = {
   color: "#ffe9a8",
   fontSize: 13,
 };
+
+// Phase 8（WX-REP-REQ-006）：声望层级条，颜色随态度变化（友好绿/中立灰/戒备红）。
+function reputationStyle(tier: "friendly" | "neutral" | "wary"): React.CSSProperties {
+  const color =
+    tier === "friendly" ? "#7ee081" : tier === "wary" ? "#ff8f7a" : "#9fb4c8";
+  return {
+    display: "flex",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 8,
+    padding: "5px 10px",
+    borderRadius: 8,
+    fontSize: 13,
+    background: "rgba(255,255,255,0.05)",
+    border: `1px solid ${color}55`,
+    color,
+  };
+}

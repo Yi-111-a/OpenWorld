@@ -22,6 +22,7 @@ const HTTP_FOR_CODE: Record<string, number> = {
   self_giver: 409,
   already_completed: 409,
   condition_unmet: 409,
+  low_reputation: 409,
 };
 
 function characterExists(characterId: string): boolean {
