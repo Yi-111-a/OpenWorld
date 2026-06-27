@@ -609,6 +609,30 @@
       "tasks": ["TASK-P8-006"],
       "tests": ["WX-REP-TEST-006"],
       "evidence": []
+    },
+    {
+      "id": "WX-AUTO-REQ-001",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-AUTO-AC-001"],
+      "tasks": ["TASK-P9-001"],
+      "tests": ["WX-AUTO-TEST-001"],
+      "evidence": ["evidence/phase-9"]
+    },
+    {
+      "id": "WX-AUTO-REQ-002",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-AUTO-AC-002"],
+      "tasks": ["TASK-P9-002"],
+      "tests": ["WX-AUTO-TEST-002"],
+      "evidence": ["evidence/phase-9"]
+    },
+    {
+      "id": "WX-AUTO-REQ-003",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-AUTO-AC-003"],
+      "tasks": ["TASK-P9-003"],
+      "tests": ["WX-AUTO-TEST-003"],
+      "evidence": ["evidence/phase-9"]
     }
   ]
 }
