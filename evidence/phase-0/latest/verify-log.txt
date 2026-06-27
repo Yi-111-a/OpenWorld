@@ -44,8 +44,8 @@ TRACE-LINK CHECK OK（含负向自检通过）
 
  Test Files  54 passed (54)
       Tests  339 passed (339)
-   Start at  18:15:13
-   Duration  28.16s (transform 2.62s, setup 0ms, import 8.25s, tests 8.21s, environment 5ms)
+   Start at  18:16:37
+   Duration  31.81s (transform 2.93s, setup 0ms, import 11.38s, tests 8.54s, environment 4ms)
 
 
 [exit 0]
