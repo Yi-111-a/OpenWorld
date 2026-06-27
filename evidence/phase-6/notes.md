@@ -54,6 +54,15 @@
 证据图：`evidence/phase-6/quad-img2img-over-layout.png`（4 块拼图，可见路/河/桥/田与布局一一对应）。
 碰撞仍只来自布局（覆盖背景不动 walkable grid）；真实出图 env 门控、不进 CI、可降级（无 key → 程序化背景）。
 
+## v3 — 整图切块无缝 + 有机布局（WX-MAP-REQ-013，env 门控手动）
+
+实跑可见两类"缝"→ 修复：
+- **块内硬直边 → 有机形状**：`solveBlockLayout` 改弯曲河（wave 横向偏移）+ 不规则林斑（半径随角度起伏 blob）+ 散布村落（抖动位置/随机尺寸）+ 缓弯路（端点 16 格渐隐保接缝对齐）+ 共享调色板。阻挡比~17%、连通≥98%、确定性不变。
+- **块间接缝 → 整图切块**：`renderCombinedLayoutBackground` 四块拼一整张（5504×3072）→ `build-seamless-quad` 降采样到 Seedream 4096×2288 → **一次 img2img** → 等分切回 4 块 → 贴皮。同图切片 → 相邻块边逐像素一致 → **零缝**；每块碰撞仍来自布局。
+
+证据图：`evidence/phase-6/quad-seamless-sliced.png`（4 块拼回，路网/河/林跨块连续、无缝、有机）、`evidence/phase-6/game-organic.png`（游戏内：圆林/弯河/石桥/散村 + NPC）。
+离线 verify 全绿（227 测试，新增 WX-MAP-AC-013：组合连续<20 / 切片往返字节一致 / 河林非几何填充率）。真实整图 img2img env 门控、不进 CI。
+
 ## 真实无缝世界（env 门控，手动）
 配置 `.env` 后：`node generators/map/src/build-seamless-quad.mjs` → 先得确定性可玩 2×2 世界，再贴真实接缝皮肤；
 `WORLD_DIR=output/worlds/world-seamless-quad npm run dev:server` 起服可玩。产物写 `output/`（gitignored）。
