@@ -1,0 +1,43 @@
+phase: phase-10
+tasks:
+  - id: TASK-P10-001
+    title: 战斗结算确定性纯规则（core/combat.ts resolveAttack）
+    status: done
+    requirements: [WX-COMBAT-REQ-001]
+    acceptanceCriteria: [WX-COMBAT-AC-001]
+    allowedPaths: ["server/src/core/**", "server/src/types/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/010-phase-10-combat.md, docs/adr/ADR-0010-combat.md]
+    outputs: [server/src/core/combat.ts, test/combat-rules.test.ts]
+    commands: [npm test]
+    evidence: [combat-rules-test]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P10-002
+    title: 攻击命令（combat-service + POST /api/attack + combat_attack 事件 + 重启恢复 + 非法矩阵）
+    status: done
+    requirements: [WX-COMBAT-REQ-002, WX-SEC-REQ-001]
+    acceptanceCriteria: [WX-COMBAT-AC-002]
+    allowedPaths: ["server/src/services/**", "server/src/api/**", "server/src/types/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/010-phase-10-combat.md, docs/adr/ADR-0010-combat.md]
+    outputs: [server/src/services/combat-service.ts, server/src/api/routes/combat.ts, server/src/index.ts, server/src/types/simulation.ts, test/combat-flow.test.ts]
+    commands: [npm test]
+    evidence: [combat-flow-test]
+    dependsOn: [TASK-P10-001]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P10-003
+    title: AI 自主战斗（combat-ai stepAiCombat 反击 + 接入 simulateTick + 基线不破 + 被控排除）
+    status: done
+    requirements: [WX-COMBAT-REQ-003, WX-SEC-REQ-001]
+    acceptanceCriteria: [WX-COMBAT-AC-003]
+    allowedPaths: ["server/src/services/**", "server/src/simulation/**", "server/src/core/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/010-phase-10-combat.md, docs/adr/ADR-0010-combat.md]
+    outputs: [server/src/services/combat-ai.ts, server/src/simulation/simulation-engine.ts, test/combat-ai.test.ts]
+    commands: [npm run verify]
+    evidence: [combat-ai-test]
+    dependsOn: [TASK-P10-002]
+    failurePolicy: stop-and-record

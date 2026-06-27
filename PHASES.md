@@ -49,9 +49,16 @@ NPC 委托：送物、捎话、打听、采买等小任务，由**记忆系统**
 （守 `WX-SEC-REQ-001`，LLM 不裁定）。`stepAiNeeds` 接入 `simulateTick`，被控排除、有界；**满值恒不动作 → 内置基线逐字节不变**。
 **出口已达**：跑若干 tick，低体力 NPC 自主买/用并恢复（`autonomy` 事件落库、重启恢复）；Phase 0–8 零回归；`verify` 绿。`spec/009`，ADR-0009。
 
-### Phase 10 — 战斗（最后一个 Phase，收口）
-**放在最后做。** 战斗系统：敌人/攻击动作、生命值结算（复用 Phase 4 `health`）、战斗类任务（讨伐/护送），全程经命令 + 规则 + 事件（LLM 不裁定胜负）、确定性可复现、落库重启恢复。
-**出口**：被控/AI 角色发起一次战斗并经规则结算生命值、产生战斗事件、可重启恢复；非法被拒；`verify` 绿。（详细规格待进入该 Phase 时补 `spec/0xx`。）
+### Phase 10 — 战斗（最后一个 Phase，收口）✅ 已完成
+战斗机制：`resolveAttack` **确定性纯规则**（固定伤害、hp 钳 [0,100]、击败判定、在场/存活/同图/近邻校验，**LLM 不裁定胜负**）；
+`combat-service.attack` 单事务改 hp（复用 Phase 4 `health`，**保留体力**）+ `combat_attack` 事件；`POST /api/attack` 被控守门；
+`stepAiCombat` **确定性反击**接入 `simulateTick`（被控排除、有界、窗口限制），**无攻击→零动作→内置基线逐字节不变**。hp 复用 Phase 4 持久化 → 重启恢复。
+**出口已达**：被控/AI 角色发起一次战斗 → 规则结算生命值 → 产生战斗事件 → 重启恢复；非法/越界被拒；Phase 0–9 零回归；`verify` 绿。`spec/010`，ADR-0010。
+**划界**：战斗类任务（讨伐/护送）、技能/装备/暴击/随机命中、永久死亡为 MVP 后增强（ADR-0010 明确记录）。
+
+---
+
+> **🎉 至此 Phase 0–10 全部完成。** 单一真相：`harness/status.json` / `harness/requirement-traceability.json`。
 
 ---
 

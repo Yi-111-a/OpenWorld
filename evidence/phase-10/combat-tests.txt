@@ -1,0 +1,14 @@
+# Phase 10 战斗测试运行日志
+# command: npx vitest run test/combat-*.test.ts
+# cwd: repo root (worktree phase-10-combat)
+# node: v24.14.1 | UTC: 2026-06-27T10:13:36Z
+
+
+ RUN  v4.1.9 C:/Users/yiyin/Desktop/openworld/WorldX/.claude/worktrees/practical-herschel-4d62ce
+
+
+ Test Files  3 passed (3)
+      Tests  21 passed (21)
+   Start at  18:13:38
+   Duration  1.87s (transform 437ms, setup 0ms, import 592ms, tests 768ms, environment 0ms)
+

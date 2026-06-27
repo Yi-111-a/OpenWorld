@@ -26,6 +26,7 @@ import {
 import * as memoryStore from "../store/memory-store.js";
 import { listControlledCharacterIds } from "../store/character-state-store.js";
 import { stepAiNeeds } from "../services/needs-ai.js";
+import { stepAiCombat } from "../services/combat-ai.js";
 import {
   absoluteTick,
   getBatchTicksForOneCycle,
@@ -112,6 +113,17 @@ export class SimulationEngine {
       });
     } catch (err) {
       console.error("[SimEngine] Autonomous needs step error:", err);
+    }
+
+    // Phase 10（WX-COMBAT-REQ-003）：确定性自主反击——近期被攻击的非被控 NPC 反击攻击者。
+    // 无 combat_attack 事件（满值/和平基线）→ 恒不动作 → 基线逐字节不变。
+    try {
+      stepAiCombat(allChars.map((c) => c.id), {
+        characterManager: this.characterManager,
+        worldManager: this.worldManager,
+      });
+    } catch (err) {
+      console.error("[SimEngine] Autonomous combat step error:", err);
     }
 
     const activeSessions = this.reconcileDialogueSessions();
