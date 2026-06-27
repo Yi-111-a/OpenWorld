@@ -94,6 +94,17 @@ export interface BuyResult {
   inventory?: InventoryItemInfo[];
 }
 
+// 战斗（Phase 10 / WX-COMBAT-REQ-002/004）
+export interface AttackResult {
+  ok: boolean;
+  code?: string;
+  error?: string;
+  damage?: number;
+  targetHpBefore?: number;
+  targetHpAfter?: number;
+  defeated?: boolean;
+}
+
 // 玩家数值与需求（Phase 4 / WX-NEED-REQ-002）
 export interface NeedsInfo {
   characterId: string;

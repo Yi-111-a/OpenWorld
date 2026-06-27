@@ -435,6 +435,16 @@ export const apiClient = {
     return res.json().catch(() => ({ ok: false, code: "parse_error", error: `HTTP ${res.status}` }));
   },
 
+  // 战斗（Phase 10 / WX-COMBAT-REQ-002/004）：被控攻击者对在场目标发起一次攻击。
+  async attack(attackerId: string, targetId: string): Promise<import("../../types/api").AttackResult> {
+    const res = await fetch(`${API_BASE}/attack`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ attackerId, targetId }),
+    });
+    return res.json().catch(() => ({ ok: false, code: "parse_error", error: `HTTP ${res.status}` }));
+  },
+
   async createWorld(params: {
     prompt: string;
     sizeK: CreateJobSizeK;

@@ -657,6 +657,14 @@
       "tasks": ["TASK-P10-003"],
       "tests": ["WX-COMBAT-TEST-003"],
       "evidence": ["evidence/phase-10"]
+    },
+    {
+      "id": "WX-COMBAT-REQ-004",
+      "status": "implemented",
+      "acceptanceCriteria": ["WX-COMBAT-AC-004"],
+      "tasks": ["TASK-P10-004"],
+      "tests": ["WX-COMBAT-TEST-004"],
+      "evidence": []
     }
   ]
 }

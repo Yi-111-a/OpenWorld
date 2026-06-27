@@ -41,3 +41,19 @@ tasks:
     evidence: [combat-ai-test]
     dependsOn: [TASK-P10-002]
     failurePolicy: stop-and-record
+
+  - id: TASK-P10-004
+    title: 客户端战斗面板（CombatPanel 显示目标 hp + 攻击按钮 + Playwright）
+    status: done
+    requirements: [WX-COMBAT-REQ-004]
+    acceptanceCriteria: [WX-COMBAT-AC-004]
+    allowedPaths: ["client/src/**", "**/*.spec.ts", "e2e/**"]
+    forbiddenPaths: ["server/src/store/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/010-phase-10-combat.md, docs/adr/ADR-0010-combat.md]
+    outputs: [client/src/ui/panels/CombatPanel.tsx, client/src/ui/App.tsx, client/src/ui/services/api-client.ts, client/src/types/api.ts, e2e/combat.spec.ts]
+    commands: [npm run verify]
+    evidence: [playwright-screenshot]
+    dependsOn: [TASK-P10-002]
+    failurePolicy: stop-and-record
+    dependsOn: [TASK-P10-002]
+    failurePolicy: stop-and-record

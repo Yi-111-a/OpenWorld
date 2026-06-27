@@ -97,8 +97,21 @@ Phase 10 加入**战斗机制**：被控/AI 角色可对在场目标发起**攻�
 - 全局动作 ≤ `maxAttacksPerTick`。
 - 测试 `test/combat-ai.test.ts` 全过。
 
+### WX-COMBAT-REQ-004 客户端战斗面板（可见、可发起）
+客户端 `CombatPanel`：接管某角色后单击另一个角色 → 显示其生命值（`data-testid="combat-target-hp"`）+
+「⚔️ 攻击」按钮（`data-testid="combat-attack"`）→ 经 `POST /api/attack` 发起攻击并显示伤害/击败结果。
+仅"已接管 + 选中另一角色"时显示；权威 hp 变化全在服务端。
+
+**验收 WX-COMBAT-AC-004**：
+- 接管攻击者 → 单击另一角色 → `combat-panel` 出现，显示目标 hp 与攻击按钮。
+- 点击攻击 → 目标 hp 条按伤害下降、状态区显示"造成 N 伤害"；hp=0 时按钮禁用（已被击败）。
+- 未接管 / 选中自己 → 面板不显示。
+- 客户端/服务端 typecheck 通过；离线 `verify` 全绿；Playwright 截图证据（env 门控、不进 CI）。
+
 ---
 
 ## 变更记录
 - 2026-06-27：新建 spec（Phase 10 战斗，收口）。伤害/校验/反击量化定稿；复用 Phase 4 `hp` 持久化；
   战斗类任务/技能/随机命中明确划界为后续；守 `WX-SEC-REQ-001`（LLM 不裁定胜负）。详见 ADR-0010。
+- 2026-06-27：补 WX-COMBAT-REQ-004（客户端战斗面板）——把已 verified 的 `/api/attack` 能力呈现为游戏内
+  「⚔️ 攻击」按钮，使战斗可在浏览器内发起（镜像 ShopPanel/QuestPanel 的面板模式）。
