@@ -30,6 +30,18 @@
 - 真实接缝条件生成 env 门控、可降级、不进 CI、不泄漏 key；无 key 时 `build-seamless-quad` 只做确定性拼装（程序化背景、仍可玩可穿行）。
 - 单图世界与既有双图穿行行为不变（Phase 0–4 测试/证据未改）。
 
+## v2（布局优先大地图 + 同源碰撞 + 协调提示词 + Ark 图生图）
+
+实跑反馈：v1 每块仅 100×64（嫌小）、碰撞与画面无关（可穿河穿墙）、四块各画各的（画风/接缝乱）。v2 修复：
+
+- **WX-MAP-REQ-011 布局优先大地图 + 同源碰撞** — verified。`quad-layout.mjs`：`solveBlockLayout`（**344×192@tile8 = 2752×1536**）→ typed 布局（哈希定位 hub + **仅向实际接缝边牵带拐弯的路、不再死板十字** + 河带只跨 ~62% 留缺口、过路架桥 + 森林 + 村落）；`deriveCollision` 同源导出碰撞（实测阻挡 ~15–19%、最大连通块覆盖可走区 ~97%）；`renderLayoutBackground` 同源程序化背景（**所见即所走**）。
+- **WX-GEN-REQ-005 协调多块提示词** — verified。`coordinated-prompts.mjs`：一次 DeepSeek 产 N 块共享**画风圣经** + 各自**边缘契约**的指令；离线确定性回退。
+- **WX-GEN-REQ-006 颜色启发式碰撞精修** — verified。`collision-refine.mjs`：按主色补判水/建筑为阻挡，只增不减 + 保护缝路/portal + 降级。
+- **WX-MAP-REQ-012 Ark 图生图接通** — implemented。`gemini-flash-img.mjs` `editImage` 加 Ark 图生图分支（`buildArkEditBody`）；`seam-conditioning.buildConditioner` 图生图失败 → 降级 text-to-image。真实 Ark 图生图 env 门控、不进 CI。
+
+测试（离线 verify 全绿，220 测试）：`test/quad-layout.test.ts`（尺寸/阻挡比/连通≥80%/背景同源/字节一致 + writeLayoutQuadWorld 大 bundle）、`test/coordinated-prompts.test.ts`、`test/collision-refine.test.ts`、`test/ark-edit-image.test.ts`。
+程序化大地图样例：`output/worlds/world-quad-layout`（gitignored）；可玩起服 `WORLD_DIR=output/worlds/world-quad-layout npm run dev`。
+
 ## 真实无缝世界（env 门控，手动）
 配置 `.env` 后：`node generators/map/src/build-seamless-quad.mjs` → 先得确定性可玩 2×2 世界，再贴真实接缝皮肤；
 `WORLD_DIR=output/worlds/world-seamless-quad npm run dev:server` 起服可玩。产物写 `output/`（gitignored）。
