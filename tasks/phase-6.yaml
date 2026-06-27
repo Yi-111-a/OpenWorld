@@ -1,0 +1,43 @@
+phase: phase-6
+tasks:
+  - id: TASK-P6-001
+    title: 无缝 2×2 大世界确定性拼装（maps[]+mapGraph+接缝主路+vendors，逐字节复现）
+    status: done
+    requirements: [WX-MAP-REQ-008]
+    acceptanceCriteria: [WX-MAP-AC-008]
+    allowedPaths: ["generators/map/src/**", "generators/economy/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**", "orchestrator/**"]
+    inputs: [spec/006-phase-5-6-worldgen.md, docs/adr/ADR-0006-worldgen-pipeline-and-seamless-quad.md]
+    outputs: [generators/map/src/quad-world-runner.mjs, test/quad-world.test.ts]
+    commands: [npm test]
+    evidence: [quad-world-test]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P6-002
+    title: 无缝条件生成（FrameRonin 式邻块条件 + 接缝审查，env 门控、依赖注入）
+    status: done
+    requirements: [WX-MAP-REQ-009]
+    acceptanceCriteria: [WX-GEN-AC-009]
+    allowedPaths: ["generators/map/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**", "orchestrator/**"]
+    inputs: [spec/006-phase-5-6-worldgen.md, docs/adr/ADR-0006-worldgen-pipeline-and-seamless-quad.md]
+    outputs: [generators/map/src/seam-conditioning.mjs, test/seam-conditioning.test.ts]
+    commands: [npm test]
+    evidence: [seam-conditioning-test]
+    dependsOn: [TASK-P6-001]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P6-003
+    title: 2×2 穿行复用 Phase 2（bundle 加载规整 + 穿行 Playwright + 单图兼容回归）
+    status: done
+    requirements: [WX-MAP-REQ-010]
+    acceptanceCriteria: [WX-MAP-AC-010]
+    allowedPaths: ["generators/map/src/**", "e2e/**", "**/*.test.ts", "**/*.spec.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/store/**", "orchestrator/**"]
+    inputs: [spec/006-phase-5-6-worldgen.md, docs/adr/ADR-0006-worldgen-pipeline-and-seamless-quad.md]
+    outputs: [test/quad-world-load.test.ts, e2e/quad-world-travel.spec.ts]
+    commands: [npm run verify]
+    evidence: [quad-world-load-test, playwright-screenshot]
+    dependsOn: [TASK-P6-002]
+    failurePolicy: stop-and-record

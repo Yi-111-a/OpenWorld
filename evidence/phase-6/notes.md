@@ -1,0 +1,35 @@
+# Phase 6 证据 — 无缝 2×2 大世界（确定性拼装 + FrameRonin 式接缝条件生成 + 穿行复用 Phase 2）
+
+- 分支：`phase-5-6-worldgen`（自 `phase-4-needs` @ 723f0e2 新建）
+- Node：v24.14.1
+- 生成 UTC：2026-06-27T03:22Z
+- 离线门禁：`npm run verify` 全绿（结构 + 追踪链 + server/client typecheck + vitest 199 测试）。
+
+## 需求与状态
+- **WX-MAP-REQ-008 无缝 2×2 确定性拼装（进 CI 逐字节复现）** — verified
+- **WX-MAP-REQ-009 无缝条件生成（FrameRonin 式邻块条件 + 接缝审查）** — implemented（编排全离线测；真实 `editImage` 接缝条件生成 env 门控、不进 CI）
+- **WX-MAP-REQ-010 2×2 穿行复用 Phase 2（接缝主路连通 + 落点在路 + 单图兼容）** — verified
+
+## 实现
+- `generators/map/src/quad-world-runner.mjs`：`buildQuadMapDesign`（四块排 2×2 + east↔west/south↔north 双向 8 边 mapGraph）、`defaultQuadDesign`（确定性四方原野草/水/路）、`writeQuadWorld`（复用 `writeMultiMapWorld` 落完整 bundle + `vendors.json`）、`generateQuadAssets`。
+- `generators/map/src/seam-conditioning.mjs`：`seamGenerationOrder`（(0,0)→(0,1)→(1,0)→(1,1)，每块取已生成邻块朝向本块那条边）、`extractEdgeStrip`（四向窄条）、`generateSeamlessQuad`（以邻块参考条条件生成 + 接缝审查重出≤3 + 降级，依赖注入）。
+- CLI：`generators/map/src/build-seamless-quad.mjs`（先确定性拼可玩 2×2 世界、再 env 门控贴真实无缝皮肤）。
+
+## 测试（见 `phase-6-tests.log`，全绿）
+- `test/quad-world.test.ts`：4 图 + 8 有向边 + 邻接 east↔west/south↔north 对位 + 全连通；bundle 三件套；**每块全部 portal 落点格在同一最大连通可走块内**（接缝主路 BFS 连通、落点在路）；同设计两次生成 tmj/walkable/背景 **逐字节一致**。
+- `test/seam-conditioning.test.ts`：生成顺序 + 非首块收到全部已生成邻块参考条（(1,1) 收左+上两条）；接缝审查前 N-1 不对齐→恰 N 次、采用第 N 版；恒不对齐→次数=max、降级、不抛；`extractEdgeStrip` 四向裁切区正确。
+- `test/quad-world-load.test.ts`：`writeQuadWorld` 产物 `config/world.json` 含 `maps.length===4`/`mapGraph.length===8`/`metadata.multiMap`；每图 locations/mainAreaPoints/worldSize/资产路径齐且文件存在；每角色 `mapId ∈ 四块`、四块均有角色；附加 `config/vendors.json`。
+
+## 穿行复用 Phase 2（WX-MAP-AC-010）
+- `writeQuadWorld` 产物即合法多图世界，服务端既有加载器规整出 4 个 map、角色按 `mapId` 归属（`test/quad-world-load.test.ts` 离线验证）。
+- 服务端 `/api/travel` + 作用域已由 Phase 2 `test/travel.test.ts`/`test/sim-map-scope.test.ts` 覆盖（零改动复用）。
+- 浏览器穿行：`e2e/quad-world-travel.spec.ts`（env 门控 `WX_E2E=1`）经世界地图在 4 块间穿行 + 切图后右移；截图写 `evidence/phase-6/playwright/`。离线 CI 不运行（`test.skip`）。
+
+## 红线遵守
+- 确定性拼装/碰撞/路网/portal 纯函数、同输入逐字节复现，进 CI。
+- 真实接缝条件生成 env 门控、可降级、不进 CI、不泄漏 key；无 key 时 `build-seamless-quad` 只做确定性拼装（程序化背景、仍可玩可穿行）。
+- 单图世界与既有双图穿行行为不变（Phase 0–4 测试/证据未改）。
+
+## 真实无缝世界（env 门控，手动）
+配置 `.env` 后：`node generators/map/src/build-seamless-quad.mjs` → 先得确定性可玩 2×2 世界，再贴真实接缝皮肤；
+`WORLD_DIR=output/worlds/world-seamless-quad npm run dev:server` 起服可玩。产物写 `output/`（gitignored）。

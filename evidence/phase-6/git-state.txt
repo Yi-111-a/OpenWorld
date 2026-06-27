@@ -1,0 +1,30 @@
+branch: phase-5-6-worldgen
+base commit: 723f0e29a1bc8868e37b1917033eaaf1d7086f68
+working tree (uncommitted new work):
+ M evidence/phase-0/latest/manifest.json
+ M evidence/phase-0/latest/verify-log.txt
+ M harness/requirement-traceability.json
+ M harness/status.json
+?? docs/adr/ADR-0006-worldgen-pipeline-and-seamless-quad.md
+?? e2e/quad-world-travel.spec.ts
+?? evidence/phase-0/2026-06-26_16-24-44-723f0e2/
+?? evidence/phase-0/2026-06-27_03-22-01-723f0e2/
+?? evidence/phase-6/
+?? generators/map/src/apply-reviewed-backgrounds.mjs
+?? generators/map/src/art-directive.mjs
+?? generators/map/src/bake-with-review.mjs
+?? generators/map/src/build-seamless-quad.mjs
+?? generators/map/src/map-review.mjs
+?? generators/map/src/quad-world-runner.mjs
+?? generators/map/src/seam-conditioning.mjs
+?? generators/map/src/skin-pipeline.mjs
+?? spec/006-phase-5-6-worldgen.md
+?? tasks/phase-5.yaml
+?? tasks/phase-6.yaml
+?? test/art-directive.test.ts
+?? test/bake-with-review.test.ts
+?? test/map-image-prompt.test.ts
+?? test/quad-world-load.test.ts
+?? test/quad-world.test.ts
+?? test/seam-conditioning.test.ts
+?? test/skin-fit.test.ts

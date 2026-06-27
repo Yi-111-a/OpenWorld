@@ -2,9 +2,9 @@
   "phase": "phase-0",
   "command": "npm run verify",
   "cwd": "WorldX",
-  "utc": "2026-06-26T04:27:59.991Z",
-  "gitCommit": "4b98c4faec949a9d27ce0442b0bc8c450ab82579",
-  "gitShort": "4b98c4f",
+  "utc": "2026-06-27T03:22:01.133Z",
+  "gitCommit": "723f0e29a1bc8868e37b1917033eaaf1d7086f68",
+  "gitShort": "723f0e2",
   "gitDirty": true,
   "node": "v24.14.1",
   "exitCode": 0,
@@ -19,6 +19,10 @@
     },
     {
       "name": "typecheck-server",
+      "exitCode": 0
+    },
+    {
+      "name": "typecheck-client",
       "exitCode": 0
     },
     {
