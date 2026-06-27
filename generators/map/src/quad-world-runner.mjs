@@ -6,7 +6,12 @@
 // 接缝主路 = 各块在接缝边凿开的可走缺口 + 全通的内部路网；portal 落点在路上、BFS 连通。
 // 同输入逐字节复现（无挂钟 / 随机）。真实接缝皮肤（seam-conditioning）为可选叠加，不改本拼装的真值。
 
+import { mkdirSync, writeFileSync } from "fs";
+import { join } from "path";
 import { writeMultiMapWorld, generateMultiMapAssets } from "./multi-map-runner.mjs";
+import { buildTMJ } from "./utils/tmj-builder.mjs";
+import { writeVendorsJson } from "../../economy/src/vendor-generator.mjs";
+import { solveBlockLayout, deriveCollision, renderLayoutBackground, TILE } from "./quad-layout.mjs";
 
 // 2×2 固定块位（行_列）。
 export const QUAD_POSITIONS = [
@@ -190,4 +195,160 @@ export async function writeQuadWorld(quad, outDir) {
 export async function generateQuadAssets(quad, outBaseDir) {
   const design = buildQuadMapDesign(quad || defaultQuadDesign());
   return generateMultiMapAssets(design, outBaseDir);
+}
+
+// 在中心十字主路上确定性采样导航点（互相连通），供客户端落点 / portal 取点。
+function sampleRoadPoints(layout) {
+  const pts = [];
+  const midY = Math.floor(layout.gridHeight / 2);
+  const midX = Math.floor(layout.gridWidth / 2);
+  const px = (gx) => gx * TILE + TILE / 2;
+  let i = 0;
+  for (let gx = 12; gx < layout.gridWidth - 12; gx += 16) {
+    if (layout.grid[midY][gx] !== undefined) pts.push({ id: `point_${i++}`, name: `point_${i}`, x: px(gx), y: px(midY), adjacentPointIds: [] });
+  }
+  for (let gy = 12; gy < layout.gridHeight - 12; gy += 16) {
+    pts.push({ id: `point_${i++}`, name: `point_${i}`, x: px(midX), y: px(gy), adjacentPointIds: [] });
+  }
+  return pts;
+}
+
+/**
+ * 写出**布局优先大地图**的可玩 2×2 世界 bundle 到 outDir：
+ *   每块用 solveBlockLayout（344×192@tile8）→ deriveCollision（同源碰撞）→ renderLayoutBackground（所见即所走背景）。
+ * mapGraph portal 落在缝路边中点（在路上、连通）。可选 backgroundOverride（mapId → PNG Buffer）用真实出图皮肤覆盖背景（碰撞不变）。
+ * 确定性、离线、无 API。
+ * @param {object} [quad]
+ * @param {string} outDir
+ * @param {{ backgrounds?: Record<string, Buffer> }} [opts]
+ */
+export async function writeLayoutQuadWorld(quad, outDir, opts = {}) {
+  const design = buildQuadMapDesign(quad || defaultQuadDesign());
+  const backgrounds = opts.backgrounds || {};
+
+  // 每块接缝边（决定凿哪些缺口 + 放 portal）。
+  const seamSidesByMap = new Map(design.maps.map((m) => [m.id, new Set()]));
+  for (const e of design.mapGraph) {
+    if (e.fromSide && seamSidesByMap.has(e.fromMapId)) seamSidesByMap.get(e.fromMapId).add(e.fromSide);
+  }
+
+  const layouts = new Map();
+  const enrichedMaps = [];
+  for (const map of design.maps) {
+    const seamSides = [...(seamSidesByMap.get(map.id) || [])];
+    const layout = solveBlockLayout(map.id, seamSides);
+    layouts.set(map.id, layout);
+    const collision = deriveCollision(layout);
+    const W = layout.gridWidth * TILE;
+    const H = layout.gridHeight * TILE;
+
+    const mapDir = join(outDir, "map", map.id);
+    mkdirSync(mapDir, { recursive: true });
+
+    const tmj = buildTMJ({
+      gridWidth: layout.gridWidth,
+      gridHeight: layout.gridHeight,
+      tileSize: TILE,
+      collisionGrid: collision,
+      regions: [],
+      interactiveObjects: [],
+      backgroundImage: "06-background.png",
+    });
+    writeFileSync(join(mapDir, "06-final.tmj"), JSON.stringify(tmj, null, 2));
+
+    // 背景：优先真实出图皮肤覆盖（碰撞不变），否则程序化同源背景。
+    const bg = backgrounds[map.id] || renderLayoutBackground(layout);
+    writeFileSync(join(mapDir, "06-background.png"), bg);
+
+    writeFileSync(
+      join(mapDir, "05-walkable-grid.json"),
+      JSON.stringify({ gridWidth: layout.gridWidth, gridHeight: layout.gridHeight, tileSize: TILE, grid: collision }, null, 2),
+    );
+    writeFileSync(
+      join(mapDir, "metadata.json"),
+      JSON.stringify({ mapId: map.id, name: map.name, gridWidth: layout.gridWidth, gridHeight: layout.gridHeight, tileSize: TILE, layoutTruth: true }, null, 2),
+    );
+
+    enrichedMaps.push({
+      id: map.id,
+      name: map.name,
+      locations: [{ id: "main_area", name: map.name || map.id, description: map.mapDescription || "", adjacentLocations: [], objects: [] }],
+      mainAreaPoints: sampleRoadPoints(layout),
+      worldSize: { width: W, height: H, tileSize: TILE, gridWidth: layout.gridWidth, gridHeight: layout.gridHeight },
+      assets: {
+        tmj: `map/${map.id}/06-final.tmj`,
+        background: `map/${map.id}/06-background.png`,
+        walkableGrid: `map/${map.id}/05-walkable-grid.json`,
+      },
+      characters: map.characters || [],
+    });
+  }
+
+  // mapGraph：portal 落缝路边中点（像素中心）。
+  const pxCenter = (cell) => ({ x: cell.x * TILE + TILE / 2, y: cell.y * TILE + TILE / 2 });
+  const mapGraph = design.mapGraph.map((e) => {
+    const out = { ...e };
+    const fl = layouts.get(e.fromMapId);
+    const tl = layouts.get(e.toMapId);
+    if (fl && fl.portalCenters[e.fromSide]) out.fromPortal = pxCenter(fl.portalCenters[e.fromSide]);
+    if (tl && tl.portalCenters[e.toSide]) out.toPortal = pxCenter(tl.portalCenters[e.toSide]);
+    return out;
+  });
+
+  // 写 config。
+  const configDir = join(outDir, "config");
+  mkdirSync(configDir, { recursive: true });
+  const scene = {
+    sceneType: design.sceneType,
+    startTime: design.timeConfig?.startTime ?? "08:00",
+    tickDurationMinutes: design.timeConfig?.tickDurationMinutes ?? 15,
+    maxTicks: design.timeConfig?.maxTicks ?? null,
+    displayFormat: design.timeConfig?.displayFormat ?? "modern",
+    description: design.worldDescription ?? "",
+    multiDay: design.multiDay ?? { enabled: design.sceneType === "open", endOfDayText: "", newDayText: "", nextDayStartTime: design.timeConfig?.startTime ?? "08:00" },
+  };
+  const worldConfig = {
+    worldName: design.worldName,
+    worldDescription: design.worldDescription ?? "",
+    worldSocialContext: design.worldSocialContext ?? "",
+    contentLanguage: design.contentLanguage ?? "zh",
+    scene,
+    worldActions: design.worldActions ?? [],
+    maps: enrichedMaps.map((m) => ({ id: m.id, name: m.name, locations: m.locations, mainAreaPoints: m.mainAreaPoints, worldSize: m.worldSize, assets: m.assets })),
+    mapGraph,
+    metadata: { offline: true, multiMap: true, layoutTruth: true, quad: true },
+    originalPrompt: design.worldDescription ?? "",
+  };
+  writeFileSync(join(configDir, "world.json"), JSON.stringify(worldConfig, null, 2));
+  writeFileSync(join(configDir, "scene.json"), JSON.stringify({ ...scene, worldName: design.worldName, worldDescription: design.worldDescription ?? "", characterCount: enrichedMaps.reduce((n, m) => n + m.characters.length, 0) }, null, 2));
+
+  // 角色档案。
+  const charactersDir = join(configDir, "characters");
+  mkdirSync(charactersDir, { recursive: true });
+  const characterIndex = [];
+  for (const m of enrichedMaps) {
+    (m.characters || []).forEach((c, i) => {
+      const id = `npc_${m.id}_${i}`;
+      const profile = {
+        id,
+        name: c.name,
+        role: c.role || "NPC",
+        nickname: c.name,
+        personality: c.personality || "",
+        appearance: c.appearance || "",
+        appearanceHint: c.appearanceHint || "",
+        motivation: c.motivation || "",
+        socialStyle: c.socialStyle || "ambivert",
+        initialMemories: Array.isArray(c.initialMemories) ? c.initialMemories : [],
+        startPosition: { locationId: "main_area" },
+        mapId: m.id,
+      };
+      writeFileSync(join(charactersDir, `${id}.json`), JSON.stringify(profile, null, 2));
+      characterIndex.push({ id, name: c.name, mapId: m.id });
+    });
+  }
+  writeFileSync(join(configDir, "characters-index.json"), JSON.stringify(characterIndex, null, 2));
+
+  writeVendorsJson(outDir);
+  return { worldConfig, maps: enrichedMaps, mapGraph, characterIndex };
 }

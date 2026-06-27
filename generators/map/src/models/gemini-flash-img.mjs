@@ -98,6 +98,20 @@ async function postVolcengineArkImage(prompt, { aspectRatio, apiKey, signal }) {
   });
 }
 
+// 火山 Ark / Seedream 图生图（image-to-image）请求体：参考图 + 指令 → 新图。
+// 走与 text-to-image 相同的 /images/generations 端点，附 image（base64 data-url）。
+export function buildArkEditBody(prompt, imageBuffer, { size } = {}) {
+  return {
+    model: MODEL,
+    prompt,
+    image: `data:image/png;base64,${Buffer.from(imageBuffer).toString("base64")}`,
+    size: size || (process.env.IMAGE_GEN_SIZE || "2048x2048"),
+    response_format: "b64_json",
+    watermark: false,
+    n: 1,
+  };
+}
+
 async function extractArkImageBuffer(data, signal) {
   const item = Array.isArray(data?.data) ? data.data[0] : null;
   if (item?.b64_json) {
@@ -240,7 +254,17 @@ export async function editImage(text, imageBuffer, { imageSize = "2K", logStep =
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
-      const res = useGoogleNativeProvider()
+      const res = useVolcengineArk()
+        ? await fetch(`${BASE_URL}/images/generations`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${API_KEY}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(buildArkEditBody(text, imageBuffer)),
+            signal: controller.signal,
+          })
+        : useGoogleNativeProvider()
         ? await postGoogleNativeImage(
             [
               { text },
@@ -285,7 +309,9 @@ export async function editImage(text, imageBuffer, { imageSize = "2K", logStep =
       }
 
       const data = await res.json();
-      const buf = useGoogleNativeProvider()
+      const buf = useVolcengineArk()
+        ? await extractArkImageBuffer(data, controller.signal)
+        : useGoogleNativeProvider()
         ? extractGoogleNativeImageBuffer(data)
         : extractImageBuffer(data);
       logModelImageResponse(logStep, MODEL, "(returned to caller)", buf.length);

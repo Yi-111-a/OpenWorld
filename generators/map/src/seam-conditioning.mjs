@@ -77,6 +77,29 @@ export async function extractEdgeStrip(buffer, side, deps = {}) {
  * @param {number} [opts.maxAttempts=3]
  * @returns {Promise<Map<string,{ buffer:Buffer, attempts:number, accepted:boolean }>>}
  */
+/**
+ * 构造一个带降级的 conditionNext：先试 Ark 图生图（editImage + 邻块拼接参考图），
+ * 失败/不支持 → 降级为 text-to-image（textToImage(instruction)）。永不抛（降级即继续）。
+ * @param {object} d
+ * @param {(instruction:string, reference:Buffer)=>Promise<Buffer>} d.editImage
+ * @param {(instruction:string, attempt:number)=>Promise<Buffer>} d.textToImage
+ * @param {(refs:Array)=>Promise<Buffer>} d.stitchRefs   把多条参考窄条拼成一张参考图
+ * @param {(block:object, refs:Array)=>string} d.instructionFor
+ * @returns {(block:object, refs:Array, prompt:string, attempt:number)=>Promise<Buffer>}
+ */
+export function buildConditioner({ editImage, textToImage, stitchRefs, instructionFor }) {
+  return async (block, refs, prompt, attempt) => {
+    const instruction = instructionFor(block, refs);
+    try {
+      const reference = await stitchRefs(refs);
+      return await editImage(instruction, reference);
+    } catch {
+      // Ark 图生图不支持/失败 → 降级 text-to-image（协调提示词），不抛、不卡。
+      return textToImage(instruction, attempt);
+    }
+  };
+}
+
 export async function generateSeamlessQuad({ genFirst, conditionNext, reviewSeam, extractStrip, maxAttempts = 3, deps = {} }) {
   if (typeof genFirst !== "function") throw new Error("generateSeamlessQuad: genFirst 必须为函数");
   if (typeof conditionNext !== "function") throw new Error("generateSeamlessQuad: conditionNext 必须为函数");
