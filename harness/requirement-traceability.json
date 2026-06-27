@@ -505,6 +505,22 @@
       "tasks": ["TASK-P6-008"],
       "tests": ["WX-MAP-TEST-013"],
       "evidence": ["evidence/phase-6"]
+    },
+    {
+      "id": "WX-QUEST-REQ-001",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-QUEST-AC-001"],
+      "tasks": ["TASK-P7-001"],
+      "tests": ["WX-QUEST-TEST-001"],
+      "evidence": ["evidence/phase-7"]
+    },
+    {
+      "id": "WX-QUEST-REQ-002",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-QUEST-AC-002"],
+      "tasks": ["TASK-P7-002"],
+      "tests": ["WX-QUEST-TEST-002"],
+      "evidence": ["evidence/phase-7"]
     }
   ]
 }

@@ -30,9 +30,10 @@
 **描述：** 新增两表（`db.ts` SCHEMA_SQL 附加，既有表零改动）：
 `quests`（`id, giver_id, type, item_name, target_id, title, description, reward_gold, reward_items(JSON), memory_source_id, created_day, created_tick`）+
 `quest_progress`（`quest_id, receiver_id, status('offered'|'accepted'|'completed'|'failed'), accepted_day/tick, completed_day/tick`，主键 `(quest_id, receiver_id)`）。
-世界加载时 `seedQuests`：对每个 NPC 跑 `deriveQuestsFromMemories` → `INSERT OR IGNORE` 写 `quests` + 初始 `quest_progress(status='offered')`（确定性、可重启恢复）。store 层 `quest-store.ts` 提供 CRUD。
+世界加载时 `seedQuests`：对每个 NPC 跑 `deriveQuestsFromMemories` → `INSERT OR IGNORE` 写 `quests`（确定性、可重启恢复）。
+**offered = 隐式**：任务存在于 `quests` 表、且某 receiver 尚无 `quest_progress` 行即为对其 offered；`quest_progress` 行仅在**接取**时创建（accepted），完成时转 completed。store 层 `quest-store.ts` 提供 CRUD。
 **验收：**
-- WX-QUEST-AC-002：①`seedQuests` 后 `quests` 非空、每条有合法 `giver_id` 与 `reward_gold>0`、`quest_progress` 初始 `offered`；②同世界二次 `seedQuests`（模拟重启）**不重复插入**、状态保持（已 accepted/completed 不被重置）；③`quest-store` 增删查改与 schema 一致（`:memory:` DB 单测）。
+- WX-QUEST-AC-002：①`seedQuests` 后 `quests` 非空、每条有合法 `giver_id` 与 `reward_gold>0`；接取前某 receiver 的 `getProgress` 为 `null`（隐式 offered）；②同世界二次 `seedQuests`（模拟重启）**不重复插入** `quests`、已有 `accepted/completed` 的 `quest_progress` 保持不变；③`quest-store` 增删查改（含 `markAccepted`/`markCompleted`）与 schema 一致（`:memory:` DB 单测）。
 **测试映射：** WX-QUEST-TEST-002
 **证据要求：** quest-store + seedQuests 单测（播种/幂等/重启保持）。
 

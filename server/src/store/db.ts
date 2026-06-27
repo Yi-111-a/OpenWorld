@@ -157,6 +157,35 @@ CREATE TABLE IF NOT EXISTS character_needs (
   stamina INTEGER NOT NULL DEFAULT 100 CHECK (stamina >= 0 AND stamina <= 100),
   updated_tick INTEGER NOT NULL DEFAULT 0
 );
+
+-- 任务系统（Phase 7 / WX-QUEST-REQ-002）。附加表，既有表零改动；记忆驱动确定性生成、重启恢复。
+CREATE TABLE IF NOT EXISTS quests (
+  id TEXT PRIMARY KEY,
+  giver_id TEXT NOT NULL,
+  type TEXT NOT NULL,
+  item_name TEXT,
+  target_id TEXT,
+  title TEXT NOT NULL,
+  description TEXT DEFAULT '',
+  reward_gold INTEGER NOT NULL DEFAULT 0 CHECK (reward_gold >= 0),
+  reward_items TEXT DEFAULT '[]',
+  memory_source_id TEXT,
+  created_day INTEGER NOT NULL DEFAULT 1,
+  created_tick INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_quests_giver ON quests(giver_id);
+
+CREATE TABLE IF NOT EXISTS quest_progress (
+  quest_id TEXT NOT NULL,
+  receiver_id TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'offered',
+  accepted_day INTEGER,
+  accepted_tick INTEGER,
+  completed_day INTEGER,
+  completed_tick INTEGER,
+  PRIMARY KEY (quest_id, receiver_id)
+);
+CREATE INDEX IF NOT EXISTS idx_quest_progress_receiver ON quest_progress(receiver_id);
 `;
 
 export function initDatabase(dbPath?: string): Database.Database {

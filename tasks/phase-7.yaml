@@ -2,7 +2,7 @@ phase: phase-7
 tasks:
   - id: TASK-P7-001
     title: 记忆驱动任务生成（确定性纯函数 deriveQuestsFromMemories）
-    status: pending
+    status: done
     requirements: [WX-QUEST-REQ-001]
     acceptanceCriteria: [WX-QUEST-AC-001]
     allowedPaths: ["server/src/core/**", "server/src/types/**", "**/*.test.ts"]
@@ -16,7 +16,7 @@ tasks:
 
   - id: TASK-P7-002
     title: 数据模型 + 持久化（quests/quest_progress 表 + quest-store + seedQuests + 重启恢复）
-    status: pending
+    status: done
     requirements: [WX-QUEST-REQ-002]
     acceptanceCriteria: [WX-QUEST-AC-002]
     allowedPaths: ["server/src/store/**", "server/src/services/**", "**/*.test.ts"]
