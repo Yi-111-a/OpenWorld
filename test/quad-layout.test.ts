@@ -99,6 +99,25 @@ describe("writeLayoutQuadWorld：大尺寸可玩 bundle", () => {
     if (outDir) fs.rmSync(outDir, { recursive: true, force: true });
   });
 
+  it("每个 NPC 复用示例精灵（characters/<id>/spritesheet.png 存在）→ 可渲染可接管", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "wx-layout-sprites-"));
+    try {
+      const res = await writeLayoutQuadWorld(undefined, dir);
+      expect(res.spritesCopied).toBeGreaterThanOrEqual(8);
+      const idx = JSON.parse(fs.readFileSync(path.join(dir, "config", "characters-index.json"), "utf-8"));
+      expect(idx.length).toBeGreaterThanOrEqual(8);
+      for (const c of idx) {
+        expect(fs.existsSync(path.join(dir, "characters", c.id, "spritesheet.png")), `${c.id} 精灵`).toBe(true);
+        const meta = JSON.parse(fs.readFileSync(path.join(dir, "characters", c.id, "metadata.json"), "utf-8"));
+        expect(meta.id).toBe(c.id);
+        expect(meta.frameWidth).toBe(170);
+        expect(meta.frameHeight).toBe(204);
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("4 块、每块 worldSize 2752×1536、walkable 与布局碰撞一致、portal 在路上", async () => {
     outDir = fs.mkdtempSync(path.join(os.tmpdir(), "wx-layout-world-"));
     await writeLayoutQuadWorld(undefined, outDir);

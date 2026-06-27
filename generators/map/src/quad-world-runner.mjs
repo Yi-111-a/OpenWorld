@@ -6,12 +6,64 @@
 // 接缝主路 = 各块在接缝边凿开的可走缺口 + 全通的内部路网；portal 落点在路上、BFS 连通。
 // 同输入逐字节复现（无挂钟 / 随机）。真实接缝皮肤（seam-conditioning）为可选叠加，不改本拼装的真值。
 
-import { mkdirSync, writeFileSync } from "fs";
-import { join } from "path";
+import { mkdirSync, writeFileSync, readFileSync, copyFileSync, readdirSync, existsSync, statSync } from "fs";
+import { join, dirname, resolve } from "path";
+import { fileURLToPath } from "url";
 import { writeMultiMapWorld, generateMultiMapAssets } from "./multi-map-runner.mjs";
 import { buildTMJ } from "./utils/tmj-builder.mjs";
 import { writeVendorsJson } from "../../economy/src/vendor-generator.mjs";
 import { solveBlockLayout, deriveCollision, renderLayoutBackground, TILE } from "./quad-layout.mjs";
+
+const QWR_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+
+// 扫描示例世界里现成的角色精灵文件夹（含 spritesheet.png，帧尺寸 170×204 与客户端一致）。确定性排序。
+function listExampleSpriteDirs() {
+  const libDir = join(QWR_ROOT, "library", "worlds");
+  if (!existsSync(libDir)) return [];
+  const out = [];
+  for (const world of readdirSync(libDir).sort()) {
+    const charsDir = join(libDir, world, "characters");
+    if (!existsSync(charsDir)) continue;
+    for (const c of readdirSync(charsDir).sort()) {
+      const dir = join(charsDir, c);
+      if (statSync(dir).isDirectory() && existsSync(join(dir, "spritesheet.png"))) out.push(dir);
+    }
+  }
+  return out;
+}
+
+/**
+ * 复用示例世界的角色精灵：为每个 NPC（按 index 循环取一个示例精灵）写出
+ * <outDir>/characters/<npcId>/{spritesheet.png, spritesheet-raw.png, metadata.json}，
+ * 使 NPC 在客户端渲染、可点选接管。确定性、离线、无 API。无示例精灵时跳过（NPC 不渲染，但不报错）。
+ */
+export function copyExampleSpritesFor(outDir, characterIndex) {
+  const sources = listExampleSpriteDirs();
+  if (sources.length === 0) return 0;
+  let copied = 0;
+  characterIndex.forEach((c, i) => {
+    const src = sources[i % sources.length];
+    const dstDir = join(outDir, "characters", c.id);
+    mkdirSync(dstDir, { recursive: true });
+    for (const f of ["spritesheet.png", "spritesheet-raw.png"]) {
+      if (existsSync(join(src, f))) copyFileSync(join(src, f), join(dstDir, f));
+    }
+    // metadata：沿用示例帧布局，仅改 id/name 对应本 NPC。
+    let meta = { frameWidth: 170, frameHeight: 204, columns: 6, rows: 5 };
+    if (existsSync(join(src, "metadata.json"))) {
+      try {
+        meta = JSON.parse(readFileSync(join(src, "metadata.json"), "utf-8"));
+      } catch {
+        // 损坏则用默认帧布局（不抛）。
+      }
+    }
+    meta.id = c.id;
+    meta.name = c.name;
+    writeFileSync(join(dstDir, "metadata.json"), JSON.stringify(meta, null, 2));
+    copied++;
+  });
+  return copied;
+}
 
 // 2×2 固定块位（行_列）。
 export const QUAD_POSITIONS = [
@@ -349,6 +401,9 @@ export async function writeLayoutQuadWorld(quad, outDir, opts = {}) {
   }
   writeFileSync(join(configDir, "characters-index.json"), JSON.stringify(characterIndex, null, 2));
 
+  // 复用示例世界精灵，让 NPC 可见、可点选接管（无精灵则跳过）。
+  const spritesCopied = copyExampleSpritesFor(outDir, characterIndex);
+
   writeVendorsJson(outDir);
-  return { worldConfig, maps: enrichedMaps, mapGraph, characterIndex };
+  return { worldConfig, maps: enrichedMaps, mapGraph, characterIndex, spritesCopied };
 }
