@@ -389,6 +389,29 @@ export const apiClient = {
     return res.json().catch(() => ({ ok: false, code: "parse_error", error: `HTTP ${res.status}` }));
   },
 
+  // --- 任务（Phase 7 / WX-QUEST-REQ-006）---
+  getQuests(characterId: string): Promise<import("../../types/api").QuestListResult> {
+    return fetchJSON(`/quests?characterId=${encodeURIComponent(characterId)}`);
+  },
+
+  async acceptQuest(questId: string, characterId: string): Promise<import("../../types/api").QuestActionResult> {
+    const res = await fetch(`${API_BASE}/quest/accept`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ questId, characterId }),
+    });
+    return res.json().catch(() => ({ ok: false, code: "parse_error", error: `HTTP ${res.status}` }));
+  },
+
+  async completeQuest(questId: string, characterId: string): Promise<import("../../types/api").QuestActionResult> {
+    const res = await fetch(`${API_BASE}/quest/complete`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ questId, characterId }),
+    });
+    return res.json().catch(() => ({ ok: false, code: "parse_error", error: `HTTP ${res.status}` }));
+  },
+
   // --- 玩家数值与需求（Phase 4 / WX-NEED-REQ-002/003）---
 
   getNeeds(characterId: string): Promise<import("../../types/api").NeedsInfo> {

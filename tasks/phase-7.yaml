@@ -30,7 +30,7 @@ tasks:
 
   - id: TASK-P7-003
     title: 接取任务（resolveAcceptQuest 纯规则 + /api/quest/accept + 事件，仅被控者）
-    status: pending
+    status: done
     requirements: [WX-QUEST-REQ-003]
     acceptanceCriteria: [WX-QUEST-AC-003]
     allowedPaths: ["server/src/core/**", "server/src/api/**", "**/*.test.ts"]
@@ -44,7 +44,7 @@ tasks:
 
   - id: TASK-P7-004
     title: 完成任务 + 奖励（resolveCompleteQuest + 单事务发奖 + 事件 + 给予者记忆）
-    status: pending
+    status: done
     requirements: [WX-QUEST-REQ-004, WX-SEC-REQ-001]
     acceptanceCriteria: [WX-QUEST-AC-004]
     allowedPaths: ["server/src/core/**", "server/src/api/**", "**/*.test.ts"]
@@ -58,7 +58,7 @@ tasks:
 
   - id: TASK-P7-005
     title: 非法/越界被拒矩阵（守 WX-SEC-REQ-001，状态不变）
-    status: pending
+    status: done
     requirements: [WX-QUEST-REQ-005, WX-SEC-REQ-001]
     acceptanceCriteria: [WX-QUEST-AC-005]
     allowedPaths: ["server/src/core/**", "server/src/api/**", "**/*.test.ts"]
@@ -72,7 +72,7 @@ tasks:
 
   - id: TASK-P7-006
     title: 客户端任务面板（GET /api/quests + QuestPanel 接取/交付 + Playwright）
-    status: pending
+    status: done
     requirements: [WX-QUEST-REQ-006]
     acceptanceCriteria: [WX-QUEST-AC-006]
     allowedPaths: ["client/src/**", "server/src/api/**", "**/*.spec.ts"]
@@ -86,7 +86,7 @@ tasks:
 
   - id: TASK-P7-007
     title: AI 自主接取/完成任务（模拟驱动、确定性、守 WX-SEC-REQ-001）
-    status: pending
+    status: done
     requirements: [WX-QUEST-REQ-007, WX-SEC-REQ-001]
     acceptanceCriteria: [WX-QUEST-AC-007]
     allowedPaths: ["server/src/core/**", "server/src/simulation/**", "server/src/services/**", "**/*.test.ts"]

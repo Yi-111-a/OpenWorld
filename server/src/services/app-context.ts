@@ -10,6 +10,8 @@ import { initDatabase, closeDb } from "../store/db.js";
 import { reloadConfigs } from "../utils/config-loader.js";
 import { TimelineManager } from "./timeline-manager.js";
 import { seedEconomy } from "./economy-seed.js";
+import { seedQuests } from "./quest-seed.js";
+import { getMemoriesByCharacter } from "../store/memory-store.js";
 import { absoluteTick } from "../utils/time-helpers.js";
 import type { SceneConfig } from "../types/index.js";
 import type { InitFrameCharacter } from "./timeline-manager.js";
@@ -170,6 +172,20 @@ export class AppContext {
       this.worldDirPath,
       absoluteTick(this.worldManager.getCurrentTime()),
     );
+
+    // Phase 7：由 NPC 记忆确定性派生任务并幂等播种（offered=隐式；接取/完成落库，重启恢复）。
+    seedQuests({
+      npcs: this.characterManager.getAllProfiles().map((p) => ({ id: p.id, name: p.name })),
+      getMemories: (id) => getMemoriesByCharacter(id),
+      gameTime: this.worldManager.getCurrentTime(),
+      resolveName: (id) => {
+        try {
+          return this.characterManager.getProfile(id).name;
+        } catch {
+          return undefined;
+        }
+      },
+    });
 
     if (!this.llmClient) {
       this.llmClient = new LLMClient();

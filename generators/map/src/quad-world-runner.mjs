@@ -379,8 +379,28 @@ export async function writeLayoutQuadWorld(quad, outDir, opts = {}) {
   mkdirSync(charactersDir, { recursive: true });
   const characterIndex = [];
   for (const m of enrichedMaps) {
+    const blockCount = (m.characters || []).length;
     (m.characters || []).forEach((c, i) => {
       const id = `npc_${m.id}_${i}`;
+      // Phase 7：给每块第一个 NPC 注入一条 quest-signal 记忆（捎话给同块第二个 NPC）→ seedQuests 派生可完成的 talk 任务。
+      const baseMemories = Array.isArray(c.initialMemories)
+        ? c.initialMemories.filter((mm) => mm && typeof mm === "object")
+        : [];
+      const questMemories =
+        i === 0 && blockCount >= 2
+          ? [
+              {
+                type: "experience",
+                content: `想请人去找${(m.characters[1] && m.characters[1].name) || "邻里"}打听些消息。`,
+                importance: 8,
+                emotionalValence: 0,
+                emotionalIntensity: 2,
+                relatedCharacters: [`npc_${m.id}_1`],
+                relatedLocation: "main_area",
+                tags: ["info", "quest"],
+              },
+            ]
+          : [];
       const profile = {
         id,
         name: c.name,
@@ -391,7 +411,7 @@ export async function writeLayoutQuadWorld(quad, outDir, opts = {}) {
         appearanceHint: c.appearanceHint || "",
         motivation: c.motivation || "",
         socialStyle: c.socialStyle || "ambivert",
-        initialMemories: Array.isArray(c.initialMemories) ? c.initialMemories : [],
+        initialMemories: [...questMemories, ...baseMemories],
         startPosition: { locationId: "main_area" },
         mapId: m.id,
       };

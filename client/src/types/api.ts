@@ -206,6 +206,32 @@ export interface WorldTimeInfo extends GameTime {
   period: string;
 }
 
+// 任务（Phase 7 / WX-QUEST-REQ-006）
+export interface QuestInfo {
+  id: string;
+  giverId: string;
+  type: "fetch" | "deliver" | "talk";
+  itemName?: string;
+  targetId?: string;
+  title: string;
+  description: string;
+  rewardGold: number;
+  status: "offered" | "accepted" | "completed" | "failed";
+}
+export interface QuestListResult {
+  characterId: string;
+  quests: QuestInfo[];
+}
+export interface QuestActionResult {
+  ok: boolean;
+  code?: string;
+  error?: string;
+  eventId?: string;
+  rewardGold?: number;
+  gold?: number;
+  quests?: QuestInfo[];
+}
+
 export interface LocationInfo {
   id: string;
   name: string;
