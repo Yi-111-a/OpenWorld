@@ -44,6 +44,18 @@ function hasVisionKey() {
   return process.env.WX_OFFLINE !== "1" && !!(process.env.VISION_API_KEY || "");
 }
 
+function hasInteractionsKey() {
+  return process.env.WX_OFFLINE !== "1" && !!(process.env.GEMINI_INTERACTIONS_API_KEY || "");
+}
+
+// 选一个可用的视觉审查后端（注入优先 > Gemini Interactions > OpenRouter VISION > 无）。
+async function resolveVisionJSON(deps) {
+  if (deps.visionJSON) return deps.visionJSON;
+  if (hasInteractionsKey()) return (await import("./models/gemini-interactions.mjs")).interactionsVisionJSON;
+  if (hasVisionKey()) return (await import("./models/gemini-pro.mjs")).geminiProVisionJSON;
+  return null;
+}
+
 /**
  * 评审一张出图。可注入 `visionJSON(text, buffers)` 替身（默认动态 import geminiProVisionJSON）。
  * 无 key / 失败 / 不可解析 → 降级为通过（degraded:true），不抛、不泄漏。
@@ -53,11 +65,11 @@ function hasVisionKey() {
  * @returns {Promise<{ pass:boolean, issues:string[], promptAdjustments:string, degraded:boolean }>}
  */
 export async function reviewMapImage(imageBuffer, context = {}, deps = {}) {
-  if (!deps.visionJSON && !hasVisionKey()) {
+  const visionJSON = await resolveVisionJSON(deps);
+  if (!visionJSON) {
     return { pass: true, issues: [], promptAdjustments: "", degraded: true };
   }
   try {
-    const visionJSON = deps.visionJSON || (await import("./models/gemini-pro.mjs")).geminiProVisionJSON;
     const instruction = context.extraCriteria
       ? `${MAP_REVIEW_INSTRUCTION}\n额外判据：${context.extraCriteria}`
       : MAP_REVIEW_INSTRUCTION;
