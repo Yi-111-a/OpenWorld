@@ -56,33 +56,46 @@ export function solveBlockLayout(blockId, seamSides = []) {
   const grid = newGrid(T.GRASS);
   const sides = seamSides.filter((s) => SIDES.includes(s));
 
+  // —— 有机形状助手（确定性、无挂钟/随机）——
+  const hsh = (...parts) => fnv1a(`${blockId}|${parts.join("|")}`);
+  const phase = (salt) => ((hsh("ph", salt) % 1000) / 1000) * Math.PI * 2;
+  // 平滑 1D 波（两正弦叠加）→ [-1,1]。用于弯河/缓弯路的横向偏移。
+  const wave = (t, salt) => Math.sin(t / 19 + phase(`${salt}a`)) * 0.62 + Math.sin(t / 8 + phase(`${salt}b`)) * 0.38;
+
   // 1) 河带（先铺水，再让路在其上架桥）。**只跨约 62% 长度、留一段可走缺口** →
   //    不把地图切成互不相通的两半（其余靠路 + 缺口保持整体连通）；orientation/offset 由哈希定。
   const riverVertical = (h & 1) === 0;
-  const riverWidth = 10;
+  const halfW = 5; // 河半宽（宽随波微动）。
   const river = {};
+  const AMP = 22; // 弯曲幅度（格）。
   if (riverVertical) {
-    const col = (h >> 1) % 2 === 0 ? Math.floor(GRID_W * 0.25) : Math.floor(GRID_W * 0.75);
+    const base = (h >> 1) % 2 === 0 ? Math.floor(GRID_W * 0.28) : Math.floor(GRID_W * 0.72);
     const fromTop = (h >> 2) % 2 === 0;
     const span = Math.floor(GRID_H * 0.62);
     const y0 = fromTop ? 1 : GRID_H - 1 - span;
     const y1 = fromTop ? span : GRID_H - 1;
     river.orientation = "vertical";
-    river.start = col;
-    river.width = riverWidth;
+    river.start = base;
     river.gap = fromTop ? "bottom" : "top";
-    for (let y = y0; y < y1; y++) for (let x = col; x < col + riverWidth && x < GRID_W; x++) grid[y][x] = T.WATER;
+    for (let y = y0; y < y1; y++) {
+      const cx = Math.round(base + AMP * wave(y, "river"));
+      const w = halfW + (wave(y, "rw") > 0.5 ? 1 : 0);
+      for (let x = cx - w; x <= cx + w; x++) if (x > 0 && x < GRID_W - 1) grid[y][x] = T.WATER;
+    }
   } else {
-    const row = (h >> 1) % 2 === 0 ? Math.floor(GRID_H * 0.28) : Math.floor(GRID_H * 0.72);
+    const base = (h >> 1) % 2 === 0 ? Math.floor(GRID_H * 0.3) : Math.floor(GRID_H * 0.7);
     const fromLeft = (h >> 2) % 2 === 0;
     const span = Math.floor(GRID_W * 0.62);
     const x0 = fromLeft ? 1 : GRID_W - 1 - span;
     const x1 = fromLeft ? span : GRID_W - 1;
     river.orientation = "horizontal";
-    river.start = row;
-    river.width = riverWidth;
+    river.start = base;
     river.gap = fromLeft ? "right" : "left";
-    for (let x = x0; x < x1; x++) for (let y = row; y < row + riverWidth && y < GRID_H; y++) grid[y][x] = T.WATER;
+    for (let x = x0; x < x1; x++) {
+      const cy = Math.round(base + AMP * wave(x, "river"));
+      const w = halfW + (wave(x, "rw") > 0.5 ? 1 : 0);
+      for (let y = cy - w; y <= cy + w; y++) if (y > 0 && y < GRID_H - 1) grid[y][x] = T.WATER;
+    }
   }
 
   // 2) 道路网：不再是死板的全幅十字。一个哈希定位的「路口 hub」，只向**实际接缝边**牵一条
@@ -97,47 +110,63 @@ export function solveBlockLayout(blockId, seamSides = []) {
     for (let dy = -ROAD_HALF; dy <= ROAD_HALF; dy++)
       for (let dx = -ROAD_HALF; dx <= ROAD_HALF; dx++) layRoad(cx + dx, cy + dy);
   };
-  const hLine = (x0, x1, y) => {
-    const lo = Math.min(x0, x1);
-    const hi = Math.max(x0, x1);
-    for (let x = lo; x <= hi; x++) thickAt(x, y);
-  };
-  const vLine = (y0, y1, x) => {
-    const lo = Math.min(y0, y1);
-    const hi = Math.max(y0, y1);
-    for (let y = lo; y <= hi; y++) thickAt(x, y);
-  };
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  // 沿折线走，横向加缓波（端点 16 格内波幅渐隐 → 端点精确，保跨块接缝对齐）。
+  const drawWavyPath = (pts, salt) => {
+    for (let s = 0; s < pts.length - 1; s++) {
+      const a = pts[s];
+      const b = pts[s + 1];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len = Math.max(1, Math.hypot(dx, dy));
+      const nx = -dy / len;
+      const ny = dx / len;
+      for (let t = 0; t <= len; t++) {
+        const edgeFade = Math.min(1, t / 16, (len - t) / 16);
+        const off = 7 * wave(t + s * 131, `road${salt}`) * edgeFade;
+        thickAt(Math.round(a.x + (dx * t) / len + nx * off), Math.round(a.y + (dy * t) / len + ny * off));
+      }
+    }
+  };
   const hubX = clamp(midX + ((h >>> 4) % 80) - 40, 48, GRID_W - 48);
   const hubY = clamp(midY + ((h >>> 11) % 60) - 30, 40, GRID_H - 40);
   thickAt(hubX, hubY);
-  // L 形路：hub → 各接缝边中点（端点固定在边中点，保证跨块对齐）。
+  // 缓弯路：hub →（拐点）→ 各接缝边中点（端点固定在边中点）。
   sides.forEach((side, idx) => {
     const ep = portalCenterFor(side);
     const hFirst = ((h >>> (idx * 2)) & 1) === 0;
-    if (hFirst) {
-      hLine(hubX, ep.x, hubY);
-      vLine(hubY, ep.y, ep.x);
-    } else {
-      vLine(hubY, ep.y, hubX);
-      hLine(hubX, ep.x, ep.y);
-    }
+    const bend = hFirst ? { x: ep.x, y: hubY } : { x: hubX, y: ep.y };
+    drawWavyPath([{ x: hubX, y: hubY }, bend, { x: ep.x, y: ep.y }], idx);
   });
 
   // 3) 森林（一角的树丛区，~75% 密度）。仅落草地，跳过路/桥/水。
+  const RW = 130; // 角落区域宽
+  const RH = 78; // 角落区域高
   const corners = [
-    { x: 12, y: 12 },
-    { x: GRID_W - 12 - 110, y: 12 },
-    { x: 12, y: GRID_H - 12 - 64 },
-    { x: GRID_W - 12 - 110, y: GRID_H - 12 - 64 },
+    { x: 10, y: 10 },
+    { x: GRID_W - 10 - RW, y: 10 },
+    { x: 10, y: GRID_H - 10 - RH },
+    { x: GRID_W - 10 - RW, y: GRID_H - 10 - RH },
   ];
   const forestIdx = h % 4;
   const forestCorner = corners[forestIdx];
-  const forest = { x: forestCorner.x, y: forestCorner.y, w: 110, h: 64 };
-  for (let y = forest.y; y < forest.y + forest.h; y++) {
-    for (let x = forest.x; x < forest.x + forest.w; x++) {
-      if (grid[y][x] !== T.GRASS) continue;
-      if ((fnv1a(`${blockId}|t|${x}|${y}`) & 3) !== 0) grid[y][x] = T.TREE; // ~75%
+  const forest = { x: forestCorner.x, y: forestCorner.y, w: RW, h: RH };
+  // 不规则林斑：以区域中心为心，半径随角度起伏（有机边缘）；内部 ~78% 密度 + 边缘渐稀。
+  {
+    const cx = forest.x + forest.w / 2;
+    const cy = forest.y + forest.h / 2;
+    for (let y = forest.y; y < forest.y + forest.h; y++) {
+      for (let x = forest.x; x < forest.x + forest.w; x++) {
+        if (grid[y][x] !== T.GRASS) continue;
+        const ddx = (x - cx) / (forest.w / 2);
+        const ddy = (y - cy) / (forest.h / 2);
+        const ang = Math.atan2(ddy, ddx);
+        const r = Math.hypot(ddx, ddy);
+        const edge = 0.96 + 0.18 * wave(ang * 20, "forest"); // 半径阈值随角度起伏
+        if (r > edge) continue; // 林斑外缘有机
+        const dens = r < edge * 0.75 ? 4 : 3; // 内密外疏
+        if (hsh("t", x, y) % 4 < dens) grid[y][x] = T.TREE;
+      }
     }
   }
 
@@ -145,18 +174,26 @@ export function solveBlockLayout(blockId, seamSides = []) {
   let villageIdx = (h >>> 3) % 4;
   if (villageIdx === forestIdx) villageIdx = (villageIdx + 1) % 4; // 村落与森林不同角。
   const villageCorner = corners[villageIdx];
-  const village = { x: villageCorner.x, y: villageCorner.y, w: 120, h: 80, buildings: [] };
-  const bw = 18;
-  const bh = 12;
-  const gap = 8;
-  for (let by = village.y; by + bh <= village.y + village.h; by += bh + gap) {
-    for (let bx = village.x; bx + bw <= village.x + village.w; bx += bw + gap) {
-      let blocked = false;
-      for (let y = by; y < by + bh && !blocked; y++)
-        for (let x = bx; x < bx + bw; x++) if (grid[y][x] !== T.GRASS) { blocked = true; break; }
-      if (blocked) continue;
-      for (let y = by; y < by + bh; y++) for (let x = bx; x < bx + bw; x++) grid[y][x] = T.WALL;
-      village.buildings.push({ x: bx, y: by, w: bw, h: bh });
+  const village = { x: villageCorner.x, y: villageCorner.y, w: RW, h: RH, buildings: [] };
+  // 散布村落：在网格基点上抖动位置 + 随机尺寸 + 偶尔跳过 → 不规则聚落（非死板网格）。
+  {
+    const cell = 26;
+    for (let gy = village.y + 4; gy + 10 <= village.y + village.h; gy += cell) {
+      for (let gx = village.x + 4; gx + 10 <= village.x + village.w; gx += cell) {
+        if (hsh("vskip", gx, gy) % 6 === 0) continue; // 偶尔留空
+        const jx = (hsh("vjx", gx, gy) % 11) - 5;
+        const jy = (hsh("vjy", gx, gy) % 11) - 5;
+        const bw = 13 + (hsh("vbw", gx, gy) % 9); // 13..21
+        const bh = 10 + (hsh("vbh", gx, gy) % 7); // 10..16
+        const bx = clamp(gx + jx, 1, GRID_W - bw - 1);
+        const by = clamp(gy + jy, 1, GRID_H - bh - 1);
+        let blocked = false;
+        for (let y = by; y < by + bh && !blocked; y++)
+          for (let x = bx; x < bx + bw; x++) if (grid[y]?.[x] !== T.GRASS) { blocked = true; break; }
+        if (blocked) continue;
+        for (let y = by; y < by + bh; y++) for (let x = bx; x < bx + bw; x++) grid[y][x] = T.WALL;
+        village.buildings.push({ x: bx, y: by, w: bw, h: bh });
+      }
     }
   }
 
@@ -214,26 +251,26 @@ export function blockedRatio(collision) {
   return total ? blocked / total : 0;
 }
 
-// 每类型基色（草地按块哈希微调，增加块间区分）。
-function paletteFor(blockId) {
-  const h = fnv1a(blockId);
-  return {
-    [T.GRASS]: [70 + (h & 31), 120 + ((h >> 5) & 31), 70 + ((h >> 10) & 15)],
-    [T.ROAD]: [186, 168, 128],
-    [T.BRIDGE]: [150, 116, 80],
-    [T.WATER]: [70, 120, 180],
-    [T.TREE]: [40, 92, 52],
-    [T.WALL]: [120, 86, 64],
-    [T.FLOOR]: [196, 178, 140],
-  };
+// 每类型基色——**全块共享**（不按 blockId 微调）→ 相邻块拼接无色缝。
+const SHARED_PALETTE = {
+  [T.GRASS]: [96, 150, 84],
+  [T.ROAD]: [186, 168, 128],
+  [T.BRIDGE]: [150, 116, 80],
+  [T.WATER]: [70, 120, 180],
+  [T.TREE]: [40, 92, 52],
+  [T.WALL]: [120, 86, 64],
+  [T.FLOOR]: [196, 178, 140],
+};
+function paletteFor() {
+  return SHARED_PALETTE;
 }
 
-/** 由同一布局渲染程序化背景 PNG（逐格颜色与碰撞类型一致 → 所见即所走）。 */
-export function renderLayoutBackground(layout) {
-  const { grid, gridWidth, gridHeight, tileSize, blockId } = layout;
+// 把一块布局光栅化为 RGBA（共享调色板）。
+function rasterizeLayout(layout) {
+  const { grid, gridWidth, gridHeight, tileSize } = layout;
   const W = gridWidth * tileSize;
   const H = gridHeight * tileSize;
-  const pal = paletteFor(blockId);
+  const pal = SHARED_PALETTE;
   const buf = Buffer.alloc(W * H * 4);
   for (let gy = 0; gy < gridHeight; gy++) {
     for (let gx = 0; gx < gridWidth; gx++) {
@@ -250,7 +287,68 @@ export function renderLayoutBackground(layout) {
       }
     }
   }
-  return encodePng(W, H, buf);
+  return { width: W, height: H, data: buf };
 }
 
-export { WALKABLE_TYPES };
+/** 由同一布局渲染程序化背景 PNG（逐格颜色与碰撞类型一致 → 所见即所走）。 */
+export function renderLayoutBackground(layout) {
+  const r = rasterizeLayout(layout);
+  return encodePng(r.width, r.height, r.data);
+}
+
+/**
+ * 把 2×2 块布局拼成一整张 RGBA（行优先：layoutGrid[row][col]）。共享调色板 → 相邻块边界同色连续。
+ * @param {object[][]} layoutGrid  2 行 × 2 列的 layout
+ * @returns {{ width:number, height:number, data:Buffer }}
+ */
+export function renderCombinedRaw(layoutGrid) {
+  const rows = layoutGrid.length;
+  const cols = layoutGrid[0].length;
+  const bw = layoutGrid[0][0].gridWidth * layoutGrid[0][0].tileSize;
+  const bh = layoutGrid[0][0].gridHeight * layoutGrid[0][0].tileSize;
+  const W = bw * cols;
+  const H = bh * rows;
+  const out = Buffer.alloc(W * H * 4);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const cell = rasterizeLayout(layoutGrid[r][c]);
+      const ox = c * bw;
+      const oy = r * bh;
+      for (let y = 0; y < bh; y++) {
+        const srcRow = y * bw * 4;
+        const dstRow = ((oy + y) * W + ox) * 4;
+        cell.data.copy(out, dstRow, srcRow, srcRow + bw * 4);
+      }
+    }
+  }
+  return { width: W, height: H, data: out };
+}
+
+/** 组合大图 → PNG。 */
+export function renderCombinedLayoutBackground(layoutGrid) {
+  const r = renderCombinedRaw(layoutGrid);
+  return encodePng(r.width, r.height, r.data);
+}
+
+/**
+ * 把一整张 RGBA 等分切回 cols×rows 块（行优先）。每块尺寸 = 原 / 列、行。
+ * @returns {{width,height,data}[]}  按 row-major 顺序
+ */
+export function sliceCombinedRaw(raw, cols, rows) {
+  const bw = Math.floor(raw.width / cols);
+  const bh = Math.floor(raw.height / rows);
+  const tiles = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const data = Buffer.alloc(bw * bh * 4);
+      for (let y = 0; y < bh; y++) {
+        const srcRow = ((r * bh + y) * raw.width + c * bw) * 4;
+        raw.data.copy(data, y * bw * 4, srcRow, srcRow + bw * 4);
+      }
+      tiles.push({ width: bw, height: bh, data });
+    }
+  }
+  return tiles;
+}
+
+export { WALKABLE_TYPES, rasterizeLayout };

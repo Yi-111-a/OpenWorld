@@ -97,3 +97,17 @@ tasks:
     evidence: [ark-edit-image-test]
     dependsOn: [TASK-P6-005, TASK-P6-006]
     failurePolicy: stop-and-record
+
+  - id: TASK-P6-008
+    title: 整图切块无缝 + 有机布局形状（块内不突兀、块间零缝）
+    status: done
+    requirements: [WX-MAP-REQ-013]
+    acceptanceCriteria: [WX-MAP-AC-013]
+    allowedPaths: ["generators/map/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**", "orchestrator/**"]
+    inputs: [spec/006-phase-5-6-worldgen.md, docs/adr/ADR-0006-worldgen-pipeline-and-seamless-quad.md]
+    outputs: [generators/map/src/quad-layout.mjs, generators/map/src/build-seamless-quad.mjs, test/quad-layout.test.ts]
+    commands: [npm run verify]
+    evidence: [combined-seamless-test]
+    dependsOn: [TASK-P6-004, TASK-P6-007]
+    failurePolicy: stop-and-record

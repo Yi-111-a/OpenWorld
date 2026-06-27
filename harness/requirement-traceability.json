@@ -497,6 +497,14 @@
       "tasks": ["TASK-P6-007"],
       "tests": ["WX-GEN-TEST-012"],
       "evidence": []
+    },
+    {
+      "id": "WX-MAP-REQ-013",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-MAP-AC-013"],
+      "tasks": ["TASK-P6-008"],
+      "tests": ["WX-MAP-TEST-013"],
+      "evidence": ["evidence/phase-6"]
     }
   ]
 }

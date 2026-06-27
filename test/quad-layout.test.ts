@@ -7,6 +7,8 @@ import {
   deriveCollision,
   blockedRatio,
   renderLayoutBackground,
+  renderCombinedRaw,
+  sliceCombinedRaw,
   GRID_W,
   GRID_H,
   TILE,
@@ -68,6 +70,81 @@ describe("solveBlockLayout：大网格 + 阻挡比 + 缝路连通", () => {
       // "能连接"：最大连通块覆盖绝大多数可走格（河留缺口、路只连接缝口、不切碎地图）。
       const walkable = col.reduce((n, row) => n + row.filter((v) => v === 0).length, 0);
       expect(comp.size / walkable, `${id} 最大连通块覆盖率`).toBeGreaterThanOrEqual(0.8);
+    }
+  });
+});
+
+describe("WX-MAP-AC-013：整图切块无缝 + 有机形状", () => {
+  const grid2x2 = [
+    [solveBlockLayout("q_0_0", ["east", "south"]), solveBlockLayout("q_0_1", ["west", "south"])],
+    [solveBlockLayout("q_1_0", ["north", "east"]), solveBlockLayout("q_1_1", ["north", "west"])],
+  ];
+
+  it("组合大图尺寸 = 2×块宽 × 2×块高", () => {
+    const raw = renderCombinedRaw(grid2x2);
+    expect(raw.width).toBe(2 * GRID_W * TILE);
+    expect(raw.height).toBe(2 * GRID_H * TILE);
+  });
+
+  it("相邻块在内部公共边逐像素连续（边界两侧像素差极小）", () => {
+    const raw = renderCombinedRaw(grid2x2);
+    const bw = GRID_W * TILE;
+    const bh = GRID_H * TILE;
+    const px = (x: number, y: number) => {
+      const o = (y * raw.width + x) * 4;
+      return [raw.data[o], raw.data[o + 1], raw.data[o + 2]];
+    };
+    const diff = (a: number[], b: number[]) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+    // 竖直内缝 x=bw：逐行比较左右像素。
+    let maxV = 0;
+    for (let y = 0; y < raw.height; y += 4) maxV = Math.max(maxV, diff(px(bw - 1, y), px(bw, y)));
+    // 水平内缝 y=bh：逐列比较上下像素。
+    let maxH = 0;
+    for (let x = 0; x < raw.width; x += 4) maxH = Math.max(maxH, diff(px(x, bh - 1), px(x, bh)));
+    expect(maxV, "竖直内缝最大像素差").toBeLessThan(20);
+    expect(maxH, "水平内缝最大像素差").toBeLessThan(20);
+  });
+
+  it("sliceCombinedRaw 切回 4 块、每块尺寸正确，拼回与原图逐字节一致", () => {
+    const raw = renderCombinedRaw(grid2x2);
+    const tiles = sliceCombinedRaw(raw, 2, 2);
+    expect(tiles).toHaveLength(4);
+    for (const t of tiles) {
+      expect(t.width).toBe(GRID_W * TILE);
+      expect(t.height).toBe(GRID_H * TILE);
+    }
+    // 拼回。
+    const recomposed = renderCombinedRaw(grid2x2); // same source
+    // 用 tiles 重组一张并与 recomposed 比对。
+    const W = raw.width;
+    const out = Buffer.alloc(raw.data.length);
+    const bw = GRID_W * TILE;
+    const bh = GRID_H * TILE;
+    [[0, 0], [0, 1], [1, 0], [1, 1]].forEach(([r, c], i) => {
+      const t = tiles[i];
+      for (let y = 0; y < bh; y++) {
+        const dst = ((r * bh + y) * W + c * bw) * 4;
+        t.data.copy(out, dst, y * bw * 4, y * bw * 4 + bw * 4);
+      }
+    });
+    expect(Buffer.compare(out, recomposed.data)).toBe(0);
+  });
+
+  it("河/林非纯几何（水域与林斑都不填满各自包围盒 → 有机边缘）", () => {
+    for (const [id, sides] of BLOCKS) {
+      const lay = solveBlockLayout(id, sides);
+      const bbFill = (type: number) => {
+        let minX = 1e9, minY = 1e9, maxX = -1, maxY = -1, n = 0;
+        for (let y = 0; y < lay.gridHeight; y++)
+          for (let x = 0; x < lay.gridWidth; x++)
+            if (lay.grid[y][x] === type) { n++; minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); }
+        if (n === 0) return 0;
+        return n / ((maxX - minX + 1) * (maxY - minY + 1));
+      };
+      // 弯河：水域不填满其包围盒（直带会接近 1）。
+      expect(bbFill(T.WATER), `${id} 水域填充率`).toBeLessThan(0.7);
+      // 林斑：树不填满包围盒（矩形林会接近 1）。
+      expect(bbFill(T.TREE), `${id} 林斑填充率`).toBeLessThan(0.85);
     }
   });
 });
