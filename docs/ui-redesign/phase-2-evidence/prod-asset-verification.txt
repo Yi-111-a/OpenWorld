@@ -1,0 +1,7 @@
+# Production UI asset verification (Express :3100, Phase 2)
+200 image/png  /assets/ui/worldx-wood/generated/panels/panel-medium-horizontal.png
+200 image/png  /assets/ui/worldx-wood/generated/buttons/button-primary-normal.png
+200 image/png  /assets/ui/worldx-wood/generated/hud/world-status-frame.png
+200 image/png  /assets/ui/worldx-wood/generated/hud/controlled-character-frame.png
+200 image/png  /assets/ui/worldx-wood/generated/dialogue/dialogue-frame.png
+200 image/png  /assets/ui/worldx-wood/generated/icons/icon-coin.png
