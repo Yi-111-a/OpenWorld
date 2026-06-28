@@ -409,6 +409,48 @@
       "withIcon": "With icon",
       "loadingState": "Loading",
       "missingAlias": "Missing / alias"
+    },
+    "hud": {
+      "day": "Day {{day}}",
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "evening": "Evening",
+      "paused": "Paused",
+      "running": "Running",
+      "speed": "Speed",
+      "health": "HP",
+      "stamina": "Stamina",
+      "gold": "Gold",
+      "inventory": "Inventory",
+      "quests": "Quests",
+      "events": "Events",
+      "noControlledCharacter": "No character",
+      "questTracker": "Tracked Quests",
+      "systemMenu": "Menu",
+      "world": "World",
+      "comingLater": "Coming in a later update"
+    },
+    "tutorial": {
+      "possess": "Double-click anyone to possess",
+      "move": "WASD to move",
+      "pathfind": "Click ground to path",
+      "release": "Double-click again to release",
+      "dismiss": "Dismiss"
+    },
+    "system": {
+      "worldMap": "World Map",
+      "timeline": "Timeline",
+      "godMode": "God Mode",
+      "sandboxChat": "Sandbox Chat",
+      "settings": "Settings",
+      "developerTools": "Developer Tools"
+    },
+    "quest": {
+      "type": {
+        "fetch": "Fetch",
+        "deliver": "Deliver",
+        "talk": "Talk"
+      }
     }
   }
 }

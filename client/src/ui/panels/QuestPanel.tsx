@@ -8,6 +8,10 @@ import type { QuestInfo } from "../../types/api";
 
 interface QuestPanelProps {
   eventBus: Phaser.Events.EventEmitter;
+  // Additive bridge: when this nonce changes, the panel opens. Defaults to
+  // undefined → existing self-toggle behaviour is unchanged. Used by the
+  // redesigned HUD to open this legacy panel without altering its logic.
+  openSignal?: number;
 }
 
 const GOLD = "🪙";
@@ -19,11 +23,16 @@ function readControlledId(): string | null {
   return c?.id ?? null;
 }
 
-export function QuestPanel({ eventBus }: QuestPanelProps) {
+export function QuestPanel({ eventBus, openSignal }: QuestPanelProps) {
   const [controlledId, setControlledId] = useState<string | null>(readControlledId());
   const [open, setOpen] = useState(false);
   const [quests, setQuests] = useState<QuestInfo[]>([]);
   const [status, setStatus] = useState<string>("");
+
+  // Open when the HUD bridge nonce changes (no-op when undefined).
+  useEffect(() => {
+    if (openSignal !== undefined) setOpen(true);
+  }, [openSignal]);
 
   useEffect(() => {
     const onChanged = (payload: { characterId: string | null }) => setControlledId(payload.characterId);

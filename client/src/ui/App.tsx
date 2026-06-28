@@ -1,11 +1,16 @@
 import { BrowserRouter, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useState, useEffect, useCallback, useRef, Component } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo, Component } from "react";
 import type { ReactNode, ErrorInfo } from "react";
 import { createPortal } from "react-dom";
 import Phaser from "phaser";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TopBar } from "./panels/TopBar";
+import { GodPanel } from "./panels/GodPanel";
+import { SandboxChatPanel } from "./panels/SandboxChatPanel";
+import { GameUiRoot } from "./layout/GameUiRoot";
+import type { HudLegacyActions } from "./layout/hud-legacy-actions";
+import { isRedesignedHudEnabled } from "./config/ui-features";
 import { SidePanel } from "./panels/SidePanel";
 import { MapControls } from "./panels/MapControls";
 import { DialoguePanel } from "./panels/DialoguePanel";
@@ -95,6 +100,16 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
   const [showRegionBoundsOverlay, setShowRegionBoundsOverlay] = useState(false);
   const [showMainAreaPointsOverlay, setShowMainAreaPointsOverlay] = useState(false);
   const [showInteractiveObjectsOverlay, setShowInteractiveObjectsOverlay] = useState(false);
+  // --- Redesigned persistent HUD migration bridge (Phase 2) ---
+  // useNewHud picks the new persistent HUD vs the legacy chrome (feature flag).
+  // The *Open* / *OpenSignal* states lift the few legacy windows that used to be
+  // owned by TopBar so the new HUD's SystemMenu can launch them. These are
+  // migration-bridge state only — no server data is held here.
+  const [useNewHud] = useState(() => isRedesignedHudEnabled());
+  const [godOpen, setGodOpen] = useState(false);
+  const [sandboxOpen, setSandboxOpen] = useState(false);
+  const [questOpenSignal, setQuestOpenSignal] = useState<number | undefined>(undefined);
+  const [worldMapOpenSignal, setWorldMapOpenSignal] = useState<number | undefined>(undefined);
   const isOverlayRoute =
     location.pathname === "/timeline";
   const hideMainChrome = isOverlayRoute || isCreateRoute;
@@ -129,7 +144,10 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
   }, [worldInfo?.currentWorldId, worldInfo?.currentTimelineId]);
 
   useEffect(() => {
-    const topOffset = hideMainChrome ? 0 : Math.max(topBarHeight, DEFAULT_TOP_BAR_HEIGHT);
+    // The redesigned HUD has no full-width top bar, so the game canvas fills
+    // from the top (offset 0). Legacy chrome keeps the TopBar height offset.
+    const topOffset =
+      hideMainChrome || useNewHud ? 0 : Math.max(topBarHeight, DEFAULT_TOP_BAR_HEIGHT);
     document.documentElement.style.setProperty("--top-ui-offset", `${topOffset}px`);
 
     const rafId = window.requestAnimationFrame(() => {
@@ -137,7 +155,7 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
     });
 
     return () => window.cancelAnimationFrame(rafId);
-  }, [hideMainChrome, topBarHeight]);
+  }, [hideMainChrome, topBarHeight, useNewHud]);
 
   // Hide Phaser canvas / labels on routes that fully take over the screen
   // (e.g. the create-world page). Phaser keeps running but is visually muted.
@@ -406,6 +424,20 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
     navigate("/");
   }, [navigate]);
 
+  // Migration bridge for the redesigned HUD: open EXISTING legacy windows.
+  const legacyActions = useMemo<HudLegacyActions>(
+    () => ({
+      openWorldMap: () => setWorldMapOpenSignal((n) => (n ?? 0) + 1),
+      openQuestPanel: () => setQuestOpenSignal((n) => (n ?? 0) + 1),
+      openTimeline: () => navigate("/timeline"),
+      openGodMode: () => setGodOpen(true),
+      openSandboxChat: () => setSandboxOpen(true),
+      openDebugTools: () => handleToggleDevMode(),
+      openCharacterDetail: (id: string) => setSelectedCharId(id),
+    }),
+    [navigate, handleToggleDevMode],
+  );
+
   const overlayContent =
     location.pathname === "/timeline" ? (
       <Timeline />
@@ -432,7 +464,50 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
       {backgroundRoot &&
         createPortal(<CreateWorldBackground intensity="calm" />, backgroundRoot)}
       <div style={{ width: "100%", height: "100%", pointerEvents: "none" }}>
-        {!hideMainChrome && (
+        {!hideMainChrome && (useNewHud ? (
+        <>
+          {/* Redesigned persistent HUD (Phase 2): replaces TopBar / SidePanel /
+              MapControls / ControlHud / NeedsHud. Contextual + legacy windows
+              below are kept unchanged; the new persistent HUD is GameUiRoot. */}
+          {worldInfo && (worldInfo.originalPrompt?.trim() || worldInfo.worldDescription?.trim()) && (
+            <WorldIntroBanner
+              worldKey={worldInfo.currentWorldId || worldInfo.worldName}
+              worldName={worldInfo.worldName}
+              worldDescription={worldInfo.originalPrompt?.trim() || worldInfo.worldDescription}
+              hasRun={(worldInfo.timelineTickCount ?? 0) > 0}
+              topOffset={0}
+            />
+          )}
+          <DialoguePanel
+            events={dialogueEvents.filter((e) => {
+              const d = e.data as DialogueEventData | undefined;
+              return d?.conversationId && !dismissedIds.has(d.conversationId);
+            })}
+            ticksPerScene={ticksPerScene}
+            onDismiss={(id) => setDismissedIds((prev) => new Set(prev).add(id))}
+          />
+          <WorldMap eventBus={eventBus} openSignal={worldMapOpenSignal} />
+          <ShopPanel eventBus={eventBus} selectedCharId={selectedCharId} onClose={() => setSelectedCharId(null)} />
+          <CombatPanel eventBus={eventBus} selectedCharId={selectedCharId} />
+          <QuestPanel eventBus={eventBus} openSignal={questOpenSignal} />
+          <SceneTransition
+            day={gameTime.day + (transitionPhase === "ending" ? 1 : 0)}
+            phase={transitionPhase}
+            title={transitionPhase === "ending" ? endTransitionTitle : startTransitionTitle}
+            timeString={transitionPhase === "ending" ? "" : (gameTime.timeString || worldInfo?.sceneConfig.multiDay.nextDayStartTime)}
+            periodLabel={transitionPhase === "ending" ? "" : gameTime.period}
+            variant={worldInfo?.sceneConfig.sceneType === "open" ? "open" : "closed"}
+            onCovered={() => eventBus.emit("scene_covered")}
+          />
+          <GameUiRoot eventBus={eventBus} legacyActions={legacyActions} events={events} />
+          {godOpen && typeof document !== "undefined"
+            ? createPortal(<GodPanel onClose={() => setGodOpen(false)} />, document.body)
+            : null}
+          {sandboxOpen && typeof document !== "undefined"
+            ? createPortal(<SandboxChatPanel onClose={() => setSandboxOpen(false)} />, document.body)
+            : null}
+        </>
+        ) : (
         <>
           <TopBar
             worldInfo={worldInfo}
@@ -501,7 +576,7 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
             onCovered={() => eventBus.emit("scene_covered")}
           />
         </>
-        )}
+        ))}
         {overlay}
       </div>
     </>

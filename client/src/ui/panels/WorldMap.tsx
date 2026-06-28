@@ -6,10 +6,22 @@ import type { MapSummary } from "../../types/api";
 // WX-MAP-REQ-005 — 世界地图面板：列出各图（节点）+ 当前图，点目标图 → 经被控角色快速穿行。
 // 单图世界（maps≤1）不渲染。穿行请求经 eventBus("travel_to_map") 交给 WorldScene 处理。
 
-export function WorldMap({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
+export function WorldMap({
+  eventBus,
+  openSignal,
+}: {
+  eventBus: Phaser.Events.EventEmitter;
+  // Additive bridge nonce: changing it opens the panel. Undefined → unchanged.
+  openSignal?: number;
+}) {
   const [maps, setMaps] = useState<MapSummary[]>([]);
   const [active, setActive] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+
+  // Open when the HUD bridge nonce changes (no-op when undefined).
+  useEffect(() => {
+    if (openSignal !== undefined) setOpen(true);
+  }, [openSignal]);
 
   useEffect(() => {
     let cancelled = false;

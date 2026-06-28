@@ -409,6 +409,48 @@
       "withIcon": "带图标",
       "loadingState": "加载中",
       "missingAlias": "缺失 / 别名"
+    },
+    "hud": {
+      "day": "第 {{day}} 天",
+      "morning": "上午",
+      "afternoon": "下午",
+      "evening": "傍晚",
+      "paused": "已暂停",
+      "running": "运行中",
+      "speed": "速度",
+      "health": "生命",
+      "stamina": "体力",
+      "gold": "金币",
+      "inventory": "背包",
+      "quests": "任务",
+      "events": "事件",
+      "noControlledCharacter": "未控制角色",
+      "questTracker": "任务追踪",
+      "systemMenu": "菜单",
+      "world": "世界",
+      "comingLater": "功能将在后续更新接入"
+    },
+    "tutorial": {
+      "possess": "双击任意人物附身",
+      "move": "WASD 移动",
+      "pathfind": "点击地面寻路",
+      "release": "再次双击释放",
+      "dismiss": "关闭"
+    },
+    "system": {
+      "worldMap": "世界地图",
+      "timeline": "时间线",
+      "godMode": "上帝模式",
+      "sandboxChat": "沙盒聊天",
+      "settings": "设置",
+      "developerTools": "开发者工具"
+    },
+    "quest": {
+      "type": {
+        "fetch": "采办",
+        "deliver": "送物",
+        "talk": "捎话"
+      }
     }
   }
 }
