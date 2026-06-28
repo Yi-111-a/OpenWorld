@@ -1,0 +1,215 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  type ReactNode,
+} from "react";
+import { useEventBus } from "../hooks/useEventBus";
+import { useControlledCharacterId } from "../hooks/useControlledCharacter";
+import { useCharactersList } from "../queries/character-queries";
+import { useInteractionUiActions } from "../state/InteractionUiProvider";
+import type { SimulationEvent } from "../../types/api";
+import {
+  dialogueReducer,
+  initialDialogueState,
+} from "./dialogue-session-controller";
+import {
+  adaptDialogueEvent,
+  classifyDialogueEvent,
+  type NameResolver,
+  type PendingInteraction,
+} from "./dialogue-adapter";
+import { DedupeCache } from "./dialogue-fingerprint";
+import { ACTIVE_DIALOGUE_KINDS, type DialogueSession } from "./dialogue-types";
+
+// THE single owner of the one active DialogueSession (Phase 4). Subscribes to
+// the bus only (no second dialogue history elsewhere drives the box):
+//   request_player_dialogue → remember the pending F-interaction (correlation)
+//   dialogue (player_active)  → open / extend the one session (ambient ignored)
+//   player_dialogue_result    → mark all turns received (ok) / drop pending (fail)
+//   map_changed               → close
+//   controlled id change      → close an active player session
+// Owns the dialogue InteractionMode: enters on open, exits on close — so the
+// player never has to press Esc to clear it. Turns come ONLY from dialogue
+// events (single source); React never calls the API or re-emits dialogue.
+
+const CLOSE_ANIM_MS = 220;
+
+let tokenSeq = 0;
+function genToken(): string {
+  tokenSeq += 1;
+  return `dlg_${tokenSeq}_${typeof performance !== "undefined" ? Math.round(performance.now()) : 0}`;
+}
+function now(): number {
+  return typeof performance !== "undefined" ? performance.now() : 0;
+}
+
+export interface DialogueSessionValue {
+  session: DialogueSession | null;
+  advance: () => void;
+  chooseOption: (optionId: string) => void;
+  close: (reason?: string) => void;
+}
+
+const Ctx = createContext<DialogueSessionValue | null>(null);
+
+export function DialogueSessionProvider({ children }: { children: ReactNode }) {
+  const bus = useEventBus();
+  const controlledId = useControlledCharacterId();
+  const { data: characters = [] } = useCharactersList();
+  const { enterLegacyDialogue, exitLegacyDialogue, returnToExploring } =
+    useInteractionUiActions();
+
+  const [state, dispatch] = useReducer(dialogueReducer, initialDialogueState);
+  const session = state.session;
+
+  const charsRef = useRef(characters);
+  charsRef.current = characters;
+  const pending = useRef<PendingInteraction | null>(null);
+  const dedupe = useRef(new DedupeCache());
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+  const modeActive = useRef(false);
+  const finalizeTimer = useRef<number | null>(null);
+
+  const resolveName = useCallback<NameResolver>((id) => {
+    const c = id ? charsRef.current.find((x) => x.id === id) : undefined;
+    return { name: c?.name ?? id ?? "", role: c?.role ?? null };
+  }, []);
+
+  const enterMode = useCallback(() => {
+    if (modeActive.current) return;
+    modeActive.current = true;
+    enterLegacyDialogue();
+  }, [enterLegacyDialogue]);
+
+  const exitMode = useCallback(
+    (reason: "normal" | "interrupt") => {
+      if (!modeActive.current) return;
+      modeActive.current = false;
+      if (reason === "interrupt") returnToExploring();
+      else exitLegacyDialogue();
+    },
+    [exitLegacyDialogue, returnToExploring],
+  );
+
+  const finalize = useCallback(
+    (reason: "normal" | "interrupt") => {
+      if (finalizeTimer.current != null) {
+        window.clearTimeout(finalizeTimer.current);
+        finalizeTimer.current = null;
+      }
+      pending.current = null;
+      dispatch({ type: "reset" });
+      exitMode(reason);
+    },
+    [exitMode],
+  );
+
+  // ── Bus subscriptions (single, stable) ───────────────────────────────────
+  useEffect(() => {
+    const onRequest = (p: { initiatorId?: string; targetId?: string }) => {
+      if (p?.initiatorId && p?.targetId) {
+        pending.current = { token: genToken(), initiatorId: p.initiatorId, targetId: p.targetId, at: now() };
+      }
+    };
+
+    const onDialogue = (event: SimulationEvent) => {
+      const kind = classifyDialogueEvent(event, pending.current);
+      if (!ACTIVE_DIALOGUE_KINDS.has(kind)) return; // ambient → bubbles/EventFeed only
+
+      const normalized = adaptDialogueEvent(event, {
+        source: "dialogue_event",
+        kind,
+        resolveName,
+      });
+      if (!normalized) return;
+
+      const cur = sessionRef.current;
+      if (cur && cur.id === normalized.conversationId) {
+        dispatch({ type: "extend", normalized });
+        return;
+      }
+      // New conversation. Ignore a duplicate of an already-seen (closed) one.
+      if (!cur && dedupe.current.has(normalized.fingerprint, now())) return;
+      dedupe.current.seenBefore(normalized.fingerprint, now());
+      enterMode();
+      dispatch({ type: "open", normalized, startedAt: now() });
+    };
+
+    const onResult = (p: { ok?: boolean; targetId?: string }) => {
+      if (p?.ok) {
+        if (sessionRef.current) dispatch({ type: "markAllReceived" });
+      }
+      pending.current = null;
+    };
+
+    const onMapChanged = () => {
+      if (sessionRef.current) finalize("interrupt");
+    };
+
+    bus.on("request_player_dialogue", onRequest);
+    bus.on("dialogue", onDialogue);
+    bus.on("player_dialogue_result", onResult);
+    bus.on("map_changed", onMapChanged);
+    return () => {
+      bus.off("request_player_dialogue", onRequest);
+      bus.off("dialogue", onDialogue);
+      bus.off("player_dialogue_result", onResult);
+      bus.off("map_changed", onMapChanged);
+    };
+  }, [bus, resolveName, enterMode, finalize]);
+
+  // Controlled character changed mid player-dialogue → interrupt.
+  const lastControlled = useRef(controlledId);
+  useEffect(() => {
+    if (lastControlled.current !== controlledId) {
+      lastControlled.current = controlledId;
+      if (sessionRef.current && sessionRef.current.kind === "player_active") {
+        finalize("interrupt");
+      }
+    }
+  }, [controlledId, finalize]);
+
+  // Terminal statuses → finalize after a short close window (box can animate).
+  useEffect(() => {
+    if (!session) return;
+    if (session.status === "completing" || session.status === "closed" || session.status === "error") {
+      if (finalizeTimer.current != null) return;
+      finalizeTimer.current = window.setTimeout(() => {
+        finalizeTimer.current = null;
+        finalize("normal");
+      }, CLOSE_ANIM_MS);
+    }
+  }, [session, finalize]);
+
+  useEffect(() => () => {
+    if (finalizeTimer.current != null) window.clearTimeout(finalizeTimer.current);
+  }, []);
+
+  const advance = useCallback(() => dispatch({ type: "advance" }), []);
+  const close = useCallback(() => {
+    if (sessionRef.current) dispatch({ type: "close" });
+  }, []);
+  const chooseOption = useCallback((_optionId: string) => {
+    // Option execution lands in Phase 4B (DialogueActionAdapter). Here we only
+    // own the session; the adapter will call close()/advance() as needed.
+  }, []);
+
+  const value = useMemo<DialogueSessionValue>(
+    () => ({ session, advance, chooseOption, close }),
+    [session, advance, chooseOption, close],
+  );
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useDialogueSession(): DialogueSessionValue {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("useDialogueSession must be used within <DialogueSessionProvider>");
+  return v;
+}

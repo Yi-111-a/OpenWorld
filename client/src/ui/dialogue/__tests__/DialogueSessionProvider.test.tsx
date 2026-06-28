@@ -1,0 +1,141 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { ReactNode } from "react";
+import { act, render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { CharacterInfo, SimulationEvent } from "../../../types/api";
+import { EventBusProvider } from "../../hooks/useEventBus";
+import { ControlledCharacterProvider } from "../../hooks/useControlledCharacter";
+import { InteractionUiProvider, useInteractionUiState } from "../../state/InteractionUiProvider";
+import { DialogueSessionProvider, useDialogueSession } from "../DialogueSessionProvider";
+
+const CHARS: CharacterInfo[] = [
+  { id: "a", name: "Alice", role: "knight", nickname: "", location: "sq", emotion: "neutral", currentAction: null },
+  { id: "b", name: "Bob", role: "vendor", nickname: "", location: "sq", emotion: "neutral", currentAction: null },
+  { id: "c", name: "Cara", role: "monk", nickname: "", location: "sq", emotion: "neutral", currentAction: null },
+];
+const getCharacters = vi.fn(async () => CHARS);
+vi.mock("../../services/api-client", () => ({ apiClient: { getCharacters: () => getCharacters() } }));
+
+class FakeBus {
+  private m = new Map<string, Set<(...a: unknown[]) => void>>();
+  on(e: string, f: (...a: unknown[]) => void) { (this.m.get(e) ?? this.m.set(e, new Set()).get(e)!).add(f); return this; }
+  off(e: string, f: (...a: unknown[]) => void) { this.m.get(e)?.delete(f); return this; }
+  emit(e: string, ...a: unknown[]) { this.m.get(e)?.forEach((f) => f(...a)); return true; }
+}
+
+function dlg(opts: { cid?: string; phase?: "turn" | "complete"; turns?: { speaker: string; content: string }[]; participants?: string[]; tags?: string[]; gameTick?: number }): SimulationEvent {
+  return {
+    id: "ev_" + Math.random(), type: "dialogue", gameDay: 1, gameTick: opts.gameTick ?? 3,
+    actorId: (opts.participants ?? ["a", "b"])[0], targetId: (opts.participants ?? ["a", "b"])[1], createdAt: "t",
+    data: { conversationId: opts.cid ?? "c1", phase: opts.phase ?? "turn", turns: opts.turns ?? [{ speaker: "a", content: "Hi" }], turnIndexStart: 0, isFinal: opts.phase === "complete", participants: opts.participants ?? ["a", "b"] },
+    ...(opts.tags ? { tags: opts.tags } : {}),
+  } as unknown as SimulationEvent;
+}
+
+function Harness() {
+  const { session, advance } = useDialogueSession();
+  const { mode } = useInteractionUiState();
+  return (
+    <div>
+      <div data-testid="sid">{session?.id ?? "none"}</div>
+      <div data-testid="kind">{session?.kind ?? "none"}</div>
+      <div data-testid="turns">{session?.turns.length ?? 0}</div>
+      <div data-testid="status">{session?.status ?? "none"}</div>
+      <div data-testid="allrx">{String(session?.allTurnsReceived ?? false)}</div>
+      <div data-testid="mode">{mode}</div>
+      <button data-testid="adv" onClick={advance}>adv</button>
+    </div>
+  );
+}
+
+function setup(bus: FakeBus, controlled: string | null = null) {
+  (window as unknown as { __WX_CONTROL__?: unknown }).__WX_CONTROL__ = controlled ? { id: controlled } : null;
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  const wrap = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={qc}>
+      <EventBusProvider eventBus={bus as never}>
+        <ControlledCharacterProvider>
+          <InteractionUiProvider>
+            <DialogueSessionProvider>{children}</DialogueSessionProvider>
+          </InteractionUiProvider>
+        </ControlledCharacterProvider>
+      </EventBusProvider>
+    </QueryClientProvider>
+  );
+  return render(<Harness />, { wrapper: wrap });
+}
+
+beforeEach(() => getCharacters.mockClear());
+
+describe("DialogueSessionProvider", () => {
+  it("opens ONE player_active session from turn+complete and enters dialogue mode", async () => {
+    const bus = new FakeBus();
+    setup(bus);
+    await waitFor(() => expect(getCharacters).toHaveBeenCalled());
+
+    act(() => bus.emit("request_player_dialogue", { initiatorId: "a", targetId: "b" }));
+    act(() => bus.emit("dialogue", dlg({ phase: "turn", tags: ["player_initiated"], turns: [{ speaker: "a", content: "Hi" }] })));
+    act(() => bus.emit("dialogue", dlg({ phase: "complete", tags: ["player_initiated"], turns: [{ speaker: "a", content: "Hi" }, { speaker: "b", content: "Yo" }] })));
+    act(() => bus.emit("player_dialogue_result", { ok: true, targetId: "b" }));
+
+    expect(screen.getByTestId("sid").textContent).toBe("c1");
+    expect(screen.getByTestId("kind").textContent).toBe("player_active");
+    expect(screen.getByTestId("turns").textContent).toBe("2");
+    expect(screen.getByTestId("allrx").textContent).toBe("true");
+    expect(screen.getByTestId("mode").textContent).toBe("legacy_dialogue");
+  });
+
+  it("ignores ambient NPC dialogue (no session, no mode change)", async () => {
+    const bus = new FakeBus();
+    setup(bus);
+    await waitFor(() => expect(getCharacters).toHaveBeenCalled());
+    act(() => bus.emit("dialogue", dlg({ participants: ["b", "c"] }))); // no tag, no pending
+    expect(screen.getByTestId("sid").textContent).toBe("none");
+    expect(screen.getByTestId("mode").textContent).toBe("exploring");
+  });
+
+  it("a duplicate event does not create a second session", async () => {
+    const bus = new FakeBus();
+    setup(bus);
+    await waitFor(() => expect(getCharacters).toHaveBeenCalled());
+    const complete = dlg({ phase: "complete", tags: ["player_initiated"], turns: [{ speaker: "a", content: "Hi" }] });
+    act(() => bus.emit("dialogue", complete));
+    act(() => bus.emit("dialogue", complete)); // exact duplicate
+    expect(screen.getByTestId("turns").textContent).toBe("1");
+    expect(screen.getByTestId("sid").textContent).toBe("c1");
+  });
+
+  it("auto-finalizes after the last turn and exits dialogue mode (no manual Esc)", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    try {
+      const bus = new FakeBus();
+      setup(bus);
+      // characters query may be pending under fake timers; drive directly.
+      act(() => bus.emit("dialogue", dlg({ phase: "complete", tags: ["player_initiated"], turns: [{ speaker: "a", content: "Hi" }, { speaker: "b", content: "Yo" }] })));
+      expect(screen.getByTestId("mode").textContent).toBe("legacy_dialogue");
+      act(() => fireEvent.click(screen.getByTestId("adv"))); // 0→1
+      act(() => fireEvent.click(screen.getByTestId("adv"))); // last → completing
+      expect(screen.getByTestId("status").textContent).toBe("completing");
+      act(() => vi.advanceTimersByTime(300));
+      expect(screen.getByTestId("sid").textContent).toBe("none");
+      expect(screen.getByTestId("mode").textContent).toBe("exploring");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("map_changed interrupts an active session", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    try {
+      const bus = new FakeBus();
+      setup(bus);
+      act(() => bus.emit("dialogue", dlg({ phase: "complete", tags: ["player_initiated"] })));
+      expect(screen.getByTestId("sid").textContent).toBe("c1");
+      act(() => bus.emit("map_changed", { mapId: "m2" }));
+      act(() => vi.advanceTimersByTime(300));
+      expect(screen.getByTestId("sid").textContent).toBe("none");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
