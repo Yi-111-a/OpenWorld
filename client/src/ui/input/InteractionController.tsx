@@ -24,6 +24,11 @@ import {
 } from "../utils/interaction-distance";
 import { gameErrorMessageKey } from "../errors/game-error-map";
 import { isRedesignedDialogueBoxEnabled } from "../config/ui-features";
+import {
+  readActiveMapId,
+  readSceneWorldPositions,
+  resolveWorldPosition,
+} from "../utils/scene-positions";
 
 // Shared F-interaction controller (Phase 3B). One instance for the whole HUD so
 // the request lock is shared between the keyboard (F) and the anchor card button
@@ -137,24 +142,23 @@ export function InteractionControllerProvider({ children }: { children: ReactNod
     const chars = charsRef.current;
     const control = readControl();
     const multiMap = readMultiMap();
-    const controlledChar = chars.find((c) => c.id === controlled) ?? null;
-    const controlledPos = controlledChar
-      ? {
-          mapId: controlledChar.mapId,
-          x: control?.x ?? controlledChar.x,
-          y: control?.y ?? controlledChar.y,
-        }
-      : null;
+    // Positions come from the LIVE sprites (active map), not the server record
+    // whose x/y are null for location-anchored NPCs.
+    const scene = readSceneWorldPositions();
+    const active = readActiveMapId();
+    let controlledPos = resolveWorldPosition(controlled, chars.find((c) => c.id === controlled), scene, active);
+    if (controlledPos && control && !scene.has(controlled)) {
+      controlledPos = { ...controlledPos, x: control.x ?? controlledPos.x, y: control.y ?? controlledPos.y };
+    }
+    const candidates = chars.map((c) => {
+      const pos = resolveWorldPosition(c.id, c, scene, active);
+      return { id: c.id, mapId: pos?.mapId ?? c.mapId, x: pos?.x ?? null, y: pos?.y ?? null };
+    });
 
     // Target: the current selection if any, else the nearest valid NPC.
     let targetId = selRef.current;
     if (!targetId || targetId === controlled) {
-      targetId = findNearestInteractable(
-        controlled,
-        controlledPos,
-        chars.map((c) => ({ id: c.id, mapId: c.mapId, x: c.x, y: c.y })),
-        { multiMap },
-      );
+      targetId = findNearestInteractable(controlled, controlledPos, candidates, { multiMap });
       if (targetId) selectCharacter(targetId); // select then interact (default)
     }
     if (!targetId) {
@@ -162,7 +166,7 @@ export function InteractionControllerProvider({ children }: { children: ReactNod
       return;
     }
 
-    const target = chars.find((c) => c.id === targetId) ?? null;
+    const target = candidates.find((c) => c.id === targetId) ?? null;
     const verdict = evaluateInteractionDistance({
       controlledId: controlled,
       targetId,

@@ -4,6 +4,11 @@ import {
   evaluateInteractionDistance,
   type NearbyInteractionState,
 } from "../utils/interaction-distance";
+import {
+  readActiveMapId,
+  readSceneWorldPositions,
+  resolveWorldPosition,
+} from "../utils/scene-positions";
 
 // Derives whether the controlled character is close enough to a target to talk
 // (Phase 3). UI affordance only — the server is the final authority.
@@ -57,18 +62,24 @@ export function useNearbyInteraction(
     const compute = () => {
       const chars = charsRef.current;
       const control = readControl();
-      const controlled = controlledId
-        ? chars.find((c) => c.id === controlledId) ?? null
-        : null;
-      const target = targetId ? chars.find((c) => c.id === targetId) ?? null : null;
+      const scene = readSceneWorldPositions();
+      const active = readActiveMapId();
+      const controlledChar = controlledId ? chars.find((c) => c.id === controlledId) : undefined;
+      const targetChar = targetId ? chars.find((c) => c.id === targetId) : undefined;
+
+      // Prefer live sprite positions; the controlled char's freshest pixel pos
+      // is __WX_CONTROL__ (synced each move).
+      let controlled = controlledId ? resolveWorldPosition(controlledId, controlledChar, scene, active) : null;
+      if (controlled && control && !scene.has(controlledId ?? "")) {
+        controlled = { ...controlled, x: control.x ?? controlled.x, y: control.y ?? controlled.y };
+      }
+      const target = targetId ? resolveWorldPosition(targetId, targetChar, scene, active) : null;
 
       const next = evaluateInteractionDistance({
         controlledId,
         targetId,
-        controlled: controlled
-          ? { mapId: controlled.mapId, x: control?.x ?? controlled.x, y: control?.y ?? controlled.y }
-          : null,
-        target: target ? { mapId: target.mapId, x: target.x, y: target.y } : null,
+        controlled,
+        target,
         multiMap: readMultiMap(),
       });
 
