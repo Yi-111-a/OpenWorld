@@ -30,8 +30,10 @@ export const WorldStatusCard = memo(function WorldStatusCard() {
     <NineSliceFrame
       asset={FRAME}
       className="wx-wsc"
-      minWidth={220}
-      style={{ maxWidth: 320 }}
+      minWidth={240}
+      minHeight={96}
+      contentPadding="6px 20px 8px"
+      style={{ maxWidth: 340 }}
     >
       <div className="wx-wsc__row">
         <div className="wx-wsc__thumb">

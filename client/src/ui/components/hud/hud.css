@@ -26,7 +26,8 @@
 }
 .wx-wsc__name {
   font-family: var(--wx-font-family-title);
-  font-size: var(--wx-font-size-lg);
+  font-size: var(--wx-font-size-md);
+  line-height: var(--wx-line-height-tight);
   font-weight: 700;
   color: var(--wx-color-wood-700);
 }
