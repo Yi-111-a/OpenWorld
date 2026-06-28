@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { worldxWoodAssets } from "../../theme/worldx-wood-assets";
-import { NineSliceFrame } from "../primitives/NineSliceFrame";
 import { PixelButton } from "../primitives/PixelButton";
 import { PixelTabs } from "../primitives/PixelTabs";
 import { useToast } from "../primitives";
@@ -24,8 +22,6 @@ import { GoodsList } from "./GoodsList";
 import { InventoryGrid } from "./InventoryGrid";
 import { ShopDetailsPanel } from "./ShopDetailsPanel";
 import "./ShopWindow.css";
-
-const FRAME = worldxWoodAssets.shop.shopWindowFrame;
 
 /** True on narrow viewports (≤768px) → tabbed goods/inventory. matchMedia is
  * stubbed to false in jsdom, so component tests exercise the desktop layout. */
@@ -160,11 +156,8 @@ export function ShopWindow({ vendorId }: ShopWindowProps) {
         onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
       />
-      <NineSliceFrame
-        asset={FRAME}
-        fallbackVariant="wood"
+      <div
         className="wx-shop-window"
-        contentPadding={20}
         role="dialog"
         aria-label={t("ui.shop.title")}
         onMouseDown={(e) => e.stopPropagation()}
@@ -205,7 +198,7 @@ export function ShopWindow({ vendorId }: ShopWindowProps) {
             {t("ui.shop.close")}
           </PixelButton>
         </footer>
-      </NineSliceFrame>
+      </div>
     </div>
   );
 }
