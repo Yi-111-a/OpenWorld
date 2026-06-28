@@ -1,0 +1,17 @@
+// Transitional migration bridge: the new HUD opens EXISTING legacy windows via
+// these explicit callbacks, supplied by AppContent. This is NOT a new global
+// contract — it exists only so the redesigned HUD can launch un-migrated
+// windows (WorldMap, QuestPanel, Timeline, GodPanel, ...) without reaching into
+// AppContent internals or window globals. It will shrink as windows are
+// migrated in later phases.
+
+export interface HudLegacyActions {
+  openWorldMap(): void;
+  openQuestPanel(): void;
+  openTimeline(): void;
+  openGodMode(): void;
+  openSandboxChat(): void;
+  openDebugTools(): void;
+  /** Open the legacy character detail window (e.g. portrait click). */
+  openCharacterDetail(characterId: string): void;
+}

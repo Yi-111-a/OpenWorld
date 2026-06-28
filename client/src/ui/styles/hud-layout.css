@@ -1,0 +1,96 @@
+/* Persistent exploration HUD layout.
+ *
+ * Map-dominant: anchors hug the screen edges, the centre stays clear. The root
+ * and layers are pointer-events:none so empty space passes clicks to the Phaser
+ * canvas; only the cards/buttons inside anchors are interactive. All z-indexes
+ * come from design tokens (no magic numbers). */
+
+.wx-hud-root {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: var(--wx-z-hud);
+}
+
+.wx-hud-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.wx-hud-anchor {
+  position: absolute;
+  display: flex;
+  pointer-events: none;
+  max-width: calc(100% - 2 * var(--wx-hud-safe-margin));
+}
+/* Only real controls inside an anchor receive pointer events. */
+.wx-hud-anchor > * {
+  pointer-events: auto;
+}
+
+/* Safe-area aware edge offsets. */
+.wx-hud-tl {
+  top: calc(env(safe-area-inset-top, 0px) + var(--wx-hud-safe-margin));
+  left: calc(env(safe-area-inset-left, 0px) + var(--wx-hud-safe-margin));
+  max-width: min(36%, 460px);
+}
+
+.wx-hud-tr {
+  top: calc(env(safe-area-inset-top, 0px) + var(--wx-hud-safe-margin));
+  right: calc(env(safe-area-inset-right, 0px) + var(--wx-hud-safe-margin));
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--wx-space-2);
+}
+
+.wx-hud-bl {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--wx-hud-safe-margin));
+  left: calc(env(safe-area-inset-left, 0px) + var(--wx-hud-safe-margin));
+  flex-direction: column;
+  gap: var(--wx-space-2);
+  max-width: min(40%, 420px);
+}
+
+/* Quest tracker sits on the left, above the character HUD. */
+.wx-hud-quest {
+  left: calc(env(safe-area-inset-left, 0px) + var(--wx-hud-safe-margin));
+  bottom: clamp(180px, 26vh, 280px);
+  flex-direction: column;
+  gap: var(--wx-space-2);
+  max-width: min(34%, 360px);
+}
+
+/* Event tab: right edge, vertically centred. */
+.wx-hud-er {
+  right: calc(env(safe-area-inset-right, 0px) + var(--wx-hud-safe-margin));
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* Tutorial hint: bottom centre. */
+.wx-hud-bc {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--wx-space-3));
+  left: 50%;
+  transform: translateX(-50%);
+  justify-content: center;
+  max-width: min(92%, 560px);
+}
+
+/* ---- responsive ---- */
+@media (max-width: 1024px) {
+  .wx-hud-tl { max-width: min(44%, 340px); }
+  .wx-hud-bl { max-width: min(52%, 360px); }
+  .wx-hud-quest { bottom: clamp(150px, 24vh, 240px); max-width: 44%; }
+}
+
+@media (max-width: 768px) {
+  .wx-hud-root { --wx-hud-safe-margin: 8px; }
+  .wx-hud-tl { max-width: 64%; }
+  .wx-hud-bl { max-width: 70%; }
+  /* On narrow screens the quest tracker collapses to leave the map clear. */
+  .wx-hud-quest { display: none; }
+  .wx-hud-er { top: auto; bottom: clamp(140px, 22vh, 200px); transform: none; }
+  .wx-hud-bc { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--wx-space-2)); }
+}
