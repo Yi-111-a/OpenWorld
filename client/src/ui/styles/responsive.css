@@ -1,0 +1,45 @@
+/* Responsive helpers for the wood-UI surface.
+ *
+ * Components prefer container queries (so they adapt inside the UI Preview's
+ * fixed-width frames, not just to the viewport). A viewport fallback covers
+ * older engines. Nothing here touches the game canvas. */
+
+.wx-responsive {
+  container-type: inline-size;
+}
+
+/* Stack helper: switches a row to a column on narrow containers. */
+.wx-stack-sm {
+  display: flex;
+  flex-direction: row;
+  gap: var(--wx-space-3);
+}
+
+@container (max-width: 640px) {
+  .wx-stack-sm {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .wx-hide-narrow {
+    display: none !important;
+  }
+}
+
+/* Viewport fallback for engines without container query support. */
+@media (max-width: 820px) {
+  .wx-root .wx-stack-sm:not(.wx-responsive .wx-stack-sm) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* HUD safe-area padding that shrinks on small surfaces. */
+.wx-hud-safe {
+  padding: var(--wx-hud-safe-margin);
+}
+
+@container (max-width: 800px) {
+  .wx-hud-safe {
+    padding: var(--wx-space-2);
+  }
+}

@@ -1,0 +1,128 @@
+.wx-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--wx-space-2);
+  font-family: var(--wx-font-family-body);
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  border-radius: var(--wx-radius-md);
+  border: var(--wx-border-thin) solid var(--wx-color-wood-700);
+  color: var(--wx-color-paper-100);
+  box-shadow: var(--wx-shadow-button);
+  transition: filter var(--wx-motion-fast) var(--wx-ease-standard),
+    transform var(--wx-motion-fast) var(--wx-ease-standard),
+    box-shadow var(--wx-motion-fast) var(--wx-ease-standard);
+  user-select: none;
+}
+
+/* sizes */
+.wx-btn--sm {
+  min-height: var(--wx-control-height-sm);
+  padding: 0 var(--wx-space-3);
+  font-size: var(--wx-font-size-sm);
+}
+.wx-btn--md {
+  min-height: var(--wx-control-height-md);
+  padding: 0 var(--wx-space-4);
+  font-size: var(--wx-font-size-md);
+}
+.wx-btn--lg {
+  min-height: var(--wx-control-height-lg);
+  padding: 0 var(--wx-space-6);
+  font-size: var(--wx-font-size-lg);
+}
+.wx-btn--full {
+  width: 100%;
+}
+
+.wx-btn__body {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--wx-space-2);
+  min-width: 0;
+}
+.wx-btn__body[data-loading] {
+  visibility: hidden;
+}
+.wx-btn__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wx-btn__icon {
+  display: inline-flex;
+  line-height: 0;
+}
+
+/* variants */
+.wx-btn--primary {
+  background: linear-gradient(180deg, var(--wx-color-jade-400), var(--wx-color-jade-600));
+}
+.wx-btn--secondary {
+  background: linear-gradient(180deg, var(--wx-color-paper-100), var(--wx-color-paper-300));
+  color: var(--wx-color-ink-900);
+  border-color: var(--wx-color-wood-600);
+}
+.wx-btn--danger {
+  background: linear-gradient(180deg, var(--wx-color-vermilion-400), var(--wx-color-vermilion-500));
+}
+.wx-btn--wood {
+  background: linear-gradient(180deg, var(--wx-color-wood-500), var(--wx-color-wood-700));
+}
+.wx-btn--ghost {
+  background: rgba(120, 84, 48, 0.14);
+  color: var(--wx-color-ink-900);
+  border-color: var(--wx-color-wood-500);
+  box-shadow: none;
+}
+.wx-btn--text {
+  background: none;
+  color: var(--wx-color-wood-600);
+  border-color: transparent;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* hover */
+.wx-btn:not(:disabled):hover {
+  filter: brightness(1.08);
+}
+.wx-btn--text:not(:disabled):hover,
+.wx-btn--ghost:not(:disabled):hover {
+  filter: none;
+  background: rgba(120, 84, 48, 0.22);
+}
+
+/* pressed */
+.wx-btn:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow: var(--wx-shadow-button-pressed);
+}
+.wx-btn--ghost:not(:disabled):active,
+.wx-btn--text:not(:disabled):active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+/* disabled */
+.wx-btn:disabled {
+  filter: grayscale(0.5);
+  opacity: 0.55;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+/* loading spinner */
+.wx-btn__spinner {
+  position: absolute;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: wx-spin 0.7s linear infinite;
+}

@@ -1,0 +1,83 @@
+.wx-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--wx-z-modal);
+  background: var(--wx-surface-scrim);
+  animation: wx-fade-in var(--wx-motion-fast) var(--wx-ease-standard);
+}
+
+.wx-drawer {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, var(--wx-color-paper-100), var(--wx-color-paper-200));
+  box-shadow: var(--wx-shadow-modal);
+  outline: none;
+}
+
+.wx-drawer--right {
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: min(420px, 92vw);
+  border-left: var(--wx-border-medium) solid var(--wx-color-wood-700);
+  animation: wx-slide-in-right var(--wx-motion-normal) var(--wx-ease-standard);
+}
+.wx-drawer--left {
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: min(420px, 92vw);
+  border-right: var(--wx-border-medium) solid var(--wx-color-wood-700);
+  animation: wx-slide-in-left var(--wx-motion-normal) var(--wx-ease-standard);
+}
+.wx-drawer--bottom {
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  max-height: 80vh;
+  border-top: var(--wx-border-medium) solid var(--wx-color-wood-700);
+  border-radius: var(--wx-radius-lg) var(--wx-radius-lg) 0 0;
+  animation: wx-slide-in-bottom var(--wx-motion-normal) var(--wx-ease-standard);
+}
+
+.wx-drawer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wx-space-3);
+  padding: var(--wx-space-3) var(--wx-space-4);
+  border-bottom: var(--wx-border-thin) solid var(--wx-color-wood-500);
+}
+.wx-drawer__title { font-size: var(--wx-font-size-lg); color: var(--wx-color-wood-700); }
+.wx-drawer__close {
+  width: 32px;
+  height: 32px;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--wx-color-wood-700);
+  border-radius: var(--wx-radius-sm);
+}
+.wx-drawer__close:hover { background: rgba(120, 84, 48, 0.18); }
+
+.wx-drawer__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--wx-space-4);
+}
+
+/* Small screens: right/left drawers fall back to a bottom sheet feel. */
+@media (max-width: 560px) {
+  .wx-drawer--right,
+  .wx-drawer--left {
+    width: 100%;
+    height: 78vh;
+    top: auto;
+    bottom: 0;
+    border: none;
+    border-top: var(--wx-border-medium) solid var(--wx-color-wood-700);
+    border-radius: var(--wx-radius-lg) var(--wx-radius-lg) 0 0;
+    animation: wx-slide-in-bottom var(--wx-motion-normal) var(--wx-ease-standard);
+  }
+}

@@ -1,0 +1,25 @@
+.wx-tooltip-trigger {
+  display: inline-flex;
+}
+
+.wx-tooltip {
+  position: fixed;
+  z-index: var(--wx-z-context);
+  max-width: 240px;
+  padding: var(--wx-space-2) var(--wx-space-3);
+  font-size: var(--wx-font-size-sm);
+  line-height: var(--wx-line-height-normal);
+  color: var(--wx-color-paper-100);
+  background: var(--wx-color-wood-700);
+  border: var(--wx-border-thin) solid var(--wx-color-wood-900);
+  border-radius: var(--wx-radius-md);
+  box-shadow: var(--wx-shadow-tooltip);
+  pointer-events: none;
+  animation: wx-fade-in var(--wx-motion-fast) var(--wx-ease-standard);
+}
+
+/* anchor transforms per placement (left/top are the anchor centre point) */
+.wx-tooltip--top { transform: translate(-50%, -100%); }
+.wx-tooltip--bottom { transform: translate(-50%, 0); }
+.wx-tooltip--left { transform: translate(-100%, -50%); }
+.wx-tooltip--right { transform: translate(0, -50%); }

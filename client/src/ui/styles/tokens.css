@@ -1,0 +1,127 @@
+/* WorldX wood-UI design tokens.
+ *
+ * Pure custom-property declarations — declaring them on :root has no visual
+ * effect on the game canvas; they only take effect where wx-* components use
+ * them. This file does NOT style html/body/canvas. */
+
+:root {
+  /* ---- colours: ink (linework / text) ---- */
+  --wx-color-ink-900: #271c12;
+  --wx-color-ink-700: #4a3622;
+
+  /* ---- colours: parchment ---- */
+  --wx-color-paper-100: #f8f0da;
+  --wx-color-paper-200: #efe2c1;
+  --wx-color-paper-300: #e0cda2;
+
+  /* ---- colours: wood frame ---- */
+  --wx-color-wood-400: #ab7c4d;
+  --wx-color-wood-500: #8b5e34;
+  --wx-color-wood-600: #6f4a29;
+  --wx-color-wood-700: #543720;
+  --wx-color-wood-900: #2e2013;
+
+  /* ---- colours: jade (positive / friendly) ---- */
+  --wx-color-jade-400: #74b193;
+  --wx-color-jade-500: #519072;
+  --wx-color-jade-600: #3a7155;
+
+  /* ---- colours: vermilion (danger / hp) ---- */
+  --wx-color-vermilion-400: #d76b50;
+  --wx-color-vermilion-500: #ba4a33;
+
+  /* ---- colours: gold (highlight / stamina) ---- */
+  --wx-color-gold-400: #ecc66d;
+  --wx-color-gold-500: #cda43f;
+
+  /* ---- semantic status colours ---- */
+  --wx-color-hp: #c24433;
+  --wx-color-stamina: #e0b24a;
+  --wx-color-success: #519072;
+  --wx-color-warning: #cda43f;
+  --wx-color-danger: #ba4a33;
+  --wx-color-disabled: #9a8d77;
+
+  /* surface helpers (translucent fallbacks for CSS-only frames) */
+  --wx-surface-paper: var(--wx-color-paper-100);
+  --wx-surface-paper-dark: var(--wx-color-paper-300);
+  --wx-surface-wood: var(--wx-color-wood-600);
+  --wx-surface-scrim: rgba(28, 20, 12, 0.58);
+
+  /* ---- spacing scale ---- */
+  --wx-space-1: 4px;
+  --wx-space-2: 8px;
+  --wx-space-3: 12px;
+  --wx-space-4: 16px;
+  --wx-space-5: 20px;
+  --wx-space-6: 24px;
+  --wx-space-7: 32px;
+  --wx-space-8: 40px;
+  --wx-space-9: 48px;
+  --wx-space-10: 64px;
+
+  /* ---- typography ---- */
+  --wx-font-family-body: system-ui, -apple-system, "PingFang SC",
+    "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+  --wx-font-family-title: "STKaiti", "KaiTi", "Noto Serif SC", "Songti SC",
+    Georgia, serif;
+  --wx-font-size-xs: 11px;
+  --wx-font-size-sm: 13px;
+  --wx-font-size-md: 15px;
+  --wx-font-size-lg: 18px;
+  --wx-font-size-xl: 22px;
+  --wx-font-size-2xl: 28px;
+  --wx-line-height-tight: 1.18;
+  --wx-line-height-normal: 1.45;
+  --wx-line-height-loose: 1.7;
+
+  /* ---- borders & sizing ---- */
+  --wx-border-thin: 2px;
+  --wx-border-medium: 3px;
+  --wx-radius-sm: 4px;
+  --wx-radius-md: 8px;
+  --wx-radius-lg: 14px;
+  --wx-control-height-sm: 30px;
+  --wx-control-height-md: 38px;
+  --wx-control-height-lg: 46px;
+  --wx-icon-size-sm: 20px;
+  --wx-icon-size-md: 28px;
+  --wx-icon-size-lg: 40px;
+  --wx-hud-safe-margin: 16px;
+
+  /* ---- shadows ---- */
+  --wx-shadow-panel: 0 6px 18px rgba(28, 20, 12, 0.28);
+  --wx-shadow-modal: 0 16px 48px rgba(20, 14, 8, 0.45);
+  --wx-shadow-button: 0 3px 0 rgba(46, 32, 19, 0.55), 0 4px 8px rgba(28, 20, 12, 0.3);
+  --wx-shadow-button-pressed: 0 1px 0 rgba(46, 32, 19, 0.5),
+    inset 0 2px 4px rgba(46, 32, 19, 0.4);
+  --wx-shadow-tooltip: 0 4px 14px rgba(20, 14, 8, 0.4);
+  --wx-shadow-inset-paper: inset 0 1px 3px rgba(110, 74, 40, 0.28);
+
+  /* ---- z-index layers ---- */
+  --wx-z-canvas: 0;
+  --wx-z-hud: 100;
+  --wx-z-context: 200;
+  --wx-z-dialogue: 300;
+  --wx-z-modal: 400;
+  --wx-z-toast: 500;
+  --wx-z-system: 600;
+  --wx-z-loading: 700;
+
+  /* ---- motion ---- */
+  --wx-motion-fast: 120ms;
+  --wx-motion-normal: 220ms;
+  --wx-motion-slow: 360ms;
+  --wx-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --wx-ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    /* Collapse motion durations; opacity feedback stays usable. */
+    --wx-motion-fast: 1ms;
+    --wx-motion-normal: 1ms;
+    --wx-motion-slow: 1ms;
+    --wx-ease-bounce: linear;
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "sheet": "03-hud.png",
+  "size": [
+    1254,
+    1254
+  ],
+  "mode": "RGB",
+  "hasAlpha": false,
+  "fileBytes": 1758137,
+  "backgroundFraction": 0.5493,
+  "componentCount": 12,
+  "components": [
+    {
+      "left": 102,
+      "top": 84,
+      "right": 852,
+      "bottom": 346,
+      "width": 750,
+      "height": 262,
+      "area": 170829
+    },
+    {
+      "left": 925,
+      "top": 230,
+      "right": 1180,
+      "bottom": 648,
+      "width": 255,
+      "height": 418,
+      "area": 103751
+    },
+    {
+      "left": 132,
+      "top": 406,
+      "right": 827,
+      "bottom": 652,
+      "width": 695,
+      "height": 246,
+      "area": 161760
+    },
+    {
+      "left": 121,
+      "top": 689,
+      "right": 318,
+      "bottom": 899,
+      "width": 197,
+      "height": 210,
+      "area": 31268
+    },
+    {
+      "left": 383,
+      "top": 702,
+      "right": 575,
+      "bottom": 891,
+      "width": 192,
+      "height": 189,
+      "area": 34238
+    },
+    {
+      "left": 644,
+      "top": 710,
+      "right": 1142,
+      "bottom": 759,
+      "width": 498,
+      "height": 49,
+      "area": 23845
+    },
+    {
+      "left": 644,
+      "top": 777,
+      "right": 1142,
+      "bottom": 826,
+      "width": 498,
+      "height": 49,
+      "area": 23859
+    },
+    {
+      "left": 644,
+      "top": 844,
+      "right": 1142,
+      "bottom": 893,
+      "width": 498,
+      "height": 49,
+      "area": 24307
+    },
+    {
+      "left": 179,
+      "top": 933,
+      "right": 592,
+      "bottom": 1027,
+      "width": 413,
+      "height": 94,
+      "area": 38084
+    },
+    {
+      "left": 96,
+      "top": 1059,
+      "right": 756,
+      "bottom": 1171,
+      "width": 660,
+      "height": 112,
+      "area": 71116
+    },
+    {
+      "left": 794,
+      "top": 1081,
+      "right": 977,
+      "bottom": 1158,
+      "width": 183,
+      "height": 77,
+      "area": 12362
+    },
+    {
+      "left": 1025,
+      "top": 1056,
+      "right": 1148,
+      "bottom": 1171,
+      "width": 123,
+      "height": 115,
+      "area": 13289
+    }
+  ]
+}

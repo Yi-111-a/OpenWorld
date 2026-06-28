@@ -1,0 +1,140 @@
+{
+  "sheet": "01-panels.png",
+  "size": [
+    1254,
+    1254
+  ],
+  "mode": "RGB",
+  "hasAlpha": false,
+  "fileBytes": 1590227,
+  "backgroundFraction": 0.5727,
+  "componentCount": 14,
+  "components": [
+    {
+      "left": 77,
+      "top": 223,
+      "right": 284,
+      "bottom": 353,
+      "width": 207,
+      "height": 130,
+      "area": 25288
+    },
+    {
+      "left": 369,
+      "top": 174,
+      "right": 499,
+      "bottom": 373,
+      "width": 130,
+      "height": 199,
+      "area": 24476
+    },
+    {
+      "left": 569,
+      "top": 172,
+      "right": 890,
+      "bottom": 375,
+      "width": 321,
+      "height": 203,
+      "area": 61957
+    },
+    {
+      "left": 960,
+      "top": 116,
+      "right": 1182,
+      "bottom": 391,
+      "width": 222,
+      "height": 275,
+      "area": 57896
+    },
+    {
+      "left": 11,
+      "top": 483,
+      "right": 413,
+      "bottom": 879,
+      "width": 402,
+      "height": 396,
+      "area": 154362
+    },
+    {
+      "left": 439,
+      "top": 483,
+      "right": 671,
+      "bottom": 879,
+      "width": 232,
+      "height": 396,
+      "area": 88300
+    },
+    {
+      "left": 699,
+      "top": 480,
+      "right": 1029,
+      "bottom": 885,
+      "width": 330,
+      "height": 405,
+      "area": 116758
+    },
+    {
+      "left": 1057,
+      "top": 483,
+      "right": 1243,
+      "bottom": 881,
+      "width": 186,
+      "height": 398,
+      "area": 69765
+    },
+    {
+      "left": 30,
+      "top": 978,
+      "right": 396,
+      "bottom": 1092,
+      "width": 366,
+      "height": 114,
+      "area": 33848
+    },
+    {
+      "left": 432,
+      "top": 992,
+      "right": 622,
+      "bottom": 1083,
+      "width": 190,
+      "height": 91,
+      "area": 14222
+    },
+    {
+      "left": 648,
+      "top": 1021,
+      "right": 861,
+      "bottom": 1058,
+      "width": 213,
+      "height": 37,
+      "area": 4705
+    },
+    {
+      "left": 892,
+      "top": 971,
+      "right": 918,
+      "bottom": 1115,
+      "width": 26,
+      "height": 144,
+      "area": 3080
+    },
+    {
+      "left": 950,
+      "top": 1012,
+      "right": 1102,
+      "bottom": 1077,
+      "width": 152,
+      "height": 65,
+      "area": 9033
+    },
+    {
+      "left": 1132,
+      "top": 993,
+      "right": 1227,
+      "bottom": 1088,
+      "width": 95,
+      "height": 95,
+      "area": 8303
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+.wx-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wx-space-1);
+  padding: 2px var(--wx-space-2);
+  font-size: var(--wx-font-size-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  border-radius: 999px;
+  border: 1.5px solid rgba(46, 32, 19, 0.35);
+  white-space: nowrap;
+}
+
+.wx-badge__icon { display: inline-flex; line-height: 0; }
+
+.wx-badge--neutral { background: var(--wx-color-paper-300); color: var(--wx-color-ink-900); }
+.wx-badge--friendly { background: var(--wx-color-jade-400); color: #14251c; }
+.wx-badge--wary { background: var(--wx-color-vermilion-400); color: #2a0f08; }
+.wx-badge--success { background: var(--wx-color-jade-500); color: #fff; }
+.wx-badge--warning { background: var(--wx-color-gold-400); color: #3a2a08; }
+.wx-badge--danger { background: var(--wx-color-vermilion-500); color: #fff; }
+.wx-badge--quest { background: var(--wx-color-gold-500); color: #2a1f08; }
+.wx-badge--reputation { background: var(--wx-color-wood-500); color: var(--wx-color-paper-100); }

@@ -1,0 +1,27 @@
+.wx-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 0;
+  vertical-align: middle;
+}
+
+.wx-icon__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: auto;
+}
+
+.wx-icon__fallback {
+  width: 78%;
+  height: 78%;
+  border-radius: var(--wx-radius-sm);
+  background: linear-gradient(
+    180deg,
+    var(--wx-color-paper-200),
+    var(--wx-color-paper-300)
+  );
+  box-shadow: inset 0 0 0 2px var(--wx-color-wood-500);
+}

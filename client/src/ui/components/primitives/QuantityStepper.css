@@ -1,0 +1,34 @@
+.wx-stepper {
+  display: inline-flex;
+  align-items: stretch;
+  border-radius: var(--wx-radius-md);
+  border: var(--wx-border-thin) solid var(--wx-color-wood-700);
+  background: var(--wx-color-paper-200);
+  overflow: hidden;
+}
+
+.wx-stepper__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 32px;
+  font-size: var(--wx-font-size-lg);
+  font-weight: 700;
+  color: var(--wx-color-paper-100);
+  background: linear-gradient(180deg, var(--wx-color-wood-500), var(--wx-color-wood-700));
+}
+.wx-stepper__btn:not(:disabled):hover { filter: brightness(1.1); }
+.wx-stepper__btn:not(:disabled):active { filter: brightness(0.95); }
+.wx-stepper__btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.wx-stepper__value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding: 0 var(--wx-space-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--wx-color-ink-900);
+}

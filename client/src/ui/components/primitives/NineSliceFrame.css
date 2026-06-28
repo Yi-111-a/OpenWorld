@@ -1,0 +1,76 @@
+.wx-frame {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+}
+
+.wx-frame__content {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ---- 9-slice mode: stretch the wood border, never the corners ---- */
+.wx-nine-slice {
+  border-style: solid;
+  border-color: transparent;
+  border-width: var(--wx-ns-bw, 0);
+  border-image-source: var(--wx-ns-src);
+  border-image-slice: var(--wx-ns-slice);
+  border-image-width: var(--wx-ns-bw);
+  border-image-repeat: stretch;
+  background-clip: padding-box;
+}
+
+/* The probe image is invisible; it only surfaces onError for fallback. */
+.wx-nine-slice__probe {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  inset: 0;
+}
+
+/* Optional dev marker for needs-edit assets. */
+.wx-frame[data-debug="needs-edit"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 2px var(--wx-color-gold-500);
+  opacity: 0.5;
+}
+
+/* ---- CSS fallback panels (no/forbidden/broken asset) ---- */
+.wx-frame-fallback {
+  border-radius: var(--wx-radius-md);
+  border: var(--wx-border-medium) solid var(--wx-color-wood-600);
+  box-shadow: var(--wx-shadow-panel), var(--wx-shadow-inset-paper);
+}
+
+.wx-frame-fallback--paper {
+  background: linear-gradient(
+    180deg,
+    var(--wx-color-paper-100),
+    var(--wx-color-paper-200)
+  );
+  color: var(--wx-color-ink-900);
+}
+
+.wx-frame-fallback--wood {
+  background: linear-gradient(
+    180deg,
+    var(--wx-color-wood-500),
+    var(--wx-color-wood-700)
+  );
+  border-color: var(--wx-color-wood-900);
+  color: var(--wx-color-paper-100);
+}
+
+.wx-frame-fallback--dark {
+  background: linear-gradient(180deg, #36281b, #271c12);
+  border-color: var(--wx-color-wood-900);
+  color: var(--wx-color-paper-200);
+}

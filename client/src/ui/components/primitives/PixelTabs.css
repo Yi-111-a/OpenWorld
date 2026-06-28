@@ -1,0 +1,46 @@
+.wx-tabs { display: flex; flex-direction: column; min-width: 0; }
+
+.wx-tabs__list {
+  display: flex;
+  gap: var(--wx-space-1);
+  flex-wrap: wrap;
+  border-bottom: var(--wx-border-medium) solid var(--wx-color-wood-600);
+}
+
+.wx-tabs__tab {
+  max-width: 100%;
+  padding: var(--wx-space-2) var(--wx-space-4);
+  font-size: var(--wx-font-size-sm);
+  font-weight: 600;
+  color: var(--wx-color-wood-600);
+  background: var(--wx-color-paper-300);
+  border: var(--wx-border-thin) solid var(--wx-color-wood-500);
+  border-bottom: none;
+  border-radius: var(--wx-radius-md) var(--wx-radius-md) 0 0;
+  transition: background var(--wx-motion-fast) var(--wx-ease-standard),
+    color var(--wx-motion-fast) var(--wx-ease-standard);
+}
+.wx-tabs__tab-label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 16ch;
+}
+
+.wx-tabs__tab:not(.wx-tabs__tab--disabled):hover {
+  background: var(--wx-color-paper-200);
+}
+.wx-tabs__tab--active {
+  color: var(--wx-color-paper-100);
+  background: linear-gradient(180deg, var(--wx-color-wood-500), var(--wx-color-wood-700));
+  border-color: var(--wx-color-wood-700);
+}
+.wx-tabs__tab--disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.wx-tabs__panel {
+  padding: var(--wx-space-4) 0;
+}

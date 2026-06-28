@@ -1,0 +1,82 @@
+.wx-toast-viewport {
+  position: fixed;
+  top: var(--wx-space-4);
+  right: var(--wx-space-4);
+  z-index: var(--wx-z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-2);
+  max-width: min(360px, 92vw);
+  pointer-events: none;
+}
+
+.wx-toast {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wx-space-2);
+  padding: var(--wx-space-3) var(--wx-space-3) var(--wx-space-3) var(--wx-space-4);
+  background: linear-gradient(180deg, var(--wx-color-paper-100), var(--wx-color-paper-200));
+  border: var(--wx-border-thin) solid var(--wx-color-wood-600);
+  border-radius: var(--wx-radius-md);
+  box-shadow: var(--wx-shadow-panel);
+  pointer-events: auto;
+  animation: wx-toast-in var(--wx-motion-normal) var(--wx-ease-standard);
+}
+
+.wx-toast__bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  border-radius: var(--wx-radius-md) 0 0 var(--wx-radius-md);
+  background: var(--wx-color-wood-500);
+}
+.wx-toast--success .wx-toast__bar { background: var(--wx-color-jade-500); }
+.wx-toast--error .wx-toast__bar { background: var(--wx-color-vermilion-500); }
+.wx-toast--warning .wx-toast__bar { background: var(--wx-color-gold-500); }
+.wx-toast--info .wx-toast__bar { background: var(--wx-color-wood-500); }
+.wx-toast--quest .wx-toast__bar { background: var(--wx-color-gold-400); }
+.wx-toast--combat .wx-toast__bar { background: var(--wx-color-hp); }
+
+.wx-toast__body { flex: 1; min-width: 0; }
+.wx-toast__title {
+  font-weight: 600;
+  font-size: var(--wx-font-size-sm);
+  color: var(--wx-color-ink-900);
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-2);
+}
+.wx-toast__count {
+  font-size: var(--wx-font-size-xs);
+  color: var(--wx-color-wood-600);
+  background: var(--wx-color-paper-300);
+  border-radius: 999px;
+  padding: 0 6px;
+}
+.wx-toast__desc {
+  margin-top: 2px;
+  font-size: var(--wx-font-size-xs);
+  color: var(--wx-color-ink-700);
+}
+
+.wx-toast__close {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--wx-color-wood-600);
+  border-radius: var(--wx-radius-sm);
+}
+.wx-toast__close:hover { background: rgba(120, 84, 48, 0.18); }
+
+@media (max-width: 560px) {
+  .wx-toast-viewport {
+    left: var(--wx-space-2);
+    right: var(--wx-space-2);
+    max-width: none;
+  }
+}

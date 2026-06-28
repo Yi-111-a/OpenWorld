@@ -1,0 +1,347 @@
+{
+  "sheet": "02-buttons.png",
+  "size": [
+    1254,
+    1254
+  ],
+  "mode": "RGB",
+  "hasAlpha": false,
+  "fileBytes": 1834426,
+  "backgroundFraction": 0.5058,
+  "componentCount": 37,
+  "components": [
+    {
+      "left": 43,
+      "top": 46,
+      "right": 325,
+      "bottom": 194,
+      "width": 282,
+      "height": 148,
+      "area": 39081
+    },
+    {
+      "left": 353,
+      "top": 47,
+      "right": 624,
+      "bottom": 194,
+      "width": 271,
+      "height": 147,
+      "area": 37350
+    },
+    {
+      "left": 654,
+      "top": 59,
+      "right": 904,
+      "bottom": 193,
+      "width": 250,
+      "height": 134,
+      "area": 31637
+    },
+    {
+      "left": 936,
+      "top": 51,
+      "right": 1197,
+      "bottom": 194,
+      "width": 261,
+      "height": 143,
+      "area": 35025
+    },
+    {
+      "left": 43,
+      "top": 226,
+      "right": 323,
+      "bottom": 367,
+      "width": 280,
+      "height": 141,
+      "area": 37120
+    },
+    {
+      "left": 353,
+      "top": 226,
+      "right": 624,
+      "bottom": 366,
+      "width": 271,
+      "height": 140,
+      "area": 35831
+    },
+    {
+      "left": 655,
+      "top": 235,
+      "right": 904,
+      "bottom": 367,
+      "width": 249,
+      "height": 132,
+      "area": 30976
+    },
+    {
+      "left": 936,
+      "top": 227,
+      "right": 1197,
+      "bottom": 368,
+      "width": 261,
+      "height": 141,
+      "area": 34309
+    },
+    {
+      "left": 43,
+      "top": 397,
+      "right": 324,
+      "bottom": 540,
+      "width": 281,
+      "height": 143,
+      "area": 37763
+    },
+    {
+      "left": 353,
+      "top": 397,
+      "right": 623,
+      "bottom": 540,
+      "width": 270,
+      "height": 143,
+      "area": 36438
+    },
+    {
+      "left": 655,
+      "top": 409,
+      "right": 904,
+      "bottom": 541,
+      "width": 249,
+      "height": 132,
+      "area": 30709
+    },
+    {
+      "left": 936,
+      "top": 400,
+      "right": 1197,
+      "bottom": 542,
+      "width": 261,
+      "height": 142,
+      "area": 34709
+    },
+    {
+      "left": 89,
+      "top": 569,
+      "right": 268,
+      "bottom": 734,
+      "width": 179,
+      "height": 165,
+      "area": 27731
+    },
+    {
+      "left": 394,
+      "top": 570,
+      "right": 570,
+      "bottom": 735,
+      "width": 176,
+      "height": 165,
+      "area": 27256
+    },
+    {
+      "left": 684,
+      "top": 577,
+      "right": 863,
+      "bottom": 737,
+      "width": 179,
+      "height": 160,
+      "area": 27191
+    },
+    {
+      "left": 975,
+      "top": 574,
+      "right": 1150,
+      "bottom": 738,
+      "width": 175,
+      "height": 164,
+      "area": 27016
+    },
+    {
+      "left": 41,
+      "top": 767,
+      "right": 320,
+      "bottom": 868,
+      "width": 279,
+      "height": 101,
+      "area": 26038
+    },
+    {
+      "left": 347,
+      "top": 767,
+      "right": 623,
+      "bottom": 868,
+      "width": 276,
+      "height": 101,
+      "area": 25739
+    },
+    {
+      "left": 648,
+      "top": 769,
+      "right": 915,
+      "bottom": 868,
+      "width": 267,
+      "height": 99,
+      "area": 24154
+    },
+    {
+      "left": 942,
+      "top": 767,
+      "right": 1215,
+      "bottom": 868,
+      "width": 273,
+      "height": 101,
+      "area": 25209
+    },
+    {
+      "left": 66,
+      "top": 894,
+      "right": 289,
+      "bottom": 974,
+      "width": 223,
+      "height": 80,
+      "area": 15437
+    },
+    {
+      "left": 371,
+      "top": 894,
+      "right": 590,
+      "bottom": 976,
+      "width": 219,
+      "height": 82,
+      "area": 15527
+    },
+    {
+      "left": 675,
+      "top": 893,
+      "right": 884,
+      "bottom": 976,
+      "width": 209,
+      "height": 83,
+      "area": 14904
+    },
+    {
+      "left": 967,
+      "top": 894,
+      "right": 1181,
+      "bottom": 976,
+      "width": 214,
+      "height": 82,
+      "area": 15107
+    },
+    {
+      "left": 90,
+      "top": 1010,
+      "right": 176,
+      "bottom": 1091,
+      "width": 86,
+      "height": 81,
+      "area": 6611
+    },
+    {
+      "left": 209,
+      "top": 1010,
+      "right": 295,
+      "bottom": 1092,
+      "width": 86,
+      "height": 82,
+      "area": 6579
+    },
+    {
+      "left": 329,
+      "top": 1010,
+      "right": 415,
+      "bottom": 1093,
+      "width": 86,
+      "height": 83,
+      "area": 6872
+    },
+    {
+      "left": 526,
+      "top": 1016,
+      "right": 613,
+      "bottom": 1092,
+      "width": 87,
+      "height": 76,
+      "area": 6274
+    },
+    {
+      "left": 641,
+      "top": 1016,
+      "right": 728,
+      "bottom": 1092,
+      "width": 87,
+      "height": 76,
+      "area": 6245
+    },
+    {
+      "left": 854,
+      "top": 1016,
+      "right": 941,
+      "bottom": 1091,
+      "width": 87,
+      "height": 75,
+      "area": 6112
+    },
+    {
+      "left": 969,
+      "top": 1016,
+      "right": 1054,
+      "bottom": 1091,
+      "width": 85,
+      "height": 75,
+      "area": 6068
+    },
+    {
+      "left": 127,
+      "top": 1123,
+      "right": 214,
+      "bottom": 1208,
+      "width": 87,
+      "height": 85,
+      "area": 7033
+    },
+    {
+      "left": 246,
+      "top": 1123,
+      "right": 332,
+      "bottom": 1208,
+      "width": 86,
+      "height": 85,
+      "area": 6945
+    },
+    {
+      "left": 471,
+      "top": 1126,
+      "right": 561,
+      "bottom": 1213,
+      "width": 90,
+      "height": 87,
+      "area": 7350
+    },
+    {
+      "left": 591,
+      "top": 1126,
+      "right": 679,
+      "bottom": 1212,
+      "width": 88,
+      "height": 86,
+      "area": 7183
+    },
+    {
+      "left": 789,
+      "top": 1120,
+      "right": 884,
+      "bottom": 1214,
+      "width": 95,
+      "height": 94,
+      "area": 8556
+    },
+    {
+      "left": 965,
+      "top": 1138,
+      "right": 1029,
+      "bottom": 1200,
+      "width": 64,
+      "height": 62,
+      "area": 3108
+    }
+  ]
+}

@@ -1,0 +1,176 @@
+{
+  "sheet": "06-quests.png",
+  "size": [
+    1254,
+    1254
+  ],
+  "mode": "RGB",
+  "hasAlpha": false,
+  "fileBytes": 1974351,
+  "backgroundFraction": 0.4249,
+  "componentCount": 18,
+  "components": [
+    {
+      "left": 110,
+      "top": 32,
+      "right": 1143,
+      "bottom": 558,
+      "width": 1033,
+      "height": 526,
+      "area": 525540
+    },
+    {
+      "left": 45,
+      "top": 589,
+      "right": 319,
+      "bottom": 682,
+      "width": 274,
+      "height": 93,
+      "area": 24785
+    },
+    {
+      "left": 343,
+      "top": 589,
+      "right": 615,
+      "bottom": 682,
+      "width": 272,
+      "height": 93,
+      "area": 24561
+    },
+    {
+      "left": 639,
+      "top": 589,
+      "right": 904,
+      "bottom": 682,
+      "width": 265,
+      "height": 93,
+      "area": 23988
+    },
+    {
+      "left": 926,
+      "top": 589,
+      "right": 1210,
+      "bottom": 682,
+      "width": 284,
+      "height": 93,
+      "area": 25674
+    },
+    {
+      "left": 68,
+      "top": 713,
+      "right": 586,
+      "bottom": 786,
+      "width": 518,
+      "height": 73,
+      "area": 34759
+    },
+    {
+      "left": 624,
+      "top": 715,
+      "right": 1162,
+      "bottom": 787,
+      "width": 538,
+      "height": 72,
+      "area": 35968
+    },
+    {
+      "left": 60,
+      "top": 830,
+      "right": 493,
+      "bottom": 932,
+      "width": 433,
+      "height": 102,
+      "area": 43525
+    },
+    {
+      "left": 562,
+      "top": 814,
+      "right": 909,
+      "bottom": 952,
+      "width": 347,
+      "height": 138,
+      "area": 45581
+    },
+    {
+      "left": 961,
+      "top": 849,
+      "right": 1190,
+      "bottom": 915,
+      "width": 229,
+      "height": 66,
+      "area": 14115
+    },
+    {
+      "left": 67,
+      "top": 963,
+      "right": 178,
+      "bottom": 1097,
+      "width": 111,
+      "height": 134,
+      "area": 7509
+    },
+    {
+      "left": 245,
+      "top": 983,
+      "right": 346,
+      "bottom": 1065,
+      "width": 101,
+      "height": 82,
+      "area": 3295
+    },
+    {
+      "left": 409,
+      "top": 983,
+      "right": 515,
+      "bottom": 1070,
+      "width": 106,
+      "height": 87,
+      "area": 7796
+    },
+    {
+      "left": 605,
+      "top": 986,
+      "right": 689,
+      "bottom": 1074,
+      "width": 84,
+      "height": 88,
+      "area": 6070
+    },
+    {
+      "left": 769,
+      "top": 985,
+      "right": 863,
+      "bottom": 1074,
+      "width": 94,
+      "height": 89,
+      "area": 6780
+    },
+    {
+      "left": 959,
+      "top": 980,
+      "right": 1024,
+      "bottom": 1077,
+      "width": 65,
+      "height": 97,
+      "area": 4721
+    },
+    {
+      "left": 1101,
+      "top": 971,
+      "right": 1161,
+      "bottom": 1080,
+      "width": 60,
+      "height": 109,
+      "area": 4481
+    },
+    {
+      "left": 250,
+      "top": 1106,
+      "right": 994,
+      "bottom": 1229,
+      "width": 744,
+      "height": 123,
+      "area": 65304
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+.wx-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wx-space-1);
+  min-width: 0;
+}
+
+.wx-bar__head {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-2);
+  font-size: var(--wx-font-size-sm);
+  color: var(--wx-color-ink-900);
+}
+.wx-bar__icon { display: inline-flex; line-height: 0; }
+.wx-bar__label { font-weight: 600; }
+.wx-bar__value {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--wx-color-wood-600);
+}
+
+.wx-bar__track {
+  position: relative;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--wx-color-wood-700);
+  border: 2px solid var(--wx-color-wood-900);
+  box-shadow: var(--wx-shadow-inset-paper);
+  overflow: hidden;
+}
+.wx-bar--compact .wx-bar__track { height: 14px; }
+
+.wx-bar__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--wx-color-jade-500);
+  min-width: 0;
+}
+.wx-bar--hp .wx-bar__fill {
+  background: linear-gradient(180deg, var(--wx-color-vermilion-400), var(--wx-color-hp));
+}
+.wx-bar--stamina .wx-bar__fill {
+  background: linear-gradient(180deg, var(--wx-color-gold-400), var(--wx-color-stamina));
+}
+.wx-bar--quest .wx-bar__fill {
+  background: linear-gradient(180deg, var(--wx-color-jade-400), var(--wx-color-jade-600));
+}
+.wx-bar--world .wx-bar__fill {
+  background: linear-gradient(180deg, var(--wx-color-gold-400), var(--wx-color-wood-500));
+}
+
+.wx-bar__value--inline {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  font-size: var(--wx-font-size-xs);
+  color: var(--wx-color-paper-100);
+  text-shadow: 0 1px 1px rgba(20, 14, 8, 0.7);
+}
+
+.wx-bar__track--loading {
+  background: linear-gradient(
+    90deg,
+    var(--wx-color-wood-700) 0%,
+    var(--wx-color-wood-500) 50%,
+    var(--wx-color-wood-700) 100%
+  );
+  background-size: 200% 100%;
+  animation: wx-shimmer 1.2s linear infinite;
+}
+
+@keyframes wx-shimmer {
+  to { background-position: -200% 0; }
+}
+
+.wx-bar__fill--indeterminate {
+  width: 40%;
+  animation: wx-indeterminate 1.1s var(--wx-ease-standard) infinite;
+}
+@keyframes wx-indeterminate {
+  0% { margin-left: -40%; }
+  100% { margin-left: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wx-bar__track--loading { animation: none; }
+  .wx-bar__fill--indeterminate { animation: none; width: 100%; margin-left: 0; opacity: 0.6; }
+}

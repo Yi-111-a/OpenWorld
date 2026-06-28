@@ -1,0 +1,44 @@
+.wx-iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: var(--wx-space-1);
+  border-radius: var(--wx-radius-md);
+  border: var(--wx-border-thin) solid var(--wx-color-wood-700);
+  box-shadow: var(--wx-shadow-button);
+  transition: filter var(--wx-motion-fast) var(--wx-ease-standard),
+    transform var(--wx-motion-fast) var(--wx-ease-standard),
+    box-shadow var(--wx-motion-fast) var(--wx-ease-standard);
+}
+
+.wx-iconbtn--sm { min-width: 36px; min-height: 36px; }
+.wx-iconbtn--md { min-width: 40px; min-height: 40px; }
+.wx-iconbtn--lg { min-width: 48px; min-height: 48px; }
+
+.wx-iconbtn--wood {
+  background: linear-gradient(180deg, var(--wx-color-wood-500), var(--wx-color-wood-700));
+}
+.wx-iconbtn--ghost {
+  background: rgba(120, 84, 48, 0.16);
+  border-color: var(--wx-color-wood-500);
+  box-shadow: none;
+}
+.wx-iconbtn--danger {
+  background: linear-gradient(180deg, var(--wx-color-vermilion-400), var(--wx-color-vermilion-500));
+}
+
+.wx-iconbtn__glyph { display: inline-flex; line-height: 0; }
+
+.wx-iconbtn:not(:disabled):hover { filter: brightness(1.08); }
+.wx-iconbtn:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow: var(--wx-shadow-button-pressed);
+}
+.wx-iconbtn:disabled {
+  opacity: 0.5;
+  filter: grayscale(0.5);
+  box-shadow: none;
+  pointer-events: none;
+}

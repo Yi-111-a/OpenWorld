@@ -1,0 +1,28 @@
+.wx-scroll {
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--wx-color-wood-500) transparent;
+}
+.wx-scroll--y { overflow-y: auto; overflow-x: hidden; }
+.wx-scroll--x { overflow-x: auto; overflow-y: hidden; }
+.wx-scroll--both { overflow: auto; }
+
+/* WebKit decorative scrollbar (purely visual; native scrolling untouched). */
+.wx-scroll::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.wx-scroll::-webkit-scrollbar-track {
+  background: rgba(84, 55, 32, 0.18);
+  border-radius: 999px;
+}
+.wx-scroll::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--wx-color-wood-400), var(--wx-color-wood-600));
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.wx-scroll::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, var(--wx-color-wood-500), var(--wx-color-wood-700));
+  background-clip: padding-box;
+}

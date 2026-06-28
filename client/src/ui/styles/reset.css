@@ -1,0 +1,52 @@
+/* Scoped reset for the wood-UI surface. Applies ONLY under `.wx-root`
+ * (the preview page and every portal-mounted overlay carry this class), so it
+ * never alters the global game canvas, html, or body. */
+
+.wx-root,
+.wx-root *,
+.wx-root *::before,
+.wx-root *::after {
+  box-sizing: border-box;
+}
+
+.wx-root {
+  font-family: var(--wx-font-family-body);
+  font-size: var(--wx-font-size-md);
+  line-height: var(--wx-line-height-normal);
+  color: var(--wx-color-ink-900);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.wx-root :where(h1, h2, h3, h4, p, figure) {
+  margin: 0;
+}
+
+.wx-root :where(button) {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.wx-root :where(button:disabled) {
+  cursor: not-allowed;
+}
+
+.wx-root :where(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wx-root :where(img) {
+  display: block;
+  max-width: 100%;
+}
+
+/* Visible keyboard focus everywhere in the surface. */
+.wx-root :where(a, button, [tabindex], [role="button"], [role="tab"], input):focus-visible {
+  outline: var(--wx-border-thin) solid var(--wx-color-gold-400);
+  outline-offset: 2px;
+}

@@ -1,0 +1,30 @@
+.wx-panel {
+  position: relative;
+  color: var(--wx-color-ink-900);
+}
+
+.wx-panel--sm .wx-frame__content,
+.wx-panel--sm.wx-panel--bare {
+  padding: var(--wx-space-2);
+}
+.wx-panel--md .wx-frame__content,
+.wx-panel--md.wx-panel--bare {
+  padding: var(--wx-space-4);
+}
+.wx-panel--lg .wx-frame__content,
+.wx-panel--lg.wx-panel--bare {
+  padding: var(--wx-space-6);
+}
+
+.wx-panel--bare {
+  border-radius: var(--wx-radius-md);
+  background: transparent;
+}
+
+.wx-panel--interactive {
+  cursor: pointer;
+  transition: filter var(--wx-motion-fast) var(--wx-ease-standard);
+}
+.wx-panel--interactive:hover {
+  filter: brightness(1.04);
+}

@@ -1,0 +1,10 @@
+/* Barrel for the wood-UI design system styles. Import this once at the root of
+ * any surface that uses wx-* components (the UI Preview page, and — in a later
+ * phase — the redesigned HUD). It is intentionally NOT imported by main.tsx, so
+ * the existing game pages are byte-for-byte unaffected. */
+
+@import "./tokens.css";
+@import "./reset.css";
+@import "./animations.css";
+@import "./utilities.css";
+@import "./responsive.css";

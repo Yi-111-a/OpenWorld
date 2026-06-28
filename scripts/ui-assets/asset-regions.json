@@ -1,0 +1,1538 @@
+{
+  "_doc": "Committed crop rectangles for the WorldX wood-UI master sheets. rect = [left, top, right, bottom] in source-image pixels (right/bottom exclusive). 'group' members share one output canvas size (content centered) so UI states never jitter.",
+  "panels": {
+    "sheet": "01-panels.png",
+    "out": "panels",
+    "regions": [
+      {
+        "name": "panel-small-horizontal",
+        "rect": [
+          77,
+          223,
+          284,
+          353
+        ]
+      },
+      {
+        "name": "panel-small-vertical",
+        "rect": [
+          369,
+          174,
+          499,
+          373
+        ]
+      },
+      {
+        "name": "panel-medium-horizontal",
+        "rect": [
+          569,
+          172,
+          890,
+          375
+        ]
+      },
+      {
+        "name": "panel-medium-vertical",
+        "rect": [
+          960,
+          116,
+          1182,
+          391
+        ]
+      },
+      {
+        "name": "panel-large-horizontal",
+        "rect": [
+          11,
+          483,
+          413,
+          879
+        ]
+      },
+      {
+        "name": "panel-large-vertical",
+        "rect": [
+          439,
+          483,
+          671,
+          879
+        ]
+      },
+      {
+        "name": "panel-dialogue-wide",
+        "rect": [
+          699,
+          480,
+          1029,
+          885
+        ]
+      },
+      {
+        "name": "panel-event-drawer",
+        "rect": [
+          1057,
+          483,
+          1243,
+          881
+        ]
+      },
+      {
+        "name": "title-plaque-long",
+        "rect": [
+          30,
+          978,
+          396,
+          1092
+        ]
+      },
+      {
+        "name": "title-plaque-short",
+        "rect": [
+          432,
+          992,
+          622,
+          1083
+        ]
+      },
+      {
+        "name": "divider-horizontal",
+        "rect": [
+          648,
+          1021,
+          861,
+          1058
+        ]
+      },
+      {
+        "name": "divider-vertical",
+        "rect": [
+          892,
+          971,
+          918,
+          1115
+        ]
+      },
+      {
+        "name": "toast-frame",
+        "rect": [
+          950,
+          1012,
+          1102,
+          1077
+        ]
+      },
+      {
+        "name": "badge-frame",
+        "rect": [
+          1132,
+          993,
+          1227,
+          1088
+        ]
+      }
+    ]
+  },
+  "buttons": {
+    "sheet": "02-buttons.png",
+    "out": "buttons",
+    "regions": [
+      {
+        "name": "button-primary-normal",
+        "rect": [
+          43,
+          46,
+          325,
+          194
+        ],
+        "group": "btn-primary"
+      },
+      {
+        "name": "button-primary-hover",
+        "rect": [
+          353,
+          47,
+          624,
+          194
+        ],
+        "group": "btn-primary"
+      },
+      {
+        "name": "button-primary-pressed",
+        "rect": [
+          654,
+          59,
+          904,
+          193
+        ],
+        "group": "btn-primary"
+      },
+      {
+        "name": "button-primary-disabled",
+        "rect": [
+          936,
+          51,
+          1197,
+          194
+        ],
+        "group": "btn-primary"
+      },
+      {
+        "name": "button-secondary-normal",
+        "rect": [
+          43,
+          226,
+          323,
+          367
+        ],
+        "group": "btn-secondary"
+      },
+      {
+        "name": "button-secondary-hover",
+        "rect": [
+          353,
+          226,
+          624,
+          366
+        ],
+        "group": "btn-secondary"
+      },
+      {
+        "name": "button-secondary-pressed",
+        "rect": [
+          655,
+          235,
+          904,
+          367
+        ],
+        "group": "btn-secondary"
+      },
+      {
+        "name": "button-secondary-disabled",
+        "rect": [
+          936,
+          227,
+          1197,
+          368
+        ],
+        "group": "btn-secondary"
+      },
+      {
+        "name": "button-danger-normal",
+        "rect": [
+          43,
+          397,
+          324,
+          540
+        ],
+        "group": "btn-danger"
+      },
+      {
+        "name": "button-danger-hover",
+        "rect": [
+          353,
+          397,
+          623,
+          540
+        ],
+        "group": "btn-danger"
+      },
+      {
+        "name": "button-danger-pressed",
+        "rect": [
+          655,
+          409,
+          904,
+          541
+        ],
+        "group": "btn-danger"
+      },
+      {
+        "name": "button-danger-disabled",
+        "rect": [
+          936,
+          400,
+          1197,
+          542
+        ],
+        "group": "btn-danger"
+      },
+      {
+        "name": "button-icon-normal",
+        "rect": [
+          89,
+          569,
+          268,
+          734
+        ],
+        "group": "btn-icon"
+      },
+      {
+        "name": "button-icon-hover",
+        "rect": [
+          394,
+          570,
+          570,
+          735
+        ],
+        "group": "btn-icon"
+      },
+      {
+        "name": "button-icon-pressed",
+        "rect": [
+          684,
+          577,
+          863,
+          737
+        ],
+        "group": "btn-icon"
+      },
+      {
+        "name": "button-icon-disabled",
+        "rect": [
+          975,
+          574,
+          1150,
+          738
+        ],
+        "group": "btn-icon"
+      },
+      {
+        "name": "tab-inactive",
+        "rect": [
+          41,
+          767,
+          320,
+          868
+        ],
+        "group": "tab"
+      },
+      {
+        "name": "tab-hover",
+        "rect": [
+          347,
+          767,
+          623,
+          868
+        ],
+        "group": "tab"
+      },
+      {
+        "name": "tab-active",
+        "rect": [
+          648,
+          769,
+          915,
+          868
+        ],
+        "group": "tab"
+      },
+      {
+        "name": "tab-disabled",
+        "rect": [
+          942,
+          767,
+          1215,
+          868
+        ],
+        "group": "tab"
+      },
+      {
+        "name": "plaque-tabbed-normal",
+        "rect": [
+          66,
+          894,
+          289,
+          974
+        ],
+        "group": "plaque-tabbed"
+      },
+      {
+        "name": "plaque-tabbed-hover",
+        "rect": [
+          371,
+          894,
+          590,
+          976
+        ],
+        "group": "plaque-tabbed"
+      },
+      {
+        "name": "plaque-tabbed-pressed",
+        "rect": [
+          675,
+          893,
+          884,
+          976
+        ],
+        "group": "plaque-tabbed"
+      },
+      {
+        "name": "plaque-tabbed-disabled",
+        "rect": [
+          967,
+          894,
+          1181,
+          976
+        ],
+        "group": "plaque-tabbed"
+      },
+      {
+        "name": "keycap-empty",
+        "rect": [
+          90,
+          1010,
+          176,
+          1091
+        ],
+        "group": "keycap-lg"
+      },
+      {
+        "name": "keycap-hover",
+        "rect": [
+          209,
+          1010,
+          295,
+          1092
+        ],
+        "group": "keycap-lg"
+      },
+      {
+        "name": "keycap-pressed",
+        "rect": [
+          329,
+          1010,
+          415,
+          1093
+        ],
+        "group": "keycap-lg"
+      },
+      {
+        "name": "button-plus-normal",
+        "rect": [
+          526,
+          1016,
+          613,
+          1092
+        ],
+        "group": "keycap-md"
+      },
+      {
+        "name": "button-plus-pressed",
+        "rect": [
+          641,
+          1016,
+          728,
+          1092
+        ],
+        "group": "keycap-md"
+      },
+      {
+        "name": "button-minus-normal",
+        "rect": [
+          854,
+          1016,
+          941,
+          1091
+        ],
+        "group": "keycap-md"
+      },
+      {
+        "name": "button-minus-pressed",
+        "rect": [
+          969,
+          1016,
+          1054,
+          1091
+        ],
+        "group": "keycap-md"
+      },
+      {
+        "name": "button-arrow-left-normal",
+        "rect": [
+          127,
+          1123,
+          214,
+          1208
+        ],
+        "group": "keycap-md2"
+      },
+      {
+        "name": "button-arrow-left-pressed",
+        "rect": [
+          246,
+          1123,
+          332,
+          1208
+        ],
+        "group": "keycap-md2"
+      },
+      {
+        "name": "button-arrow-right-normal",
+        "rect": [
+          471,
+          1126,
+          561,
+          1213
+        ],
+        "group": "keycap-md2"
+      },
+      {
+        "name": "button-arrow-right-pressed",
+        "rect": [
+          591,
+          1126,
+          679,
+          1212
+        ],
+        "group": "keycap-md2"
+      },
+      {
+        "name": "notification-badge",
+        "rect": [
+          789,
+          1120,
+          884,
+          1214
+        ]
+      },
+      {
+        "name": "button-close-normal",
+        "rect": [
+          965,
+          1138,
+          1029,
+          1200
+        ]
+      }
+    ]
+  },
+  "hud": {
+    "sheet": "03-hud.png",
+    "out": "hud",
+    "regions": [
+      {
+        "name": "world-status-frame",
+        "rect": [
+          102,
+          84,
+          852,
+          346
+        ]
+      },
+      {
+        "name": "controlled-character-frame",
+        "rect": [
+          925,
+          230,
+          1180,
+          648
+        ]
+      },
+      {
+        "name": "quest-tracker-frame",
+        "rect": [
+          132,
+          406,
+          827,
+          652
+        ]
+      },
+      {
+        "name": "portrait-frame-round",
+        "rect": [
+          121,
+          689,
+          318,
+          899
+        ]
+      },
+      {
+        "name": "world-thumbnail-frame",
+        "rect": [
+          383,
+          702,
+          575,
+          891
+        ]
+      },
+      {
+        "name": "hp-track",
+        "rect": [
+          644,
+          710,
+          1142,
+          759
+        ],
+        "group": "hud-track"
+      },
+      {
+        "name": "stamina-track",
+        "rect": [
+          644,
+          777,
+          1142,
+          826
+        ],
+        "group": "hud-track"
+      },
+      {
+        "name": "progress-track",
+        "rect": [
+          644,
+          844,
+          1142,
+          893
+        ],
+        "group": "hud-track"
+      },
+      {
+        "name": "coin-value-frame",
+        "rect": [
+          179,
+          933,
+          592,
+          1027
+        ]
+      },
+      {
+        "name": "tutorial-hint-frame",
+        "rect": [
+          96,
+          1059,
+          756,
+          1171
+        ]
+      },
+      {
+        "name": "quest-entry-button",
+        "rect": [
+          794,
+          1081,
+          977,
+          1158
+        ]
+      },
+      {
+        "name": "event-tab-frame",
+        "rect": [
+          1025,
+          1056,
+          1148,
+          1171
+        ]
+      }
+    ]
+  },
+  "dialogue": {
+    "sheet": "04-dialogue.png",
+    "out": "dialogue",
+    "regions": [
+      {
+        "name": "character-anchor-frame",
+        "rect": [
+          39,
+          94,
+          281,
+          454
+        ]
+      },
+      {
+        "name": "character-name-tag",
+        "rect": [
+          318,
+          135,
+          537,
+          227
+        ]
+      },
+      {
+        "name": "dialogue-speech-bubble",
+        "rect": [
+          318,
+          275,
+          540,
+          422
+        ]
+      },
+      {
+        "name": "dialogue-frame",
+        "rect": [
+          578,
+          97,
+          1225,
+          452
+        ]
+      },
+      {
+        "name": "dialogue-option-normal",
+        "rect": [
+          36,
+          796,
+          209,
+          877
+        ],
+        "group": "dlg-option"
+      },
+      {
+        "name": "dialogue-portrait-frame",
+        "rect": [
+          38,
+          529,
+          245,
+          725
+        ]
+      },
+      {
+        "name": "dialogue-option-hover",
+        "rect": [
+          222,
+          795,
+          398,
+          877
+        ],
+        "group": "dlg-option"
+      },
+      {
+        "name": "dialogue-name-plaque",
+        "rect": [
+          333,
+          580,
+          563,
+          667
+        ]
+      },
+      {
+        "name": "dialogue-option-selected",
+        "rect": [
+          413,
+          795,
+          589,
+          877
+        ],
+        "group": "dlg-option"
+      },
+      {
+        "name": "dialogue-option-disabled",
+        "rect": [
+          605,
+          795,
+          776,
+          877
+        ],
+        "group": "dlg-option"
+      },
+      {
+        "name": "quest-offer-frame",
+        "rect": [
+          824,
+          522,
+          1192,
+          892
+        ]
+      },
+      {
+        "name": "dialogue-continue-01",
+        "rect": [
+          119,
+          1031,
+          189,
+          1099
+        ],
+        "group": "dlg-continue"
+      },
+      {
+        "name": "dialogue-continue-02",
+        "rect": [
+          235,
+          1033,
+          305,
+          1100
+        ],
+        "group": "dlg-continue"
+      },
+      {
+        "name": "dialogue-continue-03",
+        "rect": [
+          350,
+          1032,
+          420,
+          1100
+        ],
+        "group": "dlg-continue"
+      },
+      {
+        "name": "character-selection-ring",
+        "rect": [
+          539,
+          954,
+          768,
+          1182
+        ]
+      },
+      {
+        "name": "character-selection-corner-tl",
+        "rect": [
+          858,
+          960,
+          908,
+          1011
+        ],
+        "group": "sel-corner"
+      },
+      {
+        "name": "character-selection-corner-bl",
+        "rect": [
+          858,
+          1123,
+          908,
+          1173
+        ],
+        "group": "sel-corner"
+      },
+      {
+        "name": "character-selection-corner-tr",
+        "rect": [
+          1032,
+          960,
+          1080,
+          1011
+        ],
+        "group": "sel-corner"
+      },
+      {
+        "name": "character-selection-corner-br",
+        "rect": [
+          1032,
+          1123,
+          1080,
+          1173
+        ],
+        "group": "sel-corner"
+      }
+    ]
+  },
+  "shop": {
+    "sheet": "05-shop.png",
+    "out": "shop",
+    "regions": [
+      {
+        "name": "shop-window-frame",
+        "rect": [
+          27,
+          8,
+          687,
+          671
+        ]
+      },
+      {
+        "name": "item-details-frame",
+        "rect": [
+          727,
+          605,
+          1226,
+          853
+        ]
+      },
+      {
+        "name": "goods-row-normal",
+        "rect": [
+          728,
+          82,
+          1225,
+          190
+        ],
+        "group": "goods-row"
+      },
+      {
+        "name": "goods-row-hover",
+        "rect": [
+          728,
+          209,
+          1225,
+          316
+        ],
+        "group": "goods-row"
+      },
+      {
+        "name": "goods-row-selected",
+        "rect": [
+          728,
+          335,
+          1225,
+          443
+        ],
+        "group": "goods-row"
+      },
+      {
+        "name": "goods-row-disabled",
+        "rect": [
+          728,
+          461,
+          1225,
+          569
+        ],
+        "group": "goods-row"
+      },
+      {
+        "name": "item-slot-empty",
+        "rect": [
+          27,
+          728,
+          137,
+          839
+        ],
+        "group": "item-slot"
+      },
+      {
+        "name": "item-slot-normal",
+        "rect": [
+          159,
+          728,
+          269,
+          839
+        ],
+        "group": "item-slot"
+      },
+      {
+        "name": "item-slot-hover",
+        "rect": [
+          291,
+          728,
+          401,
+          839
+        ],
+        "group": "item-slot"
+      },
+      {
+        "name": "item-slot-selected",
+        "rect": [
+          423,
+          728,
+          534,
+          839
+        ],
+        "group": "item-slot"
+      },
+      {
+        "name": "item-slot-disabled",
+        "rect": [
+          556,
+          728,
+          666,
+          839
+        ],
+        "group": "item-slot"
+      },
+      {
+        "name": "inventory-capacity-frame",
+        "rect": [
+          29,
+          904,
+          330,
+          982
+        ]
+      },
+      {
+        "name": "shop-section-title",
+        "rect": [
+          29,
+          1041,
+          336,
+          1114
+        ]
+      },
+      {
+        "name": "goods-divider",
+        "rect": [
+          37,
+          1177,
+          675,
+          1199
+        ]
+      },
+      {
+        "name": "price-tag-frame",
+        "rect": [
+          362,
+          913,
+          571,
+          981
+        ]
+      },
+      {
+        "name": "reputation-neutral-frame",
+        "rect": [
+          364,
+          1042,
+          671,
+          1115
+        ]
+      },
+      {
+        "name": "reputation-friendly-frame",
+        "rect": [
+          630,
+          919,
+          734,
+          981
+        ]
+      },
+      {
+        "name": "quantity-stepper-frame",
+        "rect": [
+          729,
+          1061,
+          884,
+          1134
+        ]
+      },
+      {
+        "name": "reputation-wary-frame",
+        "rect": [
+          755,
+          919,
+          858,
+          980
+        ]
+      },
+      {
+        "name": "reputation-coin-frame",
+        "rect": [
+          880,
+          919,
+          983,
+          981
+        ]
+      },
+      {
+        "name": "scrollbar-track",
+        "rect": [
+          1038,
+          889,
+          1070,
+          1216
+        ]
+      },
+      {
+        "name": "scrollbar-thumb-normal",
+        "rect": [
+          1116,
+          923,
+          1149,
+          1153
+        ],
+        "group": "scroll-thumb"
+      },
+      {
+        "name": "scrollbar-thumb-hover",
+        "rect": [
+          1190,
+          923,
+          1224,
+          1153
+        ],
+        "group": "scroll-thumb"
+      }
+    ]
+  },
+  "quests": {
+    "sheet": "06-quests.png",
+    "out": "quests",
+    "regions": [
+      {
+        "name": "quest-journal-frame",
+        "rect": [
+          110,
+          32,
+          1143,
+          558
+        ]
+      },
+      {
+        "name": "quest-row-normal",
+        "rect": [
+          45,
+          589,
+          319,
+          682
+        ],
+        "group": "quest-row"
+      },
+      {
+        "name": "quest-row-hover",
+        "rect": [
+          343,
+          589,
+          615,
+          682
+        ],
+        "group": "quest-row"
+      },
+      {
+        "name": "quest-row-selected",
+        "rect": [
+          639,
+          589,
+          904,
+          682
+        ],
+        "group": "quest-row"
+      },
+      {
+        "name": "quest-row-completed",
+        "rect": [
+          926,
+          589,
+          1210,
+          682
+        ],
+        "group": "quest-row"
+      },
+      {
+        "name": "quest-section-inactive",
+        "rect": [
+          68,
+          713,
+          586,
+          786
+        ],
+        "group": "quest-section"
+      },
+      {
+        "name": "quest-section-active",
+        "rect": [
+          624,
+          715,
+          1162,
+          787
+        ],
+        "group": "quest-section"
+      },
+      {
+        "name": "quest-objective-row",
+        "rect": [
+          60,
+          830,
+          493,
+          932
+        ]
+      },
+      {
+        "name": "quest-reward-frame",
+        "rect": [
+          562,
+          814,
+          909,
+          952
+        ]
+      },
+      {
+        "name": "quest-track-button",
+        "rect": [
+          961,
+          849,
+          1190,
+          915
+        ]
+      },
+      {
+        "name": "icon-quest-active",
+        "rect": [
+          67,
+          963,
+          178,
+          1097
+        ]
+      },
+      {
+        "name": "icon-quest-complete",
+        "rect": [
+          245,
+          983,
+          346,
+          1065
+        ]
+      },
+      {
+        "name": "icon-quest-talk",
+        "rect": [
+          409,
+          983,
+          515,
+          1070
+        ]
+      },
+      {
+        "name": "icon-quest-collect",
+        "rect": [
+          605,
+          986,
+          689,
+          1074
+        ]
+      },
+      {
+        "name": "icon-quest-deliver",
+        "rect": [
+          769,
+          985,
+          863,
+          1074
+        ]
+      },
+      {
+        "name": "icon-map-location",
+        "rect": [
+          959,
+          980,
+          1024,
+          1077
+        ]
+      },
+      {
+        "name": "icon-track-pin",
+        "rect": [
+          1101,
+          971,
+          1161,
+          1080
+        ]
+      },
+      {
+        "name": "quest-complete-toast",
+        "rect": [
+          250,
+          1106,
+          994,
+          1229
+        ]
+      }
+    ]
+  },
+  "icons": {
+    "sheet": "07-icons.png",
+    "out": "icons",
+    "regions": [
+      {
+        "name": "icon-menu",
+        "rect": [
+          32,
+          214,
+          148,
+          345
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-pause",
+        "rect": [
+          186,
+          214,
+          305,
+          345
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-play",
+        "rect": [
+          342,
+          214,
+          460,
+          345
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-speed",
+        "rect": [
+          487,
+          224,
+          619,
+          335
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-world-map",
+        "rect": [
+          646,
+          219,
+          786,
+          342
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-character",
+        "rect": [
+          810,
+          208,
+          904,
+          349
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-inventory",
+        "rect": [
+          943,
+          214,
+          1061,
+          345
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-scroll",
+        "rect": [
+          1094,
+          214,
+          1207,
+          347
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-book",
+        "rect": [
+          33,
+          441,
+          150,
+          581
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-dialogue",
+        "rect": [
+          185,
+          451,
+          305,
+          572
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-swap-character",
+        "rect": [
+          336,
+          449,
+          467,
+          588
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-attack",
+        "rect": [
+          494,
+          449,
+          619,
+          581
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-heart",
+        "rect": [
+          647,
+          458,
+          771,
+          575
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-stamina",
+        "rect": [
+          813,
+          451,
+          901,
+          578
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-coin",
+        "rect": [
+          940,
+          450,
+          1061,
+          577
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-location",
+        "rect": [
+          1116,
+          447,
+          1192,
+          578
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-footprints",
+        "rect": [
+          31,
+          680,
+          151,
+          808
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-pendant",
+        "rect": [
+          191,
+          675,
+          298,
+          808
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-spellbook",
+        "rect": [
+          338,
+          676,
+          449,
+          821
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-settings",
+        "rect": [
+          495,
+          685,
+          610,
+          806
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-language",
+        "rect": [
+          647,
+          683,
+          768,
+          804
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-timeline",
+        "rect": [
+          787,
+          701,
+          912,
+          775
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-god-mode",
+        "rect": [
+          967,
+          679,
+          1042,
+          811
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-tools",
+        "rect": [
+          1099,
+          687,
+          1217,
+          808
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-warning-sign",
+        "rect": [
+          25,
+          911,
+          144,
+          1037
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-warning",
+        "rect": [
+          179,
+          914,
+          299,
+          1030
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-success",
+        "rect": [
+          338,
+          915,
+          453,
+          1034
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-error",
+        "rect": [
+          489,
+          915,
+          604,
+          1034
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-info",
+        "rect": [
+          645,
+          917,
+          758,
+          1035
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-emote-happy",
+        "rect": [
+          797,
+          921,
+          908,
+          1034
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-emote-neutral",
+        "rect": [
+          948,
+          921,
+          1058,
+          1034
+        ],
+        "group": "icon"
+      },
+      {
+        "name": "icon-emote-angry",
+        "rect": [
+          1098,
+          921,
+          1208,
+          1034
+        ],
+        "group": "icon"
+      }
+    ]
+  }
+}

@@ -1,0 +1,1242 @@
+[
+  {
+    "group": "panels",
+    "name": "panel-small-horizontal",
+    "path": "/assets/ui/worldx-wood/generated/panels/panel-small-horizontal.png",
+    "width": 223,
+    "height": 146,
+    "stateGroup": null
+  },
+  {
+    "group": "panels",
+    "name": "panel-small-vertical",
+    "path": "/assets/ui/worldx-wood/generated/panels/panel-small-vertical.png",
+    "width": 146,
+    "height": 215,
+    "stateGroup": null
+  },
+  {
+    "group": "panels",
+    "name": "panel-medium-horizontal",
+    "path": "/assets/ui/worldx-wood/generated/panels/panel-medium-horizontal.png",
+    "width": 337,
+    "height": 219,
+    "stateGroup": null
+  },
+  {
+    "group": "panels",
+    "name": "panel-medium-vertical",
+    "path": "/assets/ui/worldx-wood/generated/panels/panel-medium-vertical.png",
+    "width": 238,
+    "height": 291,
+    "stateGroup": null
+  },
+  {
+    "group": "panels",
+    "name": "panel-large-horizontal",
+    "path": "/assets/ui/worldx-wood/generated/panels/panel-large-horizontal.png",
+    "width": 418,
+    "height": 412,
+    "stateGroup": null
+  },
+  {
+    "group": "panels",
+    "name": "panel-large-vertical",
+    "path": "/assets/ui/worldx-wood/generated/panels/panel-large-vertical.png",
+    "width": 248,
+    "height": 412,
+    "stateGroup": null
+  },
+  {
+    "group": "panels",
+    "name": "panel-dialogue-wide",
+    "path": "/assets/ui/worldx-wood/generated/panels/panel-dialogue-wide.png",
+    "width": 346,
+    "height": 421,
+    "stateGroup": null
+  },
+  {
+    "group": "panels",
+    "name": "panel-event-drawer",
+    "path": "/assets/ui/worldx-wood/generated/panels/panel-event-drawer.png",
+    "width": 202,
+    "height": 414,
+    "stateGroup": null
+  },
+  {
+    "group": "panels",
+    "name": "title-plaque-long",
+    "path": "/assets/ui/worldx-wood/generated/panels/title-plaque-long.png",
+    "width": 382,
+    "height": 130,
+    "stateGroup": null
+  },
+  {
+    "group": "panels",
+    "name": "title-plaque-short",
+    "path": "/assets/ui/worldx-wood/generated/panels/title-plaque-short.png",
+    "width": 206,
+    "height": 107,
+    "stateGroup": null
+  },
+  {
+    "group": "panels",
+    "name": "divider-horizontal",
+    "path": "/assets/ui/worldx-wood/generated/panels/divider-horizontal.png",
+    "width": 229,
+    "height": 53,
+    "stateGroup": null
+  },
+  {
+    "group": "panels",
+    "name": "divider-vertical",
+    "path": "/assets/ui/worldx-wood/generated/panels/divider-vertical.png",
+    "width": 42,
+    "height": 160,
+    "stateGroup": null
+  },
+  {
+    "group": "panels",
+    "name": "toast-frame",
+    "path": "/assets/ui/worldx-wood/generated/panels/toast-frame.png",
+    "width": 168,
+    "height": 81,
+    "stateGroup": null
+  },
+  {
+    "group": "panels",
+    "name": "badge-frame",
+    "path": "/assets/ui/worldx-wood/generated/panels/badge-frame.png",
+    "width": 111,
+    "height": 111,
+    "stateGroup": null
+  },
+  {
+    "group": "buttons",
+    "name": "button-primary-normal",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-primary-normal.png",
+    "width": 298,
+    "height": 164,
+    "stateGroup": "btn-primary"
+  },
+  {
+    "group": "buttons",
+    "name": "button-primary-hover",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-primary-hover.png",
+    "width": 298,
+    "height": 164,
+    "stateGroup": "btn-primary"
+  },
+  {
+    "group": "buttons",
+    "name": "button-primary-pressed",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-primary-pressed.png",
+    "width": 298,
+    "height": 164,
+    "stateGroup": "btn-primary"
+  },
+  {
+    "group": "buttons",
+    "name": "button-primary-disabled",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-primary-disabled.png",
+    "width": 298,
+    "height": 164,
+    "stateGroup": "btn-primary"
+  },
+  {
+    "group": "buttons",
+    "name": "button-secondary-normal",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-secondary-normal.png",
+    "width": 296,
+    "height": 157,
+    "stateGroup": "btn-secondary"
+  },
+  {
+    "group": "buttons",
+    "name": "button-secondary-hover",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-secondary-hover.png",
+    "width": 296,
+    "height": 157,
+    "stateGroup": "btn-secondary"
+  },
+  {
+    "group": "buttons",
+    "name": "button-secondary-pressed",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-secondary-pressed.png",
+    "width": 296,
+    "height": 157,
+    "stateGroup": "btn-secondary"
+  },
+  {
+    "group": "buttons",
+    "name": "button-secondary-disabled",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-secondary-disabled.png",
+    "width": 296,
+    "height": 157,
+    "stateGroup": "btn-secondary"
+  },
+  {
+    "group": "buttons",
+    "name": "button-danger-normal",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-danger-normal.png",
+    "width": 297,
+    "height": 159,
+    "stateGroup": "btn-danger"
+  },
+  {
+    "group": "buttons",
+    "name": "button-danger-hover",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-danger-hover.png",
+    "width": 297,
+    "height": 159,
+    "stateGroup": "btn-danger"
+  },
+  {
+    "group": "buttons",
+    "name": "button-danger-pressed",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-danger-pressed.png",
+    "width": 297,
+    "height": 159,
+    "stateGroup": "btn-danger"
+  },
+  {
+    "group": "buttons",
+    "name": "button-danger-disabled",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-danger-disabled.png",
+    "width": 297,
+    "height": 159,
+    "stateGroup": "btn-danger"
+  },
+  {
+    "group": "buttons",
+    "name": "button-icon-normal",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-icon-normal.png",
+    "width": 195,
+    "height": 181,
+    "stateGroup": "btn-icon"
+  },
+  {
+    "group": "buttons",
+    "name": "button-icon-hover",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-icon-hover.png",
+    "width": 195,
+    "height": 181,
+    "stateGroup": "btn-icon"
+  },
+  {
+    "group": "buttons",
+    "name": "button-icon-pressed",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-icon-pressed.png",
+    "width": 195,
+    "height": 181,
+    "stateGroup": "btn-icon"
+  },
+  {
+    "group": "buttons",
+    "name": "button-icon-disabled",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-icon-disabled.png",
+    "width": 195,
+    "height": 181,
+    "stateGroup": "btn-icon"
+  },
+  {
+    "group": "buttons",
+    "name": "tab-inactive",
+    "path": "/assets/ui/worldx-wood/generated/buttons/tab-inactive.png",
+    "width": 295,
+    "height": 117,
+    "stateGroup": "tab"
+  },
+  {
+    "group": "buttons",
+    "name": "tab-hover",
+    "path": "/assets/ui/worldx-wood/generated/buttons/tab-hover.png",
+    "width": 295,
+    "height": 117,
+    "stateGroup": "tab"
+  },
+  {
+    "group": "buttons",
+    "name": "tab-active",
+    "path": "/assets/ui/worldx-wood/generated/buttons/tab-active.png",
+    "width": 295,
+    "height": 117,
+    "stateGroup": "tab"
+  },
+  {
+    "group": "buttons",
+    "name": "tab-disabled",
+    "path": "/assets/ui/worldx-wood/generated/buttons/tab-disabled.png",
+    "width": 295,
+    "height": 117,
+    "stateGroup": "tab"
+  },
+  {
+    "group": "buttons",
+    "name": "plaque-tabbed-normal",
+    "path": "/assets/ui/worldx-wood/generated/buttons/plaque-tabbed-normal.png",
+    "width": 239,
+    "height": 99,
+    "stateGroup": "plaque-tabbed"
+  },
+  {
+    "group": "buttons",
+    "name": "plaque-tabbed-hover",
+    "path": "/assets/ui/worldx-wood/generated/buttons/plaque-tabbed-hover.png",
+    "width": 239,
+    "height": 99,
+    "stateGroup": "plaque-tabbed"
+  },
+  {
+    "group": "buttons",
+    "name": "plaque-tabbed-pressed",
+    "path": "/assets/ui/worldx-wood/generated/buttons/plaque-tabbed-pressed.png",
+    "width": 239,
+    "height": 99,
+    "stateGroup": "plaque-tabbed"
+  },
+  {
+    "group": "buttons",
+    "name": "plaque-tabbed-disabled",
+    "path": "/assets/ui/worldx-wood/generated/buttons/plaque-tabbed-disabled.png",
+    "width": 239,
+    "height": 99,
+    "stateGroup": "plaque-tabbed"
+  },
+  {
+    "group": "buttons",
+    "name": "keycap-empty",
+    "path": "/assets/ui/worldx-wood/generated/buttons/keycap-empty.png",
+    "width": 102,
+    "height": 99,
+    "stateGroup": "keycap-lg"
+  },
+  {
+    "group": "buttons",
+    "name": "keycap-hover",
+    "path": "/assets/ui/worldx-wood/generated/buttons/keycap-hover.png",
+    "width": 102,
+    "height": 99,
+    "stateGroup": "keycap-lg"
+  },
+  {
+    "group": "buttons",
+    "name": "keycap-pressed",
+    "path": "/assets/ui/worldx-wood/generated/buttons/keycap-pressed.png",
+    "width": 102,
+    "height": 99,
+    "stateGroup": "keycap-lg"
+  },
+  {
+    "group": "buttons",
+    "name": "button-plus-normal",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-plus-normal.png",
+    "width": 103,
+    "height": 92,
+    "stateGroup": "keycap-md"
+  },
+  {
+    "group": "buttons",
+    "name": "button-plus-pressed",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-plus-pressed.png",
+    "width": 103,
+    "height": 92,
+    "stateGroup": "keycap-md"
+  },
+  {
+    "group": "buttons",
+    "name": "button-minus-normal",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-minus-normal.png",
+    "width": 103,
+    "height": 92,
+    "stateGroup": "keycap-md"
+  },
+  {
+    "group": "buttons",
+    "name": "button-minus-pressed",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-minus-pressed.png",
+    "width": 103,
+    "height": 92,
+    "stateGroup": "keycap-md"
+  },
+  {
+    "group": "buttons",
+    "name": "button-arrow-left-normal",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-arrow-left-normal.png",
+    "width": 106,
+    "height": 103,
+    "stateGroup": "keycap-md2"
+  },
+  {
+    "group": "buttons",
+    "name": "button-arrow-left-pressed",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-arrow-left-pressed.png",
+    "width": 106,
+    "height": 103,
+    "stateGroup": "keycap-md2"
+  },
+  {
+    "group": "buttons",
+    "name": "button-arrow-right-normal",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-arrow-right-normal.png",
+    "width": 106,
+    "height": 103,
+    "stateGroup": "keycap-md2"
+  },
+  {
+    "group": "buttons",
+    "name": "button-arrow-right-pressed",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-arrow-right-pressed.png",
+    "width": 106,
+    "height": 103,
+    "stateGroup": "keycap-md2"
+  },
+  {
+    "group": "buttons",
+    "name": "notification-badge",
+    "path": "/assets/ui/worldx-wood/generated/buttons/notification-badge.png",
+    "width": 111,
+    "height": 110,
+    "stateGroup": null
+  },
+  {
+    "group": "buttons",
+    "name": "button-close-normal",
+    "path": "/assets/ui/worldx-wood/generated/buttons/button-close-normal.png",
+    "width": 80,
+    "height": 78,
+    "stateGroup": null
+  },
+  {
+    "group": "hud",
+    "name": "world-status-frame",
+    "path": "/assets/ui/worldx-wood/generated/hud/world-status-frame.png",
+    "width": 766,
+    "height": 278,
+    "stateGroup": null
+  },
+  {
+    "group": "hud",
+    "name": "controlled-character-frame",
+    "path": "/assets/ui/worldx-wood/generated/hud/controlled-character-frame.png",
+    "width": 271,
+    "height": 434,
+    "stateGroup": null
+  },
+  {
+    "group": "hud",
+    "name": "quest-tracker-frame",
+    "path": "/assets/ui/worldx-wood/generated/hud/quest-tracker-frame.png",
+    "width": 711,
+    "height": 262,
+    "stateGroup": null
+  },
+  {
+    "group": "hud",
+    "name": "portrait-frame-round",
+    "path": "/assets/ui/worldx-wood/generated/hud/portrait-frame-round.png",
+    "width": 213,
+    "height": 226,
+    "stateGroup": null
+  },
+  {
+    "group": "hud",
+    "name": "world-thumbnail-frame",
+    "path": "/assets/ui/worldx-wood/generated/hud/world-thumbnail-frame.png",
+    "width": 208,
+    "height": 205,
+    "stateGroup": null
+  },
+  {
+    "group": "hud",
+    "name": "hp-track",
+    "path": "/assets/ui/worldx-wood/generated/hud/hp-track.png",
+    "width": 514,
+    "height": 65,
+    "stateGroup": "hud-track"
+  },
+  {
+    "group": "hud",
+    "name": "stamina-track",
+    "path": "/assets/ui/worldx-wood/generated/hud/stamina-track.png",
+    "width": 514,
+    "height": 65,
+    "stateGroup": "hud-track"
+  },
+  {
+    "group": "hud",
+    "name": "progress-track",
+    "path": "/assets/ui/worldx-wood/generated/hud/progress-track.png",
+    "width": 514,
+    "height": 65,
+    "stateGroup": "hud-track"
+  },
+  {
+    "group": "hud",
+    "name": "coin-value-frame",
+    "path": "/assets/ui/worldx-wood/generated/hud/coin-value-frame.png",
+    "width": 429,
+    "height": 110,
+    "stateGroup": null
+  },
+  {
+    "group": "hud",
+    "name": "tutorial-hint-frame",
+    "path": "/assets/ui/worldx-wood/generated/hud/tutorial-hint-frame.png",
+    "width": 676,
+    "height": 128,
+    "stateGroup": null
+  },
+  {
+    "group": "hud",
+    "name": "quest-entry-button",
+    "path": "/assets/ui/worldx-wood/generated/hud/quest-entry-button.png",
+    "width": 199,
+    "height": 93,
+    "stateGroup": null
+  },
+  {
+    "group": "hud",
+    "name": "event-tab-frame",
+    "path": "/assets/ui/worldx-wood/generated/hud/event-tab-frame.png",
+    "width": 139,
+    "height": 131,
+    "stateGroup": null
+  },
+  {
+    "group": "dialogue",
+    "name": "character-anchor-frame",
+    "path": "/assets/ui/worldx-wood/generated/dialogue/character-anchor-frame.png",
+    "width": 258,
+    "height": 376,
+    "stateGroup": null
+  },
+  {
+    "group": "dialogue",
+    "name": "character-name-tag",
+    "path": "/assets/ui/worldx-wood/generated/dialogue/character-name-tag.png",
+    "width": 235,
+    "height": 108,
+    "stateGroup": null
+  },
+  {
+    "group": "dialogue",
+    "name": "dialogue-speech-bubble",
+    "path": "/assets/ui/worldx-wood/generated/dialogue/dialogue-speech-bubble.png",
+    "width": 238,
+    "height": 163,
+    "stateGroup": null
+  },
+  {
+    "group": "dialogue",
+    "name": "dialogue-frame",
+    "path": "/assets/ui/worldx-wood/generated/dialogue/dialogue-frame.png",
+    "width": 663,
+    "height": 371,
+    "stateGroup": null
+  },
+  {
+    "group": "dialogue",
+    "name": "dialogue-option-normal",
+    "path": "/assets/ui/worldx-wood/generated/dialogue/dialogue-option-normal.png",
+    "width": 192,
+    "height": 98,
+    "stateGroup": "dlg-option"
+  },
+  {
+    "group": "dialogue",
+    "name": "dialogue-portrait-frame",
+    "path": "/assets/ui/worldx-wood/generated/dialogue/dialogue-portrait-frame.png",
+    "width": 223,
+    "height": 212,
+    "stateGroup": null
+  },
+  {
+    "group": "dialogue",
+    "name": "dialogue-option-hover",
+    "path": "/assets/ui/worldx-wood/generated/dialogue/dialogue-option-hover.png",
+    "width": 192,
+    "height": 98,
+    "stateGroup": "dlg-option"
+  },
+  {
+    "group": "dialogue",
+    "name": "dialogue-name-plaque",
+    "path": "/assets/ui/worldx-wood/generated/dialogue/dialogue-name-plaque.png",
+    "width": 246,
+    "height": 103,
+    "stateGroup": null
+  },
+  {
+    "group": "dialogue",
+    "name": "dialogue-option-selected",
+    "path": "/assets/ui/worldx-wood/generated/dialogue/dialogue-option-selected.png",
+    "width": 192,
+    "height": 98,
+    "stateGroup": "dlg-option"
+  },
+  {
+    "group": "dialogue",
+    "name": "dialogue-option-disabled",
+    "path": "/assets/ui/worldx-wood/generated/dialogue/dialogue-option-disabled.png",
+    "width": 192,
+    "height": 98,
+    "stateGroup": "dlg-option"
+  },
+  {
+    "group": "dialogue",
+    "name": "quest-offer-frame",
+    "path": "/assets/ui/worldx-wood/generated/dialogue/quest-offer-frame.png",
+    "width": 384,
+    "height": 386,
+    "stateGroup": null
+  },
+  {
+    "group": "dialogue",
+    "name": "dialogue-continue-01",
+    "path": "/assets/ui/worldx-wood/generated/dialogue/dialogue-continue-01.png",
+    "width": 86,
+    "height": 84,
+    "stateGroup": "dlg-continue"
+  },
+  {
+    "group": "dialogue",
+    "name": "dialogue-continue-02",
+    "path": "/assets/ui/worldx-wood/generated/dialogue/dialogue-continue-02.png",
+    "width": 86,
+    "height": 84,
+    "stateGroup": "dlg-continue"
+  },
+  {
+    "group": "dialogue",
+    "name": "dialogue-continue-03",
+    "path": "/assets/ui/worldx-wood/generated/dialogue/dialogue-continue-03.png",
+    "width": 86,
+    "height": 84,
+    "stateGroup": "dlg-continue"
+  },
+  {
+    "group": "dialogue",
+    "name": "character-selection-ring",
+    "path": "/assets/ui/worldx-wood/generated/dialogue/character-selection-ring.png",
+    "width": 245,
+    "height": 244,
+    "stateGroup": null
+  },
+  {
+    "group": "dialogue",
+    "name": "character-selection-corner-tl",
+    "path": "/assets/ui/worldx-wood/generated/dialogue/character-selection-corner-tl.png",
+    "width": 66,
+    "height": 67,
+    "stateGroup": "sel-corner"
+  },
+  {
+    "group": "dialogue",
+    "name": "character-selection-corner-bl",
+    "path": "/assets/ui/worldx-wood/generated/dialogue/character-selection-corner-bl.png",
+    "width": 66,
+    "height": 67,
+    "stateGroup": "sel-corner"
+  },
+  {
+    "group": "dialogue",
+    "name": "character-selection-corner-tr",
+    "path": "/assets/ui/worldx-wood/generated/dialogue/character-selection-corner-tr.png",
+    "width": 66,
+    "height": 67,
+    "stateGroup": "sel-corner"
+  },
+  {
+    "group": "dialogue",
+    "name": "character-selection-corner-br",
+    "path": "/assets/ui/worldx-wood/generated/dialogue/character-selection-corner-br.png",
+    "width": 66,
+    "height": 67,
+    "stateGroup": "sel-corner"
+  },
+  {
+    "group": "shop",
+    "name": "shop-window-frame",
+    "path": "/assets/ui/worldx-wood/generated/shop/shop-window-frame.png",
+    "width": 676,
+    "height": 679,
+    "stateGroup": null
+  },
+  {
+    "group": "shop",
+    "name": "item-details-frame",
+    "path": "/assets/ui/worldx-wood/generated/shop/item-details-frame.png",
+    "width": 515,
+    "height": 264,
+    "stateGroup": null
+  },
+  {
+    "group": "shop",
+    "name": "goods-row-normal",
+    "path": "/assets/ui/worldx-wood/generated/shop/goods-row-normal.png",
+    "width": 513,
+    "height": 124,
+    "stateGroup": "goods-row"
+  },
+  {
+    "group": "shop",
+    "name": "goods-row-hover",
+    "path": "/assets/ui/worldx-wood/generated/shop/goods-row-hover.png",
+    "width": 513,
+    "height": 124,
+    "stateGroup": "goods-row"
+  },
+  {
+    "group": "shop",
+    "name": "goods-row-selected",
+    "path": "/assets/ui/worldx-wood/generated/shop/goods-row-selected.png",
+    "width": 513,
+    "height": 124,
+    "stateGroup": "goods-row"
+  },
+  {
+    "group": "shop",
+    "name": "goods-row-disabled",
+    "path": "/assets/ui/worldx-wood/generated/shop/goods-row-disabled.png",
+    "width": 513,
+    "height": 124,
+    "stateGroup": "goods-row"
+  },
+  {
+    "group": "shop",
+    "name": "item-slot-empty",
+    "path": "/assets/ui/worldx-wood/generated/shop/item-slot-empty.png",
+    "width": 127,
+    "height": 127,
+    "stateGroup": "item-slot"
+  },
+  {
+    "group": "shop",
+    "name": "item-slot-normal",
+    "path": "/assets/ui/worldx-wood/generated/shop/item-slot-normal.png",
+    "width": 127,
+    "height": 127,
+    "stateGroup": "item-slot"
+  },
+  {
+    "group": "shop",
+    "name": "item-slot-hover",
+    "path": "/assets/ui/worldx-wood/generated/shop/item-slot-hover.png",
+    "width": 127,
+    "height": 127,
+    "stateGroup": "item-slot"
+  },
+  {
+    "group": "shop",
+    "name": "item-slot-selected",
+    "path": "/assets/ui/worldx-wood/generated/shop/item-slot-selected.png",
+    "width": 127,
+    "height": 127,
+    "stateGroup": "item-slot"
+  },
+  {
+    "group": "shop",
+    "name": "item-slot-disabled",
+    "path": "/assets/ui/worldx-wood/generated/shop/item-slot-disabled.png",
+    "width": 127,
+    "height": 127,
+    "stateGroup": "item-slot"
+  },
+  {
+    "group": "shop",
+    "name": "inventory-capacity-frame",
+    "path": "/assets/ui/worldx-wood/generated/shop/inventory-capacity-frame.png",
+    "width": 317,
+    "height": 94,
+    "stateGroup": null
+  },
+  {
+    "group": "shop",
+    "name": "shop-section-title",
+    "path": "/assets/ui/worldx-wood/generated/shop/shop-section-title.png",
+    "width": 323,
+    "height": 89,
+    "stateGroup": null
+  },
+  {
+    "group": "shop",
+    "name": "goods-divider",
+    "path": "/assets/ui/worldx-wood/generated/shop/goods-divider.png",
+    "width": 654,
+    "height": 38,
+    "stateGroup": null
+  },
+  {
+    "group": "shop",
+    "name": "price-tag-frame",
+    "path": "/assets/ui/worldx-wood/generated/shop/price-tag-frame.png",
+    "width": 225,
+    "height": 84,
+    "stateGroup": null
+  },
+  {
+    "group": "shop",
+    "name": "reputation-neutral-frame",
+    "path": "/assets/ui/worldx-wood/generated/shop/reputation-neutral-frame.png",
+    "width": 323,
+    "height": 89,
+    "stateGroup": null
+  },
+  {
+    "group": "shop",
+    "name": "reputation-friendly-frame",
+    "path": "/assets/ui/worldx-wood/generated/shop/reputation-friendly-frame.png",
+    "width": 120,
+    "height": 78,
+    "stateGroup": null
+  },
+  {
+    "group": "shop",
+    "name": "quantity-stepper-frame",
+    "path": "/assets/ui/worldx-wood/generated/shop/quantity-stepper-frame.png",
+    "width": 171,
+    "height": 89,
+    "stateGroup": null
+  },
+  {
+    "group": "shop",
+    "name": "reputation-wary-frame",
+    "path": "/assets/ui/worldx-wood/generated/shop/reputation-wary-frame.png",
+    "width": 119,
+    "height": 77,
+    "stateGroup": null
+  },
+  {
+    "group": "shop",
+    "name": "reputation-coin-frame",
+    "path": "/assets/ui/worldx-wood/generated/shop/reputation-coin-frame.png",
+    "width": 119,
+    "height": 78,
+    "stateGroup": null
+  },
+  {
+    "group": "shop",
+    "name": "scrollbar-track",
+    "path": "/assets/ui/worldx-wood/generated/shop/scrollbar-track.png",
+    "width": 48,
+    "height": 343,
+    "stateGroup": null
+  },
+  {
+    "group": "shop",
+    "name": "scrollbar-thumb-normal",
+    "path": "/assets/ui/worldx-wood/generated/shop/scrollbar-thumb-normal.png",
+    "width": 50,
+    "height": 246,
+    "stateGroup": "scroll-thumb"
+  },
+  {
+    "group": "shop",
+    "name": "scrollbar-thumb-hover",
+    "path": "/assets/ui/worldx-wood/generated/shop/scrollbar-thumb-hover.png",
+    "width": 50,
+    "height": 246,
+    "stateGroup": "scroll-thumb"
+  },
+  {
+    "group": "quests",
+    "name": "quest-journal-frame",
+    "path": "/assets/ui/worldx-wood/generated/quests/quest-journal-frame.png",
+    "width": 1049,
+    "height": 542,
+    "stateGroup": null
+  },
+  {
+    "group": "quests",
+    "name": "quest-row-normal",
+    "path": "/assets/ui/worldx-wood/generated/quests/quest-row-normal.png",
+    "width": 300,
+    "height": 109,
+    "stateGroup": "quest-row"
+  },
+  {
+    "group": "quests",
+    "name": "quest-row-hover",
+    "path": "/assets/ui/worldx-wood/generated/quests/quest-row-hover.png",
+    "width": 300,
+    "height": 109,
+    "stateGroup": "quest-row"
+  },
+  {
+    "group": "quests",
+    "name": "quest-row-selected",
+    "path": "/assets/ui/worldx-wood/generated/quests/quest-row-selected.png",
+    "width": 300,
+    "height": 109,
+    "stateGroup": "quest-row"
+  },
+  {
+    "group": "quests",
+    "name": "quest-row-completed",
+    "path": "/assets/ui/worldx-wood/generated/quests/quest-row-completed.png",
+    "width": 300,
+    "height": 109,
+    "stateGroup": "quest-row"
+  },
+  {
+    "group": "quests",
+    "name": "quest-section-inactive",
+    "path": "/assets/ui/worldx-wood/generated/quests/quest-section-inactive.png",
+    "width": 554,
+    "height": 89,
+    "stateGroup": "quest-section"
+  },
+  {
+    "group": "quests",
+    "name": "quest-section-active",
+    "path": "/assets/ui/worldx-wood/generated/quests/quest-section-active.png",
+    "width": 554,
+    "height": 89,
+    "stateGroup": "quest-section"
+  },
+  {
+    "group": "quests",
+    "name": "quest-objective-row",
+    "path": "/assets/ui/worldx-wood/generated/quests/quest-objective-row.png",
+    "width": 449,
+    "height": 118,
+    "stateGroup": null
+  },
+  {
+    "group": "quests",
+    "name": "quest-reward-frame",
+    "path": "/assets/ui/worldx-wood/generated/quests/quest-reward-frame.png",
+    "width": 363,
+    "height": 154,
+    "stateGroup": null
+  },
+  {
+    "group": "quests",
+    "name": "quest-track-button",
+    "path": "/assets/ui/worldx-wood/generated/quests/quest-track-button.png",
+    "width": 245,
+    "height": 82,
+    "stateGroup": null
+  },
+  {
+    "group": "quests",
+    "name": "icon-quest-active",
+    "path": "/assets/ui/worldx-wood/generated/quests/icon-quest-active.png",
+    "width": 127,
+    "height": 150,
+    "stateGroup": null
+  },
+  {
+    "group": "quests",
+    "name": "icon-quest-complete",
+    "path": "/assets/ui/worldx-wood/generated/quests/icon-quest-complete.png",
+    "width": 117,
+    "height": 98,
+    "stateGroup": null
+  },
+  {
+    "group": "quests",
+    "name": "icon-quest-talk",
+    "path": "/assets/ui/worldx-wood/generated/quests/icon-quest-talk.png",
+    "width": 122,
+    "height": 103,
+    "stateGroup": null
+  },
+  {
+    "group": "quests",
+    "name": "icon-quest-collect",
+    "path": "/assets/ui/worldx-wood/generated/quests/icon-quest-collect.png",
+    "width": 100,
+    "height": 104,
+    "stateGroup": null
+  },
+  {
+    "group": "quests",
+    "name": "icon-quest-deliver",
+    "path": "/assets/ui/worldx-wood/generated/quests/icon-quest-deliver.png",
+    "width": 110,
+    "height": 105,
+    "stateGroup": null
+  },
+  {
+    "group": "quests",
+    "name": "icon-map-location",
+    "path": "/assets/ui/worldx-wood/generated/quests/icon-map-location.png",
+    "width": 81,
+    "height": 113,
+    "stateGroup": null
+  },
+  {
+    "group": "quests",
+    "name": "icon-track-pin",
+    "path": "/assets/ui/worldx-wood/generated/quests/icon-track-pin.png",
+    "width": 76,
+    "height": 125,
+    "stateGroup": null
+  },
+  {
+    "group": "quests",
+    "name": "quest-complete-toast",
+    "path": "/assets/ui/worldx-wood/generated/quests/quest-complete-toast.png",
+    "width": 760,
+    "height": 139,
+    "stateGroup": null
+  },
+  {
+    "group": "icons",
+    "name": "icon-menu",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-menu.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-pause",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-pause.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-play",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-play.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-speed",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-speed.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-world-map",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-world-map.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-character",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-character.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-inventory",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-inventory.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-scroll",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-scroll.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-book",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-book.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-dialogue",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-dialogue.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-swap-character",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-swap-character.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-attack",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-attack.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-heart",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-heart.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-stamina",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-stamina.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-coin",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-coin.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-location",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-location.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-footprints",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-footprints.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-pendant",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-pendant.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-spellbook",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-spellbook.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-settings",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-settings.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-language",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-language.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-timeline",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-timeline.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-god-mode",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-god-mode.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-tools",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-tools.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-warning-sign",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-warning-sign.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-warning",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-warning.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-success",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-success.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-error",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-error.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-info",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-info.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-emote-happy",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-emote-happy.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-emote-neutral",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-emote-neutral.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  },
+  {
+    "group": "icons",
+    "name": "icon-emote-angry",
+    "path": "/assets/ui/worldx-wood/generated/icons/icon-emote-angry.png",
+    "width": 165,
+    "height": 165,
+    "stateGroup": "icon"
+  }
+]
