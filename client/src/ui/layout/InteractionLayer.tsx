@@ -6,8 +6,8 @@ import { useInteractionController } from "../input/InteractionController";
 //   - useInteractionBusBridge: single character_clicked / map_changed bridge.
 //   - useGameShortcuts: the ONE top-level keyboard arbiter (Esc/Q/E/F + WASD
 //     editable/dialogue guards).
-// The "[F] interact" affordance now lives next to the selected NPC (ContextLayer
-// CharacterNameTag + InteractionPrompt), not in a bottom-center bar.
+// The "[F] 互动" affordance lives next to the selected NPC (ContextLayer
+// InteractionPrompt), not in a bottom-center bar.
 export function InteractionLayer() {
   useInteractionBusBridge();
   const { requestInteraction } = useInteractionController();

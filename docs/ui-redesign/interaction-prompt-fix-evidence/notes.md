@@ -2,6 +2,10 @@
 
 只解决两点（非新功能）：互动提示过大、F 无法发起对话。真实 dev server `:3200`。
 
+## 追加修正（按反馈）
+- 选中人物**不再加任何框/姓名牌**——只有脚下的黄色选择环（`CharacterSelectionMarker`）。删除了 `CharacterNameTag`。`selection-ring-only` 截图：未附身单击 → name tag `0` / sel-tag `0` / prompt `0`，仅黄圈（白色 Owen/Tobias/Alaric 是游戏自带的角色名标签，非本 UI）。
+- `[F]` 提示改为**纯文字** `[F] 互动`（无木质键帽贴图、无框、无 panel）。`f-plain-text` 截图：附身+靠近 → prompt `1`，文本恰为 `"[F] 互动"`。
+
 ## 互动提示 → 极简键位
 - `no-large-card`：单击 NPC（未附身）→ 只有选择环 + 小姓名牌（计数：name tag 1 / anchor card 0 / prompt 0）。
 - `minimal-f-prompt` / `minimal-f-prompt-zoom`：附身 + 选中目标 + 在距离内 → NPC 旁只有一个极小的 `F` 键帽（`prompt count: 1`，**`prompt text: "F"`** —— 无“互动”二字、无羊皮纸/木框卡片、无 PixelPanel/大型 NineSliceFrame，仅 28×28 的 `KeyboardHint` 键帽）。

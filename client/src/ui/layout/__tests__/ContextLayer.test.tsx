@@ -65,44 +65,40 @@ afterEach(() => {
 });
 
 describe("ContextLayer (minimal selection)", () => {
-  it("single-click shows only the marker + name tag, never the large anchor card", async () => {
+  it("single-click shows only the foot ring — no name tag, no box, no card", async () => {
     setScene({ hero: { x: 0, y: 0 }, npc: { x: 30, y: 0 } });
     setControl(null);
-    setup();
-    await screen.findByTestId("character-name-tag");
-    expect(screen.getByText("Bramble")).toBeInTheDocument();
-    expect(screen.getByTestId("character-name-tag")).toBeInTheDocument();
-    expect(document.querySelector(".wx-selection-marker")).toBeTruthy();
-    // No large card / its fields.
+    const { container } = setup();
+    await waitFor(() => expect(container.querySelector(".wx-selection-marker")).toBeTruthy());
+    expect(screen.queryByTestId("character-name-tag")).not.toBeInTheDocument();
+    expect(screen.queryByText("Bramble")).not.toBeInTheDocument(); // no name box
     expect(screen.queryByTestId("character-anchor-card")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("anchor-details")).not.toBeInTheDocument();
-    expect(screen.queryByText("vendor")).not.toBeInTheDocument(); // role hidden
+    expect(screen.queryByTestId("interaction-prompt")).not.toBeInTheDocument(); // not possessing
   });
 
   it("does NOT show the F prompt when not possessing", async () => {
     setScene({ hero: { x: 0, y: 0 }, npc: { x: 30, y: 0 } });
     setControl(null);
-    setup();
-    await screen.findByTestId("character-name-tag");
+    const { container } = setup();
+    await waitFor(() => expect(container.querySelector(".wx-selection-marker")).toBeTruthy());
     expect(screen.queryByTestId("interaction-prompt")).not.toBeInTheDocument();
   });
 
-  it("shows the compact [F] prompt only when possessing AND in range", async () => {
+  it("shows a plain [F] text prompt only when possessing AND in range", async () => {
     setScene({ hero: { x: 0, y: 0 }, npc: { x: 30, y: 0 } });
     setControl("hero", 0, 0);
     setup();
     await waitFor(() => expect(screen.getByTestId("interaction-prompt")).toBeInTheDocument());
-    // Keycap-only: just "F", no label text.
-    expect(screen.getByTestId("interaction-prompt").textContent).toBe("F");
+    expect(screen.getByTestId("interaction-prompt").textContent).toContain("[F]");
   });
 
   it("hides the F prompt when possessing but out of range", async () => {
     setScene({ hero: { x: 0, y: 0 }, npc: { x: 9999, y: 0 } });
     setControl("hero", 0, 0);
-    setup();
-    await screen.findByTestId("character-name-tag");
+    const { container } = setup();
+    await waitFor(() => expect(container.querySelector(".wx-selection-marker")).toBeTruthy());
     // Give the nearby poll a tick; prompt must stay absent.
-    await new Promise((r) => setTimeout(r, 50));
+    await new Promise((r) => setTimeout(r, 60));
     expect(screen.queryByTestId("interaction-prompt")).not.toBeInTheDocument();
   });
 });
