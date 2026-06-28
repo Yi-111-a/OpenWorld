@@ -7,11 +7,11 @@
 // are both world/sprite pixel coordinates (same space). Screen coordinates are
 // NEVER mixed in here.
 
-/** UI-only "close enough to talk" radius, in world pixels. Chosen generously
- * (≈4× the door auto-travel trigger radius of 36px) so the prompt appears
- * before bodies overlap; the server does no distance check, so this only
+/** UI-only "close enough to talk" radius, in world pixels. NPCs wander
+ * client-side, so a tight radius made F hard to land; widened to a comfortable
+ * "in the same spot" distance. The server does no distance check, so this only
  * gates the affordance, never the action. */
-export const INTERACTION_RADIUS_PX = 160;
+export const INTERACTION_RADIUS_PX = 320;
 
 export interface Positioned {
   mapId?: string | null;

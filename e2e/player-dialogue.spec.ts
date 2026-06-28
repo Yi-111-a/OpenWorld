@@ -15,7 +15,7 @@ import {
 // env 门控：仅 WX_E2E=1 时运行；需可玩世界 + 浏览器。
 
 const E2E_ENABLED = process.env.WX_E2E === "1";
-const INTERACTION_RADIUS_PX = 160; // 与 client/src/ui/utils/interaction-distance.ts 同步
+const INTERACTION_RADIUS_PX = 320; // 与 client/src/ui/utils/interaction-distance.ts 同步
 
 /** 由两个真实角色的 world/screen 坐标反推 world→screen 仿射（缩放+偏移），用于点击任意地面点。 */
 async function deriveWorldToScreen(page: Page) {
