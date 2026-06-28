@@ -506,6 +506,44 @@
         "fast": "Fast",
         "instant": "Instant"
       }
+    },
+    "shop": {
+      "title": "Shop",
+      "merchant": "Merchant",
+      "goods": "Goods",
+      "inventory": "My Pack",
+      "gold": "Gold",
+      "price": "Price",
+      "basePrice": "Base",
+      "stock": "Stock",
+      "buy": "Buy",
+      "sell": "Sell",
+      "use": "Use",
+      "close": "Leave",
+      "noGoods": "Nothing for sale",
+      "emptyBag": "Your pack is empty",
+      "loading": "Tending the stall…",
+      "reputation": "Standing",
+      "boughtToast": "Bought \"{{name}}\"",
+      "soldToast": "Sold \"{{name}}\"",
+      "usedToast": "Used \"{{name}}\"",
+      "errors": {
+        "insufficient_gold": "Not enough gold",
+        "insufficient_stock": "Not enough in stock",
+        "insufficient_items": "You don't have that many",
+        "inventory_full": "Your pack is full",
+        "invalid_quantity": "Invalid quantity",
+        "item_not_found": "The merchant has no such good",
+        "not_owned": "You don't have that item",
+        "not_usable": "That item can't be used",
+        "too_far": "Too far away — step closer",
+        "different_map": "You're not in the same place",
+        "not_controlled": "Only a possessed character can trade",
+        "low_reputation": "They won't trade with you",
+        "vendorGone": "The merchant has left",
+        "network": "A network problem occurred",
+        "generic": "The trade did not go through"
+      }
     }
   }
 }

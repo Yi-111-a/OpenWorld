@@ -506,6 +506,44 @@
         "fast": "快",
         "instant": "瞬显"
       }
+    },
+    "shop": {
+      "title": "商铺",
+      "merchant": "摊主",
+      "goods": "货品",
+      "inventory": "我的背包",
+      "gold": "金币",
+      "price": "单价",
+      "basePrice": "原价",
+      "stock": "存货",
+      "buy": "买入",
+      "sell": "卖出",
+      "use": "使用",
+      "close": "离开",
+      "noGoods": "暂无货品",
+      "emptyBag": "背包空空如也",
+      "loading": "正在打理摊子…",
+      "reputation": "声望",
+      "boughtToast": "买下了「{{name}}」",
+      "soldToast": "卖出了「{{name}}」",
+      "usedToast": "用了「{{name}}」",
+      "errors": {
+        "insufficient_gold": "金币不够",
+        "insufficient_stock": "存货不足",
+        "insufficient_items": "你没有这么多",
+        "inventory_full": "背包已满",
+        "invalid_quantity": "数量不对",
+        "item_not_found": "摊主没有这件货",
+        "not_owned": "背包里没有这件物品",
+        "not_usable": "这件物品不能使用",
+        "too_far": "离得太远了，先走近些",
+        "different_map": "你们不在同一处",
+        "not_controlled": "只有被控角色可交易",
+        "low_reputation": "对方不愿与你交易",
+        "vendorGone": "摊主离开了",
+        "network": "网络出了点问题",
+        "generic": "交易没有成功"
+      }
     }
   }
 }

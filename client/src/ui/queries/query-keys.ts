@@ -9,4 +9,8 @@ export const queryKeys = {
   needs: (id: string) => ["needs", id] as const,
   inventory: (id: string) => ["inventory", id] as const,
   quests: (id: string) => ["quests", id] as const,
+  // Per-(vendor, buyer): a control switch must never serve another buyer's
+  // reputation-adjusted prices/gold for the same vendor.
+  vendor: (vendorId: string, buyerId: string) => ["vendor", vendorId, buyerId] as const,
+  reputation: (holderId: string, towardId: string) => ["reputation", holderId, towardId] as const,
 };

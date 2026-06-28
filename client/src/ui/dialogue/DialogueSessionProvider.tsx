@@ -25,7 +25,11 @@ import {
   type PendingInteraction,
 } from "./dialogue-adapter";
 import { DedupeCache } from "./dialogue-fingerprint";
-import { ACTIVE_DIALOGUE_KINDS, type DialogueSession } from "./dialogue-types";
+import {
+  ACTIVE_DIALOGUE_KINDS,
+  type DialogueOption,
+  type DialogueSession,
+} from "./dialogue-types";
 
 // THE single owner of the one active DialogueSession (Phase 4). Subscribes to
 // the bus only (no second dialogue history elsewhere drives the box):
@@ -54,6 +58,9 @@ export interface DialogueSessionValue {
   advance: () => void;
   chooseOption: (optionId: string) => void;
   close: (reason?: string) => void;
+  /** Inject transitional options derived from REAL data (vendor/quest) into the
+   * live session. Used by the dialogue enrichers — never fabricated choices. */
+  setOptions: (options: DialogueOption[]) => void;
 }
 
 const Ctx = createContext<DialogueSessionValue | null>(null);
@@ -202,13 +209,17 @@ export function DialogueSessionProvider({ children }: { children: ReactNode }) {
     if (sessionRef.current) dispatch({ type: "close" });
   }, []);
   const chooseOption = useCallback((_optionId: string) => {
-    // Option execution lands in Phase 4B (DialogueActionAdapter). Here we only
-    // own the session; the adapter will call close()/advance() as needed.
+    // Option execution lands in DialogueActionAdapter. Here we only own the
+    // session; the adapter calls close()/advance() as needed.
   }, []);
+  const setOptions = useCallback(
+    (options: DialogueOption[]) => dispatch({ type: "setOptions", options }),
+    [],
+  );
 
   const value = useMemo<DialogueSessionValue>(
-    () => ({ session, advance, chooseOption, close }),
-    [session, advance, chooseOption, close],
+    () => ({ session, advance, chooseOption, close, setOptions }),
+    [session, advance, chooseOption, close, setOptions],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

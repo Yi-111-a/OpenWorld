@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { worldxWoodAssets } from "../../theme/worldx-wood-assets";
 import { NineSliceFrame } from "../primitives/NineSliceFrame";
 import { useDialogueSession } from "../../dialogue/DialogueSessionProvider";
+import { useInteractionUiState } from "../../state/InteractionUiProvider";
 import {
   currentSpeaker,
   currentTurn,
@@ -49,6 +50,11 @@ export interface DialogueBoxProps {
 export function DialogueBox({ onAction }: DialogueBoxProps) {
   const { t } = useTranslation();
   const { session, advance, close } = useDialogueSession();
+  const { mode } = useInteractionUiState();
+  // Never render the box behind a shop / quest-journal overlay: the dialogue
+  // session may still be finalising (close animation) when we hand off to the
+  // shop, and the two must never be on screen together.
+  const overlayTookOver = mode === "shop" || mode === "quest_journal";
 
   const reducedMotion = useMemo(
     () =>
@@ -148,7 +154,7 @@ export function DialogueBox({ onAction }: DialogueBoxProps) {
   );
   useRegisterDialogueInput(handlers);
 
-  if (!session) return null;
+  if (!session || overlayTookOver) return null;
 
   const backdrop = BACKDROP[session.kind] ?? "subtle";
   const closing = session.status === "completing" || session.status === "closed" || session.status === "error";

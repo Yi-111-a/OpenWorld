@@ -1,21 +1,31 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useHudLegacyActions } from "../../hooks/useHudLegacyActions";
+import { useInteractionUiActions } from "../../state/InteractionUiProvider";
+import { isRedesignedShopWindowEnabled } from "../../config/ui-features";
 import { useToast } from "../primitives";
 import type { DialogueAction } from "../../dialogue/dialogue-types";
 import type { DialogueActionResult } from "../../dialogue/dialogue-actions";
 import { DialogueBox } from "./DialogueBox";
 
-// Unified dialogue action executor (Phase 4). The ONLY place that turns a chosen
-// DialogueAction into a side effect, via explicit callback bridges — never by
-// reaching into AppContent internals or running arbitrary strings.
+// Unified dialogue action executor (Phase 4, extended Phase 5). The ONLY place
+// that turns a chosen DialogueAction into a side effect, via explicit callback
+// bridges — never by reaching into AppContent internals or running strings.
 //   continue/close → handled locally by the box (here for completeness)
-//   open_shop      → legacy ShopPanel bridge (Phase 5 replaces it); closes first
-//   accept/complete quest, attack, custom → unsupported in Phase 4 (no fake
-//                    success): a friendly toast, session stays open.
+//   open_shop      → redesigned: enter the `shop` interaction mode (the
+//                    ShopWindow owns the world-pause lease); legacy fallback:
+//                    the old ShopPanel bridge. Either way the dialogue closes.
+//   accept/complete quest, attack, custom → unsupported here (Phase 6 wires
+//                    quests): a friendly toast, session stays open. No fake ok.
+export interface DialogueActionDeps {
+  openShopRedesigned: (npcId: string) => void;
+  openShopLegacy: (npcId: string) => void;
+  useRedesignedShop: boolean;
+  notifyUnsupported: () => void;
+}
+
 export function buildDialogueActionExecutor(
-  legacy: { openShop: (npcId: string) => void },
-  notifyUnsupported: () => void,
+  deps: DialogueActionDeps,
 ): (action: DialogueAction) => Promise<DialogueActionResult> {
   return async (action) => {
     switch (action.type) {
@@ -24,7 +34,8 @@ export function buildDialogueActionExecutor(
       case "close":
         return { ok: true, closeSession: true };
       case "open_shop":
-        legacy.openShop(action.npcId);
+        if (deps.useRedesignedShop) deps.openShopRedesigned(action.npcId);
+        else deps.openShopLegacy(action.npcId);
         return { ok: true, closeSession: true };
       case "show_quest_offer":
         return { ok: true }; // read-only summary rendered in the box
@@ -33,7 +44,7 @@ export function buildDialogueActionExecutor(
       case "attack":
       case "custom":
       default:
-        notifyUnsupported();
+        deps.notifyUnsupported();
         return { ok: false, errorKey: "ui.dialogue.unavailable" };
     }
   };
@@ -43,14 +54,20 @@ export function buildDialogueActionExecutor(
 export function DialogueActionAdapter() {
   const { t } = useTranslation();
   const legacy = useHudLegacyActions();
+  const interaction = useInteractionUiActions();
   const { toast } = useToast();
+  const [useRedesignedShop] = useState(() => isRedesignedShopWindowEnabled());
 
   const onAction = useCallback(
     (action: DialogueAction) =>
-      buildDialogueActionExecutor(legacy, () =>
-        toast({ variant: "info", title: t("ui.dialogue.unavailable") }),
-      )(action),
-    [legacy, toast, t],
+      buildDialogueActionExecutor({
+        openShopRedesigned: (npcId) => interaction.openShop(npcId),
+        openShopLegacy: (npcId) => legacy.openShop(npcId),
+        useRedesignedShop,
+        notifyUnsupported: () =>
+          toast({ variant: "info", title: t("ui.dialogue.unavailable") }),
+      })(action),
+    [legacy, interaction, useRedesignedShop, toast, t],
   );
 
   return <DialogueBox onAction={onAction} />;

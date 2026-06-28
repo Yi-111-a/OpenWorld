@@ -1,0 +1,149 @@
+/* Phase 5A ShopWindow overlay. A full-bleed blocking layer (the world is frozen
+   behind it). The responsive two-column wood polish lands in Phase 5B; this is
+   the functional layout that exercises the whole trade API. */
+
+.wx-shop-root {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+.wx-shop-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 12, 6, 0.55);
+}
+
+.wx-shop-window {
+  position: relative;
+  width: min(720px, 92vw);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: #f4e9d2;
+}
+
+.wx-shop-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wx-shop-header__id {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.wx-shop-occupation {
+  font-weight: 700;
+  font-size: 1.05rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wx-shop-rep {
+  font-size: 0.8rem;
+  padding: 2px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.wx-shop-rep--friendly { background: rgba(96, 160, 80, 0.35); }
+.wx-shop-rep--neutral { background: rgba(150, 140, 110, 0.35); }
+.wx-shop-rep--wary { background: rgba(170, 80, 60, 0.4); }
+
+.wx-shop-gold {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.wx-shop-cols {
+  display: flex;
+  gap: 16px;
+  min-height: 0;
+  flex: 1;
+}
+
+.wx-shop-col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wx-shop-col__title {
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+
+.wx-shop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  max-height: 52vh;
+  padding-right: 4px;
+}
+
+.wx-shop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  background: rgba(0, 0, 0, 0.18);
+  border-radius: 6px;
+}
+
+.wx-shop-row__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wx-shop-row__name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wx-shop-row__meta {
+  font-size: 0.78rem;
+  opacity: 0.78;
+}
+
+.wx-shop-row__actions {
+  display: flex;
+  gap: 6px;
+}
+
+.wx-shop-state {
+  margin: 4px 2px;
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+.wx-shop-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 768px) {
+  .wx-shop-cols {
+    flex-direction: column;
+  }
+  .wx-shop-list {
+    max-height: 30vh;
+  }
+}
