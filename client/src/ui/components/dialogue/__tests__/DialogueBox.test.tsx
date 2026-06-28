@@ -110,6 +110,21 @@ describe("DialogueBox", () => {
     expect(screen.queryByTestId("dialogue-box")).not.toBeInTheDocument();
   });
 
+  it("an ordinary dialogue has no options row and no web-style X close", async () => {
+    const bus = new FakeBus();
+    setup(bus);
+    await ready();
+    act(() => bus.emit("dialogue", dlg({})));
+    expect(screen.getByTestId("dialogue-box")).toBeInTheDocument();
+    // No options → the options list is entirely absent from the DOM.
+    expect(screen.queryByTestId("dialogue-options")).not.toBeInTheDocument();
+    // The only close affordance is a text button — never a "×" glyph.
+    const close = screen.getByTestId("dialogue-close");
+    expect(close.tagName).toBe("BUTTON");
+    expect(close.textContent ?? "").not.toContain("×");
+    expect(screen.getByTestId("dialogue-box").textContent ?? "").not.toContain("×");
+  });
+
   it("backdrop blocks the map (pointer-events auto) while the box is open", async () => {
     const bus = new FakeBus();
     const { container } = setup(bus);

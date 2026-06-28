@@ -21,7 +21,7 @@ export function DialoguePortrait({
   characterId,
   name,
   portraitUrl,
-  sizePx = 120,
+  sizePx = 112,
   dim = false,
 }: DialoguePortraitProps) {
   const { sprite, src } = useDialoguePortrait(characterId, portraitUrl);

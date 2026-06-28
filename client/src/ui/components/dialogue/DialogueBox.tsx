@@ -23,7 +23,10 @@ import { DialogueContinueIndicator } from "./DialogueContinueIndicator";
 import { DialogueParticipantStrip } from "./DialogueParticipantStrip";
 import "./DialogueBox.css";
 
-const FRAME = worldxWoodAssets.dialogue.dialogueFrame;
+// A plain large wood panel — NOT the composite dialogue-frame, whose baked-in
+// slots left empty bands. Border art only; the parchment interior + layout are
+// CSS so short lines stay compact and empty option rows vanish entirely.
+const FRAME = worldxWoodAssets.panels.panelLargeHorizontal;
 
 type Backdrop = "none" | "subtle" | "dim";
 const BACKDROP: Record<DialogueKind, Backdrop> = {
@@ -169,46 +172,52 @@ export function DialogueBox({ onAction }: DialogueBoxProps) {
         data-kind={session.kind}
         onMouseDown={(e) => e.stopPropagation()}
       >
+        {/* Portrait + name + (multi-speaker) strip read as ONE unit, top-aligned
+            with the text — the name plaque sits UNDER the portrait, not hung on
+            the frame's top edge. */}
         <div className="wx-dlg-portrait-col">
           <DialoguePortrait characterId={speaker?.characterId ?? null} name={speakerName} portraitUrl={speaker?.portraitUrl} />
+          <DialogueNamePlaque name={speakerName} />
           <DialogueParticipantStrip participants={session.participants} currentSpeakerId={speaker?.characterId ?? null} />
         </div>
 
-        <NineSliceFrame asset={FRAME} fallbackVariant="paper" className="wx-dlg-frame" contentPadding={16}>
-          <div className="wx-dlg-name-row">
-            <DialogueNamePlaque name={speakerName} />
+        <NineSliceFrame asset={FRAME} fallbackVariant="paper" className="wx-dlg-frame" contentPadding={18}>
+          <div className="wx-dlg-content">
+            <button
+              type="button"
+              className="wx-dlg-text-area"
+              data-testid="dialogue-advance"
+              aria-label={t("ui.dialogue.continue")}
+              onClick={() => primaryAction()}
+            >
+              <DialogueText shown={tw.shown} typing={!tw.isComplete} />
+              <DialogueContinueIndicator visible={continueVisible} />
+            </button>
+
+            {/* Options are rendered ONLY when present — no reserved empty row. */}
+            {showOptions && (
+              <DialogueOptions
+                options={options}
+                focusIndex={focusIndex}
+                pendingId={pendingId}
+                onFocus={setFocusIndex}
+                onChoose={(opt) => void executeOption(opt)}
+              />
+            )}
+
+            {/* No web-style top-right ×. A low-key text button is the only mouse
+                close for ordinary dialogue (Enter/Space/click/Esc also work). */}
+            <div className="wx-dlg-footer">
+              <button
+                type="button"
+                className="wx-dlg-end"
+                data-testid="dialogue-close"
+                onClick={() => close()}
+              >
+                {t("ui.dialogue.close")}
+              </button>
+            </div>
           </div>
-
-          <button
-            type="button"
-            className="wx-dlg-text-area"
-            data-testid="dialogue-advance"
-            aria-label={t("ui.dialogue.continue")}
-            onClick={() => primaryAction()}
-          >
-            <DialogueText shown={tw.shown} typing={!tw.isComplete} />
-            <DialogueContinueIndicator visible={continueVisible} />
-          </button>
-
-          {showOptions && (
-            <DialogueOptions
-              options={options}
-              focusIndex={focusIndex}
-              pendingId={pendingId}
-              onFocus={setFocusIndex}
-              onChoose={(opt) => void executeOption(opt)}
-            />
-          )}
-
-          <button
-            type="button"
-            className="wx-dlg-close"
-            aria-label={t("ui.dialogue.close")}
-            data-testid="dialogue-close"
-            onClick={() => close()}
-          >
-            <span aria-hidden="true">×</span>
-          </button>
         </NineSliceFrame>
       </div>
     </div>

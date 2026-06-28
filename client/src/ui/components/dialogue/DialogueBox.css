@@ -1,7 +1,8 @@
-/* Phase 4 DialogueBox. Bottom-centered Galgame-style container. The root is
-   pointer-events:none so it never blocks unrelated HUD; the backdrop opts back
-   in to swallow map clicks (world not interactable during dialogue) without
-   closing on click; only the box and its controls are interactive. */
+/* Phase 4 DialogueBox (Phase 3/4 visual correction). Bottom-centered, compact.
+   Root is pointer-events:none; the backdrop opts back in to swallow map clicks
+   (world not interactable during dialogue) without closing on click; only the
+   box and its controls are interactive. Plain wood panel + parchment interior —
+   no composite slots, no reserved empty option band. */
 
 .wx-dlg-root {
   position: fixed;
@@ -31,11 +32,13 @@
 .wx-dlg-box {
   position: relative;
   pointer-events: auto;
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  width: min(1100px, calc(100vw - 48px));
-  max-height: 38vh;
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  column-gap: 20px;
+  align-items: stretch;
+  width: min(980px, calc(100vw - 64px));
+  min-height: 160px;
+  max-height: min(320px, 42vh);
   animation: wx-dlg-in 200ms ease both;
 }
 .wx-dlg-root[data-closing] .wx-dlg-box {
@@ -51,31 +54,25 @@
   to { opacity: 0; transform: translateY(10px); }
 }
 
+/* ── Portrait column: portrait + name + (multi) strip as one top-aligned unit ── */
 .wx-dlg-portrait-col {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  flex: 0 0 auto;
+  gap: 6px;
+  min-width: 0;
 }
 
 .wx-dlg-portrait {
   position: relative;
   display: grid;
   place-items: center;
+  flex: 0 0 auto;
 }
 .wx-dlg-portrait.is-dim { opacity: 0.5; filter: saturate(0.7); }
-.wx-dlg-portrait__inner {
-  position: relative;
-  border-radius: 6px;
-  overflow: hidden;
-}
+.wx-dlg-portrait__inner { position: relative; border-radius: 6px; overflow: hidden; }
 .wx-dlg-portrait__sprite,
-.wx-dlg-portrait__img {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
+.wx-dlg-portrait__img { width: 100%; height: 100%; display: block; }
 .wx-dlg-portrait__probe { display: none; }
 .wx-dlg-portrait__fallback {
   width: 100%;
@@ -86,42 +83,46 @@
   opacity: 0.8;
 }
 
+.wx-dlg-name {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 128px;
+  height: 30px;
+}
+.wx-dlg-name__text {
+  padding: 0 12px;
+  font-weight: 700;
+  font-size: 13px;
+  color: #3a2a16;
+  max-width: 108px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .wx-dlg-strip {
   display: flex;
   gap: 4px;
   flex-wrap: wrap;
   justify-content: center;
-  max-width: 160px;
+  max-width: 120px;
 }
 
+/* ── Content frame: text from the top, options only when present, end button ── */
 .wx-dlg-frame {
   position: relative;
-  flex: 1 1 auto;
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+}
+.wx-dlg-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
   gap: 8px;
-}
-
-.wx-dlg-name-row {
-  position: absolute;
-  top: -18px;
-  left: 12px;
-  z-index: 1;
-}
-.wx-dlg-name {
-  display: inline-flex;
-  align-items: center;
-  min-width: 96px;
-  max-width: 280px;
-  height: 34px;
-}
-.wx-dlg-name__text {
-  padding: 0 14px;
-  font-weight: 700;
-  font-size: 15px;
-  color: #3a2a16;
-  max-width: 250px;
 }
 
 .wx-dlg-text-area {
@@ -130,21 +131,21 @@
   border: none;
   text-align: left;
   cursor: pointer;
-  padding: 14px 8px 4px;
+  padding: 2px 4px 16px;
   margin: 0;
   position: relative;
   overflow-y: auto;
   flex: 1 1 auto;
-  min-height: 64px;
-  max-height: 24vh;
+  min-height: 0;
   font: inherit;
   color: inherit;
 }
 
 .wx-dlg-text {
   margin: 0;
-  font-size: 16px;
-  line-height: 1.6;
+  font-size: clamp(16px, 1.3vw, 20px);
+  line-height: 1.5;
+  text-align: left;
   color: #2c2013;
   white-space: pre-wrap;
   word-break: break-word;
@@ -162,10 +163,10 @@
 
 .wx-dlg-continue {
   position: absolute;
-  right: 10px;
-  bottom: 6px;
-  width: 26px;
-  height: 26px;
+  right: 8px;
+  bottom: 4px;
+  width: 24px;
+  height: 24px;
   background-size: contain;
   background-repeat: no-repeat;
   background-position: center;
@@ -175,7 +176,7 @@
 
 .wx-dlg-options {
   list-style: none;
-  margin: 4px 0 0;
+  margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -197,19 +198,8 @@
   padding: 8px 12px;
   min-height: 40px;
 }
-.wx-dlg-option__num {
-  flex: 0 0 auto;
-  font-weight: 700;
-  font-size: 12px;
-  opacity: 0.7;
-  color: #3a2a16;
-}
-.wx-dlg-option__label {
-  flex: 1 1 auto;
-  font-size: 14px;
-  color: #2c2013;
-  text-align: left;
-}
+.wx-dlg-option__num { flex: 0 0 auto; font-weight: 700; font-size: 12px; opacity: 0.7; color: #3a2a16; }
+.wx-dlg-option__label { flex: 1 1 auto; font-size: 14px; color: #2c2013; text-align: left; }
 .wx-dlg-option.is-focused .wx-dlg-option__label { font-weight: 700; }
 .wx-dlg-option__spinner {
   width: 14px;
@@ -219,21 +209,21 @@
   border-radius: 50%;
 }
 
-.wx-dlg-close {
-  position: absolute;
-  top: 4px;
-  right: 6px;
-  width: 26px;
-  height: 26px;
+.wx-dlg-footer {
+  display: flex;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+}
+.wx-dlg-end {
+  appearance: none;
+  background: none;
   border: none;
-  background: rgba(0, 0, 0, 0.06);
-  border-radius: 50%;
-  color: #5a4326;
-  font-size: 18px;
-  line-height: 1;
+  padding: 2px 6px;
+  font-size: 12px;
+  color: rgba(90, 67, 38, 0.78);
   cursor: pointer;
 }
-.wx-dlg-close:hover { background: rgba(0, 0, 0, 0.12); }
+.wx-dlg-end:hover { color: #3a2a16; text-decoration: underline; }
 
 .wx-dlg-quest {
   margin-top: 6px;
@@ -247,14 +237,20 @@
 
 /* ── Responsive ──────────────────────────────────────────────────────────── */
 @media (max-width: 1024px) {
-  .wx-dlg-box { width: calc(100vw - 32px); }
+  .wx-dlg-box { width: calc(100vw - 40px); }
 }
 @media (max-width: 820px) {
-  .wx-dlg-root { padding-bottom: 12px; }
-  .wx-dlg-box { max-height: 48vh; gap: 8px; }
+  .wx-dlg-root { padding: 0 12px 12px; }
+  .wx-dlg-box {
+    width: calc(100vw - 24px);
+    grid-template-columns: 112px minmax(0, 1fr);
+    column-gap: 12px;
+    max-height: 48vh;
+    min-height: 140px;
+  }
+  .wx-dlg-name { max-width: 112px; }
   .wx-dlg-options { grid-template-columns: 1fr; }
-  .wx-dlg-strip { max-width: 96px; }
-  .wx-dlg-text { font-size: 15px; }
+  .wx-dlg-strip { max-width: 104px; }
 }
 
 /* ── Reduced motion ──────────────────────────────────────────────────────── */
