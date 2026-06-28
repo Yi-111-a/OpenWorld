@@ -13,3 +13,14 @@ export function useCharacterDetail(characterId: string | null) {
     staleTime: 30_000,
   });
 }
+
+// All characters (name / role / emotion / action / world position). The single
+// authoritative source the anchor card and proximity model look up by id —
+// selection itself holds only an id, never character data (Phase 3).
+export function useCharactersList() {
+  return useQuery({
+    queryKey: queryKeys.characters,
+    queryFn: () => apiClient.getCharacters(),
+    staleTime: 5_000,
+  });
+}
