@@ -1,47 +1,66 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
   type ReactNode,
 } from "react";
 import { useEventBus } from "./useEventBus";
 
-// Bridges the existing `simulation_status` and `playback_state` events. Does
-// NOT redefine speed semantics (speed is driven via `set_tick_interval` by the
-// controls themselves) and does not change auto-play logic — it only reflects
-// current state for display.
+// Bridges the existing `simulation_status` / `playback_state` events and is the
+// single HUD source for the auto-play toggle and speed. It REUSES the existing
+// mechanisms (`set_auto_play`, `set_tick_interval`) — it does not invent new
+// commands or redefine speed semantics (base tick = 3000ms; multipliers below).
 
 export type SimStatus = "idle" | "running" | "pausing" | "paused" | "error";
+
+/** Real, project-supported speed multipliers (mirrors the legacy TopBar). */
+export const SPEED_MULTIPLIERS = [0.5, 1, 2] as const;
+export type SpeedMultiplier = (typeof SPEED_MULTIPLIERS)[number];
+const BASE_TICK_MS = 3000;
 
 export interface SimulationStatusValue {
   status: SimStatus;
   autoPlay: boolean;
   isReplaying: boolean;
+  speed: SpeedMultiplier;
+  setAutoPlay: (on: boolean) => void;
+  toggleAutoPlay: () => void;
+  setSpeed: (mult: SpeedMultiplier) => void;
 }
 
-const DEFAULT: SimulationStatusValue = {
+interface CoreState {
+  status: SimStatus;
+  autoPlay: boolean;
+  isReplaying: boolean;
+  speed: SpeedMultiplier;
+}
+
+const DEFAULT_CORE: CoreState = {
   status: "idle",
   autoPlay: false,
   isReplaying: false,
+  speed: 1,
 };
 
-const SimulationStatusContext = createContext<SimulationStatusValue>(DEFAULT);
+const SimulationStatusContext = createContext<SimulationStatusValue | null>(null);
 
 export function SimulationStatusProvider({ children }: { children: ReactNode }) {
   const bus = useEventBus();
-  const [value, setValue] = useState<SimulationStatusValue>(DEFAULT);
+  const [core, setCore] = useState<CoreState>(DEFAULT_CORE);
 
   useEffect(() => {
     const onStatus = (p: { status?: SimStatus }) => {
-      if (p?.status) setValue((v) => ({ ...v, status: p.status as SimStatus }));
+      if (p?.status) setCore((v) => ({ ...v, status: p.status as SimStatus }));
     };
     const onPlayback = (p: { autoPlay?: boolean }) => {
       if (p?.autoPlay != null)
-        setValue((v) => ({ ...v, autoPlay: Boolean(p.autoPlay) }));
+        setCore((v) => ({ ...v, autoPlay: Boolean(p.autoPlay) }));
     };
     const onReplay = (p: { active: boolean }) =>
-      setValue((v) => ({ ...v, isReplaying: Boolean(p?.active) }));
+      setCore((v) => ({ ...v, isReplaying: Boolean(p?.active) }));
 
     bus.on("simulation_status", onStatus);
     bus.on("playback_state", onPlayback);
@@ -53,6 +72,27 @@ export function SimulationStatusProvider({ children }: { children: ReactNode }) 
     };
   }, [bus]);
 
+  const setAutoPlay = useCallback(
+    (on: boolean) => bus.emit("set_auto_play", on),
+    [bus],
+  );
+  const toggleAutoPlay = useCallback(
+    () => bus.emit("set_auto_play", !core.autoPlay),
+    [bus, core.autoPlay],
+  );
+  const setSpeed = useCallback(
+    (mult: SpeedMultiplier) => {
+      setCore((v) => ({ ...v, speed: mult }));
+      bus.emit("set_tick_interval", Math.round(BASE_TICK_MS / mult));
+    },
+    [bus],
+  );
+
+  const value = useMemo<SimulationStatusValue>(
+    () => ({ ...core, setAutoPlay, toggleAutoPlay, setSpeed }),
+    [core, setAutoPlay, toggleAutoPlay, setSpeed],
+  );
+
   return (
     <SimulationStatusContext.Provider value={value}>
       {children}
@@ -61,5 +101,10 @@ export function SimulationStatusProvider({ children }: { children: ReactNode }) 
 }
 
 export function useSimulationStatus(): SimulationStatusValue {
-  return useContext(SimulationStatusContext);
+  const v = useContext(SimulationStatusContext);
+  if (!v)
+    throw new Error(
+      "useSimulationStatus must be used within a <SimulationStatusProvider>",
+    );
+  return v;
 }

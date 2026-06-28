@@ -1,0 +1,100 @@
+/* Shared styles for the persistent HUD components. */
+
+/* ---- WorldStatusCard ---- */
+.wx-wsc {
+  min-width: 220px;
+  color: var(--wx-color-ink-900);
+}
+.wx-wsc__row {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-2);
+}
+.wx-wsc__thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: var(--wx-radius-sm);
+  background: rgba(120, 84, 48, 0.12);
+}
+.wx-wsc__main {
+  min-width: 0;
+  flex: 1;
+}
+.wx-wsc__name {
+  font-family: var(--wx-font-family-title);
+  font-size: var(--wx-font-size-lg);
+  font-weight: 700;
+  color: var(--wx-color-wood-700);
+}
+.wx-wsc__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wx-space-2);
+  font-size: var(--wx-font-size-xs);
+  color: var(--wx-color-ink-700);
+  font-variant-numeric: tabular-nums;
+}
+.wx-wsc__status {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-2);
+  margin-top: var(--wx-space-2);
+}
+.wx-wsc__speed {
+  font-size: var(--wx-font-size-xs);
+  font-weight: 600;
+  color: var(--wx-color-wood-600);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- SystemControls ---- */
+.wx-sysctl {
+  display: flex;
+  align-items: center;
+  gap: var(--wx-space-2);
+  padding: var(--wx-space-1) var(--wx-space-2);
+  background: rgba(28, 20, 12, 0.78);
+  border: var(--wx-border-thin) solid var(--wx-color-wood-700);
+  border-radius: var(--wx-radius-md);
+  box-shadow: var(--wx-shadow-panel);
+}
+.wx-sysctl__group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* ---- SpeedMenu (segmented) ---- */
+.wx-speed {
+  display: inline-flex;
+  border-radius: var(--wx-radius-sm);
+  overflow: hidden;
+  border: 1.5px solid var(--wx-color-wood-700);
+}
+.wx-speed__btn {
+  min-width: 34px;
+  min-height: 30px;
+  padding: 0 var(--wx-space-2);
+  font-size: var(--wx-font-size-xs);
+  font-weight: 700;
+  color: var(--wx-color-paper-200);
+  background: var(--wx-color-wood-600);
+  font-variant-numeric: tabular-nums;
+}
+.wx-speed__btn[aria-pressed="true"] {
+  color: #1c140c;
+  background: var(--wx-color-gold-400);
+}
+.wx-speed__btn:not([aria-pressed="true"]):hover {
+  background: var(--wx-color-wood-500);
+}
+
+@media (max-width: 768px) {
+  .wx-sysctl { padding: 2px; gap: 2px; }
+  .wx-wsc { min-width: 160px; }
+  .wx-wsc__name { font-size: var(--wx-font-size-md); }
+}
