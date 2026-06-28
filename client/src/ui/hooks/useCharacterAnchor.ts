@@ -90,12 +90,14 @@ export function useCharacterAnchor(
         return;
       }
 
-      // Selection marker: centre on the body point in the SAME loop (no 2nd RAF).
+      // Selection marker: a flat ring centred on the character's FEET (foot
+      // point), not the body — so it reads as a ground ring, not a box around
+      // the character. Same RAF loop (no 2nd RAF).
       if (marker) {
         const m = marker.getBoundingClientRect();
         const mw = m.width > 0 ? m.width : 0;
         const mh = m.height > 0 ? m.height : 0;
-        marker.style.transform = `translate3d(${Math.round(pos.anchorX - mw / 2)}px, ${Math.round(pos.anchorY - mh / 2)}px, 0)`;
+        marker.style.transform = `translate3d(${Math.round(pos.footX - mw / 2)}px, ${Math.round(pos.footY - mh / 2)}px, 0)`;
         marker.style.visibility = "visible";
       }
 
