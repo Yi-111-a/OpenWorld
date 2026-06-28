@@ -23,6 +23,13 @@ describe("resolveEffectiveMode", () => {
     expect(resolveEffectiveMode("character_selected", NO_HUD)).toBe("character_selected");
     expect(resolveEffectiveMode("exploring", NO_HUD)).toBe("exploring");
   });
+  it("shop / quest journal are blocking overlays above the event feed", () => {
+    expect(resolveEffectiveMode("shop", NO_HUD)).toBe("shop");
+    expect(resolveEffectiveMode("quest_journal", NO_HUD)).toBe("quest_journal");
+    expect(resolveEffectiveMode("shop", { ...NO_HUD, eventFeedOpen: true })).toBe("shop");
+    // ...but still below the system menu / legacy modal.
+    expect(resolveEffectiveMode("shop", { ...NO_HUD, systemMenuOpen: true })).toBe("system_menu");
+  });
 });
 
 function key(k: string, mode: InteractionMode, opts: { editableFocused?: boolean; overlayActive?: boolean } = {}) {
@@ -88,5 +95,15 @@ describe("resolveShortcut", () => {
 
   it("non-shortcut keys are ignored", () => {
     expect(key("z", "exploring").action).toBe("none");
+  });
+
+  it("Q / E are swallowed while the shop or quest journal is open (overlay mode)", () => {
+    // Shop / quest_journal are in OVERLAY_MODES, so the pure resolver defers
+    // shortcuts to them (the arbiter closes them directly before this runs).
+    expect(key("q", "shop").action).toBe("none");
+    expect(key("e", "quest_journal").action).toBe("none");
+    expect(key("f", "shop").action).toBe("none");
+    expect(key("escape", "shop").action).toBe("deferToOverlay");
+    expect(key("escape", "quest_journal").action).toBe("deferToOverlay");
   });
 });

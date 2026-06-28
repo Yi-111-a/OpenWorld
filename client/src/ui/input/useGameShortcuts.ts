@@ -106,6 +106,33 @@ export function useGameShortcuts({ onInteract }: GameShortcutHandlers): void {
         return;
       }
 
+      // (1b) Shop / quest-journal blocking overlays own their keys via the SAME
+      //      arbiter. Esc closes (and Q closes the journal); all world keys
+      //      (WASD/F/Q/E) are swallowed so the controlled character can't walk or
+      //      re-interact while the overlay is up. Arrow/Enter navigation is
+      //      handled inside the focused overlay React tree, not globally.
+      const m = modeRef.current;
+      if ((m === "shop" || m === "quest_journal") && !editable) {
+        if (key === "escape") {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (m === "shop") fns.current.interactionActions.closeShop();
+          else fns.current.interactionActions.closeQuestJournal();
+          return;
+        }
+        if (m === "quest_journal" && key === "q") {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          fns.current.interactionActions.closeQuestJournal();
+          return;
+        }
+        if (MOVEMENT_KEYS.has(key) || key === "f" || key === "q" || key === "e") {
+          e.stopImmediatePropagation();
+          return;
+        }
+        return;
+      }
+
       // (2) Movement keys → keep them out of Phaser while typing.
       if (MOVEMENT_KEYS.has(key)) {
         if (editable) e.stopImmediatePropagation();

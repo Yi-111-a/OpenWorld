@@ -11,6 +11,7 @@ import { SimulationStatusProvider } from "../hooks/useSimulationStatus";
 import { EventsProvider } from "../hooks/useUnreadEvents";
 import { HudUiProvider } from "../state/HudUiProvider";
 import { InteractionUiProvider } from "../state/InteractionUiProvider";
+import { InteractionPauseProvider } from "../state/InteractionPauseProvider";
 import { InteractionControllerProvider } from "../input/InteractionController";
 import { DialogueInputProvider } from "../dialogue/dialogue-input";
 import { DialogueSessionProvider } from "../dialogue/DialogueSessionProvider";
@@ -64,20 +65,22 @@ export function GameUiRoot({ eventBus, legacyActions, events = [] }: GameUiRootP
                   <HudUiProvider>
                     <ToastViewport>
                       <InteractionUiProvider>
-                        <DialogueInputProvider>
-                          {dialogueEnabled ? (
-                            <DialogueSessionProvider>
+                        <InteractionPauseProvider>
+                          <DialogueInputProvider>
+                            {dialogueEnabled ? (
+                              <DialogueSessionProvider>
+                                <InteractionControllerProvider>
+                                  <Layers />
+                                </InteractionControllerProvider>
+                                <DialogueActionAdapter />
+                              </DialogueSessionProvider>
+                            ) : (
                               <InteractionControllerProvider>
                                 <Layers />
                               </InteractionControllerProvider>
-                              <DialogueActionAdapter />
-                            </DialogueSessionProvider>
-                          ) : (
-                            <InteractionControllerProvider>
-                              <Layers />
-                            </InteractionControllerProvider>
-                          )}
-                        </DialogueInputProvider>
+                            )}
+                          </DialogueInputProvider>
+                        </InteractionPauseProvider>
                       </InteractionUiProvider>
                     </ToastViewport>
                   </HudUiProvider>

@@ -6,12 +6,15 @@
 // should do and whether the press must be withheld from Phaser. No DOM, no
 // React, no Phaser — fully unit-testable.
 
-/** The seven interaction modes named in the Phase 3 spec. */
+/** Interaction modes named in the Phase 3 spec, extended in Phase 5/6 with the
+ * blocking shop + quest-journal overlays (one main interaction mode at a time). */
 export type InteractionMode =
   | "exploring"
   | "character_selected"
   | "legacy_dialogue"
   | "character_profile"
+  | "shop"
+  | "quest_journal"
   | "event_feed"
   | "system_menu"
   | "legacy_modal";
@@ -21,7 +24,9 @@ export type OwnedInteractionMode =
   | "exploring"
   | "character_selected"
   | "legacy_dialogue"
-  | "character_profile";
+  | "character_profile"
+  | "shop"
+  | "quest_journal";
 
 /** HUD-window flags owned by HudUiProvider (not by interaction state). */
 export interface HudWindowFlags {
@@ -41,6 +46,10 @@ export function resolveEffectiveMode(
 ): InteractionMode {
   if (hud.systemMenuOpen) return "system_menu";
   if (hud.legacyModalOpen) return "legacy_modal";
+  // Shop / quest journal are blocking overlays the interaction state owns; they
+  // sit above event feed + character profile but below the system menu.
+  if (ownedMode === "shop") return "shop";
+  if (ownedMode === "quest_journal") return "quest_journal";
   if (hud.eventFeedOpen) return "event_feed";
   if (ownedMode === "character_profile") return "character_profile";
   if (ownedMode === "legacy_dialogue") return "legacy_dialogue";
@@ -79,6 +88,8 @@ const OVERLAY_MODES: ReadonlySet<InteractionMode> = new Set<InteractionMode>([
   "event_feed",
   "legacy_modal",
   "character_profile",
+  "shop",
+  "quest_journal",
 ]);
 
 /**

@@ -7,6 +7,7 @@ import { EventBusProvider } from "../../../hooks/useEventBus";
 import { LegacyActionsProvider } from "../../../hooks/useHudLegacyActions";
 import { ControlledCharacterProvider } from "../../../hooks/useControlledCharacter";
 import { InteractionUiProvider } from "../../../state/InteractionUiProvider";
+import { InteractionPauseProvider } from "../../../state/InteractionPauseProvider";
 import { HudUiProvider } from "../../../state/HudUiProvider";
 import { useCharactersList } from "../../../queries/character-queries";
 import { DialogueInputProvider } from "../../../dialogue/dialogue-input";
@@ -60,11 +61,13 @@ function setup(bus: FakeBus) {
           <ControlledCharacterProvider>
             <HudUiProvider>
               <InteractionUiProvider>
-                <ToastViewport>
-                  <DialogueInputProvider>
-                    <DialogueSessionProvider>{children}</DialogueSessionProvider>
-                  </DialogueInputProvider>
-                </ToastViewport>
+                <InteractionPauseProvider>
+                  <ToastViewport>
+                    <DialogueInputProvider>
+                      <DialogueSessionProvider>{children}</DialogueSessionProvider>
+                    </DialogueInputProvider>
+                  </ToastViewport>
+                </InteractionPauseProvider>
               </InteractionUiProvider>
             </HudUiProvider>
           </ControlledCharacterProvider>

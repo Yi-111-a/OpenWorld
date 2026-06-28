@@ -6,6 +6,7 @@ import type { CharacterInfo, SimulationEvent } from "../../../../types/api";
 import { EventBusProvider } from "../../../hooks/useEventBus";
 import { ControlledCharacterProvider } from "../../../hooks/useControlledCharacter";
 import { InteractionUiProvider, useInteractionUiState } from "../../../state/InteractionUiProvider";
+import { InteractionPauseProvider } from "../../../state/InteractionPauseProvider";
 import { useCharactersList } from "../../../queries/character-queries";
 import { DialogueInputProvider } from "../../../dialogue/dialogue-input";
 import { DialogueSessionProvider } from "../../../dialogue/DialogueSessionProvider";
@@ -48,9 +49,11 @@ function setup(bus: FakeBus) {
       <EventBusProvider eventBus={bus as never}>
         <ControlledCharacterProvider>
           <InteractionUiProvider>
-            <DialogueInputProvider>
-              <DialogueSessionProvider>{children}</DialogueSessionProvider>
-            </DialogueInputProvider>
+            <InteractionPauseProvider>
+              <DialogueInputProvider>
+                <DialogueSessionProvider>{children}</DialogueSessionProvider>
+              </DialogueInputProvider>
+            </InteractionPauseProvider>
           </InteractionUiProvider>
         </ControlledCharacterProvider>
       </EventBusProvider>

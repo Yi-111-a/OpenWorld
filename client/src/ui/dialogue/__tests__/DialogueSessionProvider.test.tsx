@@ -6,6 +6,7 @@ import type { CharacterInfo, SimulationEvent } from "../../../types/api";
 import { EventBusProvider } from "../../hooks/useEventBus";
 import { ControlledCharacterProvider } from "../../hooks/useControlledCharacter";
 import { InteractionUiProvider, useInteractionUiState } from "../../state/InteractionUiProvider";
+import { InteractionPauseProvider } from "../../state/InteractionPauseProvider";
 import { DialogueSessionProvider, useDialogueSession } from "../DialogueSessionProvider";
 
 const CHARS: CharacterInfo[] = [
@@ -56,7 +57,9 @@ function setup(bus: FakeBus, controlled: string | null = null) {
       <EventBusProvider eventBus={bus as never}>
         <ControlledCharacterProvider>
           <InteractionUiProvider>
-            <DialogueSessionProvider>{children}</DialogueSessionProvider>
+            <InteractionPauseProvider>
+              <DialogueSessionProvider>{children}</DialogueSessionProvider>
+            </InteractionPauseProvider>
           </InteractionUiProvider>
         </ControlledCharacterProvider>
       </EventBusProvider>

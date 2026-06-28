@@ -12,6 +12,7 @@ import { useEventBus } from "../hooks/useEventBus";
 import { useControlledCharacterId } from "../hooks/useControlledCharacter";
 import { useCharactersList } from "../queries/character-queries";
 import { useInteractionUiActions } from "../state/InteractionUiProvider";
+import { useInteractionPause } from "../state/InteractionPauseProvider";
 import type { SimulationEvent } from "../../types/api";
 import {
   dialogueReducer,
@@ -63,6 +64,7 @@ export function DialogueSessionProvider({ children }: { children: ReactNode }) {
   const { data: characters = [] } = useCharactersList();
   const { enterLegacyDialogue, exitLegacyDialogue, returnToExploring } =
     useInteractionUiActions();
+  const pause = useInteractionPause();
 
   const [state, dispatch] = useReducer(dialogueReducer, initialDialogueState);
   const session = state.session;
@@ -85,9 +87,10 @@ export function DialogueSessionProvider({ children }: { children: ReactNode }) {
     if (modeActive.current) return;
     modeActive.current = true;
     enterLegacyDialogue();
-    // Freeze the world (pause ticks + ambient NPC movement) while talking.
-    bus.emit("dialogue_active", true);
-  }, [enterLegacyDialogue, bus]);
+    // Freeze the world (pause ticks + ambient NPC movement) while talking. The
+    // ref-counted pause keeps the world frozen across a dialogue→shop handoff.
+    pause.acquire("dialogue");
+  }, [enterLegacyDialogue, pause]);
 
   const exitMode = useCallback(
     (reason: "normal" | "interrupt") => {
@@ -95,9 +98,9 @@ export function DialogueSessionProvider({ children }: { children: ReactNode }) {
       modeActive.current = false;
       if (reason === "interrupt") returnToExploring();
       else exitLegacyDialogue();
-      bus.emit("dialogue_active", false); // resume the world
+      pause.release("dialogue"); // resume the world unless another overlay holds a lease
     },
-    [exitLegacyDialogue, returnToExploring, bus],
+    [exitLegacyDialogue, returnToExploring, pause],
   );
 
   const finalize = useCallback(
