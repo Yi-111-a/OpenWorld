@@ -1,7 +1,14 @@
+import { memo } from "react";
 import type Phaser from "phaser";
+import type { SimulationEvent } from "../../types/api";
 import "../styles/index.css";
 import "../styles/hud-layout.css";
 import { EventBusProvider } from "../hooks/useEventBus";
+import { LegacyActionsProvider } from "../hooks/useHudLegacyActions";
+import { ControlledCharacterProvider } from "../hooks/useControlledCharacter";
+import { GameTimeProvider } from "../hooks/useGameTime";
+import { SimulationStatusProvider } from "../hooks/useSimulationStatus";
+import { EventsProvider } from "../hooks/useUnreadEvents";
 import { HudUiProvider } from "../state/HudUiProvider";
 import { ToastViewport } from "../components/primitives";
 import type { HudLegacyActions } from "./hud-legacy-actions";
@@ -14,29 +21,49 @@ import { SystemLayer } from "./SystemLayer";
 export interface GameUiRootProps {
   eventBus: Phaser.Events.EventEmitter;
   legacyActions: HudLegacyActions;
+  /** The existing AppContent events array (single sim_event source). */
+  events?: SimulationEvent[];
 }
+
+// Memoised layers: they take no changing props, so they never re-render when
+// EventsProvider's value changes — only their context-consuming descendants do.
+const Layers = memo(function Layers() {
+  return (
+    <>
+      <PersistentHudLayer />
+      <ContextLayer />
+      <InteractionLayer />
+      <ModalLayer />
+      <SystemLayer />
+    </>
+  );
+});
 
 /**
  * Root of the redesigned game UI overlay. Full-bleed, transparent, and
  * pointer-events:none so empty areas pass mouse events through to the Phaser
- * canvas underneath. Only real controls opt back into pointer-events:auto.
- *
- * It does NOT create a canvas, size Phaser, or touch Phaser internals — it only
- * provides the event bus, HUD UI state, and toasts to the layer tree.
+ * canvas. Only real controls opt back into pointer-events:auto. Creates no
+ * canvas and never touches Phaser internals.
  */
-export function GameUiRoot({ eventBus, legacyActions }: GameUiRootProps) {
+export function GameUiRoot({ eventBus, legacyActions, events = [] }: GameUiRootProps) {
   return (
     <div className="wx-root wx-hud-root">
       <EventBusProvider eventBus={eventBus}>
-        <HudUiProvider>
-          <ToastViewport>
-            <PersistentHudLayer legacyActions={legacyActions} />
-            <ContextLayer />
-            <InteractionLayer />
-            <ModalLayer legacyActions={legacyActions} />
-            <SystemLayer legacyActions={legacyActions} />
-          </ToastViewport>
-        </HudUiProvider>
+        <LegacyActionsProvider actions={legacyActions}>
+          <ControlledCharacterProvider>
+            <GameTimeProvider>
+              <SimulationStatusProvider>
+                <EventsProvider events={events}>
+                  <HudUiProvider>
+                    <ToastViewport>
+                      <Layers />
+                    </ToastViewport>
+                  </HudUiProvider>
+                </EventsProvider>
+              </SimulationStatusProvider>
+            </GameTimeProvider>
+          </ControlledCharacterProvider>
+        </LegacyActionsProvider>
       </EventBusProvider>
     </div>
   );

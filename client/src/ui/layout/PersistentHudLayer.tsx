@@ -1,9 +1,7 @@
-import type { HudLegacyActions } from "./hud-legacy-actions";
-
 // Always-on exploration HUD. Each anchor is pointer-events:none; the cards/
 // buttons inside opt back into pointer-events:auto, so the map stays clickable
-// through the gaps. Anchored regions are filled in by later parts (Part 6/7).
-export function PersistentHudLayer(_props: { legacyActions: HudLegacyActions }) {
+// through the gaps. Anchored slots are filled in by later parts (Part 6/7).
+export function PersistentHudLayer() {
   return (
     <div className="wx-hud-layer" data-layer="persistent">
       <div className="wx-hud-anchor wx-hud-tl" data-slot="world-status" />
