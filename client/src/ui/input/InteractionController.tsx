@@ -202,7 +202,12 @@ export function InteractionControllerProvider({ children }: { children: ReactNod
       setPending(false); // safety release if no result ever arrives
     }, PENDING_TIMEOUT_MS);
     bus.emit("request_player_dialogue", { initiatorId: controlled, targetId });
-  }, [bus, selectCharacter, showError]);
+    // The server generates the line via the LLM (a few seconds) before the box
+    // opens — surface a "starting a conversation…" hint so the player knows F
+    // worked and the dialogue is on its way (instead of feeling like nothing
+    // happened).
+    toast({ variant: "info", title: t("ui.interaction.startingDialogue") });
+  }, [bus, selectCharacter, showError, toast, t]);
 
   useEffect(() => () => {
     if (timeoutRef.current != null) window.clearTimeout(timeoutRef.current);

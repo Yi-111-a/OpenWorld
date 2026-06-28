@@ -123,6 +123,9 @@ describe("InteractionController F-flow", () => {
     fireEvent.click(screen.getByTestId("sel-npc"));
     fireEvent.click(screen.getByTestId("go"));
     expect(requests).toEqual([{ initiatorId: "hero", targetId: "npc" }]);
+    // The player gets immediate "starting a conversation…" feedback while the
+    // server generates the line.
+    expect(await screen.findByText("ui.interaction.startingDialogue")).toBeInTheDocument();
   });
 
   it("falls back to the nearest NPC when the selection is out of range", async () => {
