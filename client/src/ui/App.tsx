@@ -437,6 +437,7 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
   const legacyActions = useMemo<HudLegacyActions>(
     () => ({
       openWorldMap: () => setWorldMapOpenSignal((n) => (n ?? 0) + 1),
+      openWorldLibrary: () => navigate("/create"),
       openQuestPanel: () => setQuestOpenSignal((n) => (n ?? 0) + 1),
       openTimeline: () => navigate("/timeline"),
       openGodMode: () => setGodOpen(true),

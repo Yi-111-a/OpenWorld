@@ -26,6 +26,7 @@ export function SystemMenu() {
   const close = () => setSystemMenu(false);
 
   const entries: Entry[] = [
+    { key: "world-library", icon: "swap", labelKey: "ui.system.worldLibrary", run: () => { legacy.openWorldLibrary(); close(); } },
     { key: "world-map", icon: "worldMap", labelKey: "ui.system.worldMap", run: () => { legacy.openWorldMap(); close(); } },
     { key: "quests", icon: "quest", labelKey: "ui.hud.quests", run: () => { legacy.openQuestPanel(); close(); } },
     { key: "events", icon: "scroll", labelKey: "ui.hud.events", run: () => { toggleEventFeed(); close(); } },

@@ -7,6 +7,9 @@
 
 export interface HudLegacyActions {
   openWorldMap(): void;
+  /** Navigate to the world library / create screen (to switch worlds). The
+   * redesigned HUD has no other path back to it. */
+  openWorldLibrary(): void;
   openQuestPanel(): void;
   openTimeline(): void;
   openGodMode(): void;

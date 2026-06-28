@@ -438,6 +438,7 @@
       "dismiss": "关闭"
     },
     "system": {
+      "worldLibrary": "切换世界",
       "worldMap": "世界地图",
       "timeline": "时间线",
       "godMode": "上帝模式",
