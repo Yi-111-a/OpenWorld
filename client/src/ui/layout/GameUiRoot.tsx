@@ -14,7 +14,7 @@ import { InteractionUiProvider } from "../state/InteractionUiProvider";
 import { InteractionControllerProvider } from "../input/InteractionController";
 import { DialogueInputProvider } from "../dialogue/dialogue-input";
 import { DialogueSessionProvider } from "../dialogue/DialogueSessionProvider";
-import { DialogueBox } from "../components/dialogue/DialogueBox";
+import { DialogueActionAdapter } from "../components/dialogue/DialogueActionAdapter";
 import { isRedesignedDialogueBoxEnabled } from "../config/ui-features";
 import { ToastViewport } from "../components/primitives";
 import type { HudLegacyActions } from "./hud-legacy-actions";
@@ -70,7 +70,7 @@ export function GameUiRoot({ eventBus, legacyActions, events = [] }: GameUiRootP
                               <InteractionControllerProvider>
                                 <Layers />
                               </InteractionControllerProvider>
-                              <DialogueBox />
+                              <DialogueActionAdapter />
                             </DialogueSessionProvider>
                           ) : (
                             <InteractionControllerProvider>

@@ -235,6 +235,16 @@
 }
 .wx-dlg-close:hover { background: rgba(0, 0, 0, 0.12); }
 
+.wx-dlg-quest {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.wx-dlg-quest__title { font-weight: 700; font-size: 15px; color: #3a2a16; }
+.wx-dlg-quest__desc { margin: 0; font-size: 13px; line-height: 1.5; color: #4a3925; }
+.wx-dlg-quest__row { font-size: 13px; color: #5a4326; }
+
 /* ── Responsive ──────────────────────────────────────────────────────────── */
 @media (max-width: 1024px) {
   .wx-dlg-box { width: calc(100vw - 32px); }

@@ -14,4 +14,7 @@ export interface HudLegacyActions {
   openDebugTools(): void;
   /** Open the legacy character detail window (e.g. portrait click). */
   openCharacterDetail(characterId: string): void;
+  /** Phase 4 transitional bridge: open the legacy ShopPanel for an NPC, used by
+   * a dialogue "open_shop" option. A full ShopWindow lands in Phase 5. */
+  openShop(npcId: string): void;
 }

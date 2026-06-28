@@ -43,6 +43,7 @@ export const noopLegacyActions: HudLegacyActions = {
   openSandboxChat: () => {},
   openDebugTools: () => {},
   openCharacterDetail: () => {},
+  openShop: () => {},
 };
 
 export function setControlled(id: string | null) {

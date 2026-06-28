@@ -110,6 +110,8 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
   // surface; the legacy DialoguePanel is not mounted and its (otherwise
   // unbounded) event buffer is capped since nothing renders it.
   const [useDialogueBox] = useState(() => isRedesignedDialogueBoxEnabled());
+  // Phase 4: explicit shop target opened via a dialogue option (NOT single-click).
+  const [shopNpcId, setShopNpcId] = useState<string | null>(null);
   const [godOpen, setGodOpen] = useState(false);
   const [sandboxOpen, setSandboxOpen] = useState(false);
   const [questOpenSignal, setQuestOpenSignal] = useState<number | undefined>(undefined);
@@ -441,6 +443,9 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
       openSandboxChat: () => setSandboxOpen(true),
       openDebugTools: () => handleToggleDevMode(),
       openCharacterDetail: (id: string) => setSelectedCharId(id),
+      // Phase 4 transitional: a dialogue "open_shop" option opens the legacy
+      // ShopPanel for an explicit NPC (never single-click). Phase 5 replaces it.
+      openShop: (npcId: string) => setShopNpcId(npcId),
     }),
     [navigate, handleToggleDevMode],
   );
@@ -504,7 +509,7 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
               forced null); a dedicated entry returns in a later phase. The
               lightweight CharacterAnchorCard (GameUiRoot ContextLayer) replaces
               click-to-open-panel. The legacy HUD branch below is unchanged. */}
-          <ShopPanel eventBus={eventBus} selectedCharId={null} onClose={() => undefined} />
+          <ShopPanel eventBus={eventBus} selectedCharId={shopNpcId} onClose={() => setShopNpcId(null)} />
           <CombatPanel eventBus={eventBus} selectedCharId={null} />
           <QuestPanel eventBus={eventBus} openSignal={questOpenSignal} />
           <SceneTransition
