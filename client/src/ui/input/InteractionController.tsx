@@ -155,25 +155,42 @@ export function InteractionControllerProvider({ children }: { children: ReactNod
       return { id: c.id, mapId: pos?.mapId ?? c.mapId, x: pos?.x ?? null, y: pos?.y ?? null };
     });
 
-    // Target: the current selection if any, else the nearest valid NPC.
-    let targetId = selRef.current;
-    if (!targetId || targetId === controlled) {
-      targetId = findNearestInteractable(controlled, controlledPos, candidates, { multiMap });
-      if (targetId) selectCharacter(targetId); // select then interact (default)
+    const evalTarget = (id: string) => {
+      const pos = candidates.find((c) => c.id === id) ?? null;
+      return evaluateInteractionDistance({
+        controlledId: controlled,
+        targetId: id,
+        controlled: controlledPos,
+        target: pos ? { mapId: pos.mapId, x: pos.x, y: pos.y } : null,
+        multiMap,
+      });
+    };
+
+    // Target priority (spec §2.6): use the current selection ONLY if it is a
+    // valid same-map, in-range, non-self target; otherwise fall back to the
+    // nearest valid NPC. A stale/far selection must not block talking to whoever
+    // is actually nearby — that was the "F does nothing" regression.
+    let targetId: string | null = null;
+    let fallbackReason: ReturnType<typeof evalTarget>["reason"] | null = null;
+    const selected = selRef.current;
+    if (selected && selected !== controlled) {
+      const v = evalTarget(selected);
+      if (v.canAttemptInteraction) targetId = selected;
+      else fallbackReason = v.reason;
     }
     if (!targetId) {
-      showError("no_target");
+      const nearest = findNearestInteractable(controlled, controlledPos, candidates, { multiMap });
+      if (nearest) {
+        targetId = nearest;
+        selectCharacter(nearest); // select then interact (default)
+      }
+    }
+    if (!targetId) {
+      showError(fallbackReason ? REASON_TO_CODE[fallbackReason] : "no_target");
       return;
     }
 
-    const target = candidates.find((c) => c.id === targetId) ?? null;
-    const verdict = evaluateInteractionDistance({
-      controlledId: controlled,
-      targetId,
-      controlled: controlledPos,
-      target: target ? { mapId: target.mapId, x: target.x, y: target.y } : null,
-      multiMap,
-    });
+    const verdict = evalTarget(targetId);
     if (!verdict.canAttemptInteraction) {
       showError(REASON_TO_CODE[verdict.reason]);
       return;

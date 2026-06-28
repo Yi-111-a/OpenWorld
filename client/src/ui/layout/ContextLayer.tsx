@@ -60,7 +60,7 @@ export function ContextLayer() {
           }}
         >
           {selectedChar && <CharacterNameTag name={selectedChar.name} />}
-          {showFPrompt && <InteractionPrompt variant="interact" />}
+          {showFPrompt && <InteractionPrompt />}
         </div>
       )}
       <CharacterProfileAdapter

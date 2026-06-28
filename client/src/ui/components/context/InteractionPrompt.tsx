@@ -1,44 +1,17 @@
-import { useTranslation } from "react-i18next";
 import { KeyboardHint } from "../primitives/KeyboardHint";
 
-// Tiny "[F] interact" prompt anchored near the selected NPC (Phase 3/4 visual
-// correction). Inline + compact (~80–110×30–40px parchment pill), NOT a big
-// card. Presentation only: pointer-events:none; the parent positions it and
-// hides it when not applicable.
-
-export interface InteractionPromptProps {
-  variant: "interact" | "approach";
-}
-
-export function InteractionPrompt({ variant }: InteractionPromptProps) {
-  const { t } = useTranslation();
+// Minimal "[F]" affordance shown next to a selected, in-range NPC while
+// possessing (Phase 3/4 fix). Just a small keycap — NO label text, NO
+// parchment/wood card, NO panel wrapper. The F interaction itself is driven by
+// the unified keyboard arbiter, never by this (pointer-events:none) hint.
+export function InteractionPrompt() {
   return (
-    <div
+    <span
       data-testid="interaction-prompt"
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 5,
-        pointerEvents: "none",
-        padding: "3px 9px",
-        borderRadius: 8,
-        background: "rgba(244,232,196,0.94)",
-        border: "1px solid rgba(120,90,50,0.55)",
-        color: "#3a2a16",
-        fontSize: 12,
-        lineHeight: 1,
-        whiteSpace: "nowrap",
-        boxShadow: "0 2px 6px rgba(0,0,0,0.3)",
-      }}
+      aria-hidden="true"
+      style={{ display: "inline-flex", pointerEvents: "none" }}
     >
-      {variant === "interact" ? (
-        <>
-          <KeyboardHint keyLabel="F" />
-          <span>{t("ui.character.interact")}</span>
-        </>
-      ) : (
-        <span>{t("ui.character.approachToInteract")}</span>
-      )}
-    </div>
+      <KeyboardHint keyLabel="F" />
+    </span>
   );
 }

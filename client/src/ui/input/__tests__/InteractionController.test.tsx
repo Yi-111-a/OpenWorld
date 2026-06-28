@@ -112,6 +112,36 @@ describe("InteractionController F-flow", () => {
     expect(await screen.findByText("ui.interaction.noControlledCharacter")).toBeInTheDocument();
   });
 
+  it("uses a valid nearby selection directly", async () => {
+    getCharacters.mockResolvedValue([HERO, npc(20)]); // selected NPC is in range
+    setControlled("hero", 0, 0);
+    const bus = new FakeBus();
+    const requests: unknown[] = [];
+    bus.on("request_player_dialogue", (p) => requests.push(p));
+    await renderReady(bus);
+
+    fireEvent.click(screen.getByTestId("sel-npc"));
+    fireEvent.click(screen.getByTestId("go"));
+    expect(requests).toEqual([{ initiatorId: "hero", targetId: "npc" }]);
+  });
+
+  it("falls back to the nearest NPC when the selection is out of range", async () => {
+    // "npc" is the selected one but far; "near" is actually nearby → F talks to it.
+    const near: CharacterInfo = { id: "near", name: "Near", role: "", nickname: "", location: "sq", mapId: null, x: 12, y: 0, emotion: "neutral", currentAction: null };
+    getCharacters.mockResolvedValue([HERO, npc(9999), near]);
+    setControlled("hero", 0, 0);
+    const bus = new FakeBus();
+    const requests: unknown[] = [];
+    bus.on("request_player_dialogue", (p) => requests.push(p));
+    renderArb(<Harness />, { bus, withController: true });
+    await waitFor(() => expect(screen.getByTestId("count").textContent).toBe("3"));
+
+    fireEvent.click(screen.getByTestId("sel-npc")); // select the FAR npc
+    fireEvent.click(screen.getByTestId("go"));
+    expect(requests).toEqual([{ initiatorId: "hero", targetId: "near" }]);
+    expect(screen.getByTestId("sel").textContent).toBe("near"); // re-selected the nearby one
+  });
+
   it("a failure result clears the lock and surfaces an error", async () => {
     getCharacters.mockResolvedValue([HERO, npc(10)]);
     setControlled("hero", 0, 0);

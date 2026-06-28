@@ -3,18 +3,28 @@ import { render, screen } from "@testing-library/react";
 import { InteractionPrompt } from "../InteractionPrompt";
 
 describe("InteractionPrompt", () => {
-  it("shows the F interact hint and never intercepts pointer events", () => {
-    render(<InteractionPrompt variant="interact" />);
+  it("renders a keycap-only [F] hint and never intercepts pointer events", () => {
+    render(<InteractionPrompt />);
     const node = screen.getByTestId("interaction-prompt");
     expect(node.style.pointerEvents).toBe("none");
-    expect(screen.getByText("ui.character.interact")).toBeInTheDocument();
-    // KeyboardHint renders the F glyph.
     expect(screen.getByText("F")).toBeInTheDocument();
   });
 
-  it("shows the approach hint variant", () => {
-    render(<InteractionPrompt variant="approach" />);
-    expect(screen.getByText("ui.character.approachToInteract")).toBeInTheDocument();
-    expect(screen.queryByText("F")).not.toBeInTheDocument();
+  it("has no '互动' / interact label text", () => {
+    render(<InteractionPrompt />);
+    const node = screen.getByTestId("interaction-prompt");
+    // Only the keycap glyph — no label key/text.
+    expect(node.textContent).toBe("F");
+    expect(node.textContent).not.toContain("互动");
+    expect(node.textContent).not.toContain("interact");
+    expect(node.textContent).not.toContain("ui.character");
+  });
+
+  it("uses no large panel wrapper (PixelPanel / wx-panel / wx-frame-fallback)", () => {
+    const { container } = render(<InteractionPrompt />);
+    expect(container.querySelector(".wx-panel")).toBeNull();
+    expect(container.querySelector(".wx-frame-fallback")).toBeNull();
+    // The only frame present is the small keycap's nine-slice.
+    expect(container.querySelector(".wx-kbd__cap")).toBeTruthy();
   });
 });

@@ -92,10 +92,8 @@ describe("ContextLayer (minimal selection)", () => {
     setControl("hero", 0, 0);
     setup();
     await waitFor(() => expect(screen.getByTestId("interaction-prompt")).toBeInTheDocument());
-    // Locale-agnostic: the keycap "F" + a non-empty label are present.
-    const txt = screen.getByTestId("interaction-prompt").textContent ?? "";
-    expect(txt).toContain("F");
-    expect(txt.length).toBeGreaterThan(1);
+    // Keycap-only: just "F", no label text.
+    expect(screen.getByTestId("interaction-prompt").textContent).toBe("F");
   });
 
   it("hides the F prompt when possessing but out of range", async () => {
