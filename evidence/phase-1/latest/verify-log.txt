@@ -31,13 +31,13 @@ TRACE-LINK CHECK OK（含负向自检通过）
 
 ===== [verify] tests: npx vitest run =====
 
- RUN  v4.1.9 C:/Users/yiyin/Desktop/openworld/WorldX
+ RUN  v4.1.9 C:/Users/yiyin/Desktop/openworld/WorldX/.claude/worktrees/practical-herschel-4d62ce
 
 
  Test Files  12 passed (12)
-      Tests  57 passed (57)
-   Start at  13:31:24
-   Duration  4.46s (transform 482ms, setup 0ms, import 1.19s, tests 1.08s, environment 1ms)
+      Tests  63 passed (63)
+   Start at  15:07:45
+   Duration  4.33s (transform 520ms, setup 0ms, import 1.27s, tests 1.02s, environment 1ms)
 
 
 [exit 0]

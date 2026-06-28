@@ -5,6 +5,7 @@ function rowToState(row: any): CharacterState {
   return {
     characterId: row.character_id,
     location: row.location,
+    mapId: row.map_id ?? null,
     mainAreaPointId: row.main_area_point_id ?? null,
     currentAction: row.current_action ?? null,
     currentActionTarget: row.current_action_target ?? null,
@@ -21,14 +22,15 @@ export function initCharacterState(state: CharacterState): void {
   getDb()
     .prepare(
       `INSERT OR IGNORE INTO character_states
-       (character_id, location, main_area_point_id, current_action, current_action_target,
+       (character_id, location, map_id, main_area_point_id, current_action, current_action_target,
         action_start_tick, action_end_tick, emotion_valence, emotion_arousal,
         curiosity, daily_plan)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       state.characterId,
       state.location,
+      state.mapId ?? null,
       state.mainAreaPointId,
       state.currentAction,
       state.currentActionTarget,
@@ -60,6 +62,10 @@ export function updateCharacterState(id: string, patch: Partial<CharacterState>)
   if (patch.location !== undefined) {
     sets.push("location = ?");
     params.push(patch.location);
+  }
+  if (patch.mapId !== undefined) {
+    sets.push("map_id = ?");
+    params.push(patch.mapId);
   }
   if (patch.mainAreaPointId !== undefined) {
     sets.push("main_area_point_id = ?");
@@ -114,6 +120,32 @@ export function getCharactersByLocation(locationId: string): CharacterState[] {
       .prepare("SELECT * FROM character_states WHERE location = ?")
       .all(locationId) as any[]
   ).map(rowToState);
+}
+
+// ---- 多地图归属（WX-MAP-REQ-004）----
+
+/** 设置某角色所属图（跨图 travel 时调用，权威落库）。 */
+export function setCharacterMapId(characterId: string, mapId: string | null): void {
+  getDb()
+    .prepare(`UPDATE character_states SET map_id = ?, updated_at = datetime('now') WHERE character_id = ?`)
+    .run(mapId, characterId);
+}
+
+/** 读取某角色所属图（未设置 → null，单图世界即如此）。 */
+export function getCharacterMapId(characterId: string): string | null {
+  const row = getDb()
+    .prepare(`SELECT map_id FROM character_states WHERE character_id = ?`)
+    .get(characterId) as { map_id: string | null } | undefined;
+  return row?.map_id ?? null;
+}
+
+/** 列出某图内的角色 id（map_id 相等）。 */
+export function getCharacterIdsByMap(mapId: string | null): string[] {
+  const rows =
+    mapId == null
+      ? (getDb().prepare(`SELECT character_id FROM character_states WHERE map_id IS NULL`).all() as { character_id: string }[])
+      : (getDb().prepare(`SELECT character_id FROM character_states WHERE map_id = ?`).all(mapId) as { character_id: string }[]);
+  return rows.map((r) => r.character_id);
 }
 
 // ---- 玩家控制层（WX-MOVE-REQ-001）----

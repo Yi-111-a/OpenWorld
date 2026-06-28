@@ -1,0 +1,473 @@
+{
+  "feasible": true,
+  "contentLanguage": "zh",
+  "worldName": "汴京",
+  "worldDescription": "宋朝汴京：热闹的工笔画夜市主街，北端街口通向一座衙门。街上摊贩往来，衙门里差役办差，暗藏当铺失窃的小案。",
+  "worldSocialContext": "这是北宋汴京的市井，主街上多是摊贩与过路客，衙门里则是官差。陌生人搭话多从买卖、问路或办差开始。",
+  "sceneType": "open",
+  "timeConfig": {
+    "startTime": "19:00",
+    "tickDurationMinutes": 15,
+    "maxTicks": 28,
+    "displayFormat": "ancient_chinese"
+  },
+  "multiDay": {
+    "enabled": true,
+    "endOfDayText": "夜市灯火渐次熄灭，摊贩们收拾归家，街市慢慢沉寂。",
+    "newDayText": "暮色四合，华灯初上，汴京的夜市又热闹起来了。",
+    "nextDayStartTime": "19:00"
+  },
+  "worldActions": [
+    {
+      "id": "stroll_and_observe",
+      "name": "闲逛观察",
+      "description": "在场景里走动，观察周围的人与事。",
+      "availableWhenState": [
+        "available"
+      ],
+      "duration": 2,
+      "effects": [
+        {
+          "type": "character_need",
+          "target": "curiosity",
+          "value": 8
+        }
+      ],
+      "repeatable": true
+    }
+  ],
+  "maps": [
+    {
+      "id": "main_street",
+      "name": "主街",
+      "mapDescription": "正上方俯视的工笔画夜市主街，青石板路横贯画面，两侧木制摊位与店铺，北端有通往衙门的街口，暖黄配色。",
+      "mapPlan": {
+        "buildingMode": "mostly_scenic",
+        "compositionNotes": "主街横贯左右，摊位沿街分布，北端街口通衙门。",
+        "worldFunctionSummary": "夜市主街，闲逛、买卖与社交。",
+        "regionDesignNotes": "左侧当铺为可进入建筑，其余为路边摊。"
+      },
+      "regions": [
+        {
+          "id": "pawn_shop",
+          "name": "当铺",
+          "description": "经营典当业的临街店铺。",
+          "type": "building",
+          "enterable": true,
+          "shapeConstraint": "rectangular",
+          "placementHint": "街道左侧",
+          "visualDescription": "俯视无顶木屋，内有柜台货架",
+          "expectedObjects": [
+            "木质柜台",
+            "货架"
+          ],
+          "interactions": [
+            {
+              "id": "browse_pawned_goods",
+              "name": "浏览典当品",
+              "description": "看看橱中典当物。",
+              "availableWhenState": [
+                "available"
+              ],
+              "duration": 2,
+              "effects": [
+                {
+                  "type": "character_need",
+                  "target": "curiosity",
+                  "value": 5
+                }
+              ],
+              "repeatable": true
+            },
+            {
+              "id": "pawn_item",
+              "name": "典当物品",
+              "description": "把物品典当给掌柜换钱。",
+              "availableWhenState": [
+                "available"
+              ],
+              "duration": 3,
+              "effects": [
+                {
+                  "type": "character_need",
+                  "target": "money",
+                  "value": 20
+                }
+              ],
+              "repeatable": true,
+              "requiresAnchor": true
+            }
+          ]
+        }
+      ],
+      "interactiveElements": [
+        {
+          "id": "noodle_stall",
+          "name": "面摊",
+          "description": "卖热汤面的路边摊。",
+          "visualDescription": "俯视小木摊，红布顶棚",
+          "placementHint": "街道中央",
+          "interactions": [
+            {
+              "id": "buy_noodles",
+              "name": "买碗面",
+              "description": "向摊主买一碗热汤面。",
+              "availableWhenState": [
+                "available"
+              ],
+              "duration": 1,
+              "effects": [
+                {
+                  "type": "character_need",
+                  "target": "hunger",
+                  "value": 15
+                }
+              ],
+              "repeatable": true,
+              "requiresAnchor": true
+            }
+          ]
+        },
+        {
+          "id": "fortune_stall",
+          "name": "算命摊",
+          "description": "路边算命的小摊。",
+          "visualDescription": "矮桌小木牌，挂幡",
+          "placementHint": "街道右侧",
+          "interactions": [
+            {
+              "id": "tell_fortune",
+              "name": "算一卦",
+              "description": "请先生算上一卦。",
+              "availableWhenState": [
+                "available"
+              ],
+              "duration": 3,
+              "effects": [
+                {
+                  "type": "character_need",
+                  "target": "peace",
+                  "value": 10
+                }
+              ],
+              "repeatable": true,
+              "requiresAnchor": true
+            }
+          ]
+        }
+      ],
+      "characters": [
+        {
+          "name": "王掌柜",
+          "role": "当铺经营者",
+          "personality": "精明谨慎，话里有话。",
+          "appearance": "北宋掌柜，黑色方巾，深褐色长褂，腰挂铜钱钥匙串。",
+          "appearanceHint": "腰间一串钥匙，像个开店的。",
+          "motivation": "找回失窃的贵重典当品。",
+          "socialStyle": "ambivert，先观望再搭话。",
+          "anchor": {
+            "type": "region",
+            "targetId": "pawn_shop"
+          },
+          "initialMemories": [
+            "昨夜店里似乎少了一件玉佩。"
+          ],
+          "mapId": "main_street"
+        },
+        {
+          "name": "李半仙",
+          "role": "算命摊主",
+          "personality": "故弄玄虚，爱观察人。",
+          "appearance": "北宋术士，青灰道袍，手持卦幡。",
+          "appearanceHint": "一身道袍，摊上挂着卦幡。",
+          "motivation": "多招揽问卦的客人。",
+          "socialStyle": "extrovert，主动招呼路人。",
+          "anchor": {
+            "type": "element",
+            "targetId": "fortune_stall"
+          },
+          "initialMemories": [
+            "最近常有人来问失物。"
+          ],
+          "mapId": "main_street"
+        },
+        {
+          "name": "陈阿狗",
+          "role": "闲汉",
+          "personality": "好奇多嘴，爱凑热闹。",
+          "appearance": "粗布短打，挽着袖子的市井青年。",
+          "appearanceHint": "穿着随便，到处张望。",
+          "motivation": "打听街上的新鲜事。",
+          "socialStyle": "extrovert，逢人就聊。",
+          "initialMemories": [
+            "听说当铺出了点事。"
+          ],
+          "mapId": "main_street"
+        }
+      ],
+      "locations": [
+        {
+          "id": "pawn_shop",
+          "name": "当铺",
+          "description": "经营典当业的临街店铺。",
+          "expectedObjects": [
+            "木质柜台",
+            "货架"
+          ],
+          "interactions": [
+            {
+              "id": "browse_pawned_goods",
+              "name": "浏览典当品",
+              "description": "看看橱中典当物。",
+              "availableWhenState": [
+                "available"
+              ],
+              "duration": 2,
+              "effects": [
+                {
+                  "type": "character_need",
+                  "target": "curiosity",
+                  "value": 5
+                }
+              ],
+              "repeatable": true
+            },
+            {
+              "id": "pawn_item",
+              "name": "典当物品",
+              "description": "把物品典当给掌柜换钱。",
+              "availableWhenState": [
+                "available"
+              ],
+              "duration": 3,
+              "effects": [
+                {
+                  "type": "character_need",
+                  "target": "money",
+                  "value": 20
+                }
+              ],
+              "repeatable": true,
+              "requiresAnchor": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "yamen",
+      "name": "衙门",
+      "mapDescription": "正上方俯视的宋代衙门庭院，中央公堂，两侧厢房，南面大门通向主街，青砖灰瓦。",
+      "mapPlan": {
+        "buildingMode": "mostly_enterable",
+        "compositionNotes": "中央公堂，两侧厢房，南门朝主街。",
+        "worldFunctionSummary": "衙门：办案、问讯与值守。",
+        "regionDesignNotes": "公堂与差役房均可进入，南门连主街。"
+      },
+      "regions": [
+        {
+          "id": "main_hall",
+          "name": "公堂",
+          "description": "审案问讯的正堂。",
+          "type": "building",
+          "enterable": true,
+          "shapeConstraint": "rectangular",
+          "placementHint": "庭院中央",
+          "visualDescription": "俯视无顶大堂，公案与坐席",
+          "expectedObjects": [
+            "公案",
+            "坐席"
+          ],
+          "interactions": [
+            {
+              "id": "report_case",
+              "name": "报案",
+              "description": "向捕头陈述案情。",
+              "availableWhenState": [
+                "available"
+              ],
+              "duration": 3,
+              "effects": [
+                {
+                  "type": "character_need",
+                  "target": "peace",
+                  "value": 8
+                }
+              ],
+              "repeatable": true,
+              "requiresAnchor": true
+            }
+          ]
+        },
+        {
+          "id": "duty_room",
+          "name": "差役房",
+          "description": "差役歇脚值守的厢房。",
+          "type": "building",
+          "enterable": true,
+          "shapeConstraint": "rectangular",
+          "placementHint": "庭院东侧",
+          "visualDescription": "俯视无顶厢房，长凳与兵器架",
+          "expectedObjects": [
+            "长凳",
+            "兵器架"
+          ],
+          "interactions": [
+            {
+              "id": "rest_in_duty_room",
+              "name": "歇脚",
+              "description": "在差役房里歇一歇。",
+              "availableWhenState": [
+                "available"
+              ],
+              "duration": 2,
+              "effects": [
+                {
+                  "type": "character_need",
+                  "target": "energy",
+                  "value": 10
+                }
+              ],
+              "repeatable": true
+            }
+          ]
+        }
+      ],
+      "interactiveElements": [
+        {
+          "id": "notice_board",
+          "name": "告示牌",
+          "description": "张贴官府告示的木牌。",
+          "visualDescription": "立式木牌，贴有纸张",
+          "placementHint": "南门内侧",
+          "interactions": [
+            {
+              "id": "read_notice",
+              "name": "看告示",
+              "description": "看看官府最近的告示。",
+              "availableWhenState": [
+                "available"
+              ],
+              "duration": 1,
+              "effects": [
+                {
+                  "type": "character_need",
+                  "target": "curiosity",
+                  "value": 4
+                }
+              ],
+              "repeatable": true
+            }
+          ]
+        }
+      ],
+      "characters": [
+        {
+          "name": "苏捕头",
+          "role": "捕头",
+          "personality": "刚正干练，盘问犀利。",
+          "appearance": "北宋捕头，黑色官帽，深色公服，腰挂佩刀。",
+          "appearanceHint": "官帽公服佩刀，像个办差的。",
+          "motivation": "查清当铺失窃案。",
+          "socialStyle": "ambivert，问案时步步紧逼。",
+          "anchor": {
+            "type": "region",
+            "targetId": "main_hall"
+          },
+          "initialMemories": [
+            "接到当铺失窃的报案。"
+          ],
+          "mapId": "yamen"
+        },
+        {
+          "name": "张三",
+          "role": "差役",
+          "personality": "本分听令，话不多。",
+          "appearance": "北宋差役，青色短打公服，束发。",
+          "appearanceHint": "一身差役公服。",
+          "motivation": "守好衙门、听候差遣。",
+          "socialStyle": "introvert，少言。",
+          "initialMemories": [
+            "近来衙门盘查得紧。"
+          ],
+          "mapId": "yamen"
+        }
+      ],
+      "locations": [
+        {
+          "id": "main_hall",
+          "name": "公堂",
+          "description": "审案问讯的正堂。",
+          "expectedObjects": [
+            "公案",
+            "坐席"
+          ],
+          "interactions": [
+            {
+              "id": "report_case",
+              "name": "报案",
+              "description": "向捕头陈述案情。",
+              "availableWhenState": [
+                "available"
+              ],
+              "duration": 3,
+              "effects": [
+                {
+                  "type": "character_need",
+                  "target": "peace",
+                  "value": 8
+                }
+              ],
+              "repeatable": true,
+              "requiresAnchor": true
+            }
+          ]
+        },
+        {
+          "id": "duty_room",
+          "name": "差役房",
+          "description": "差役歇脚值守的厢房。",
+          "expectedObjects": [
+            "长凳",
+            "兵器架"
+          ],
+          "interactions": [
+            {
+              "id": "rest_in_duty_room",
+              "name": "歇脚",
+              "description": "在差役房里歇一歇。",
+              "availableWhenState": [
+                "available"
+              ],
+              "duration": 2,
+              "effects": [
+                {
+                  "type": "character_need",
+                  "target": "energy",
+                  "value": 10
+                }
+              ],
+              "repeatable": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "mapGraph": [
+    {
+      "fromMapId": "main_street",
+      "toMapId": "yamen",
+      "fromSide": "north",
+      "toSide": "south",
+      "name": "通往衙门的街口"
+    },
+    {
+      "fromMapId": "yamen",
+      "toMapId": "main_street",
+      "fromSide": "south",
+      "toSide": "north",
+      "name": "衙门大门"
+    }
+  ]
+}

@@ -120,6 +120,86 @@ CREATE TABLE IF NOT EXISTS content_candidates (
   reviewed INTEGER DEFAULT 0,
   created_at TEXT DEFAULT (datetime('now'))
 );
+
+-- 经济系统（Phase 3 / WX-ECON-REQ-001/002/004）。权威状态落库，重启从本 DB 恢复。
+CREATE TABLE IF NOT EXISTS character_wallets (
+  character_id TEXT PRIMARY KEY,
+  gold INTEGER NOT NULL DEFAULT 0 CHECK (gold >= 0),
+  updated_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS inventory_items (
+  id TEXT PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  item_kind TEXT NOT NULL,
+  name TEXT NOT NULL,
+  qty INTEGER NOT NULL DEFAULT 1 CHECK (qty >= 1),
+  acquired_day INTEGER,
+  acquired_tick INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_inventory_owner ON inventory_items(owner_id);
+
+CREATE TABLE IF NOT EXISTS vendor_stock (
+  npc_id TEXT NOT NULL,
+  good_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  unit_price INTEGER NOT NULL CHECK (unit_price >= 1),
+  qty INTEGER NOT NULL CHECK (qty >= 0),
+  occupation TEXT DEFAULT '',
+  PRIMARY KEY (npc_id, good_id)
+);
+
+-- 玩家数值与需求（Phase 4 / WX-NEED-REQ-001）。每角色生命值 + 体力；体力按 game tick 惰性衰减。
+CREATE TABLE IF NOT EXISTS character_needs (
+  character_id TEXT PRIMARY KEY,
+  hp INTEGER NOT NULL DEFAULT 100 CHECK (hp >= 0 AND hp <= 100),
+  stamina INTEGER NOT NULL DEFAULT 100 CHECK (stamina >= 0 AND stamina <= 100),
+  updated_tick INTEGER NOT NULL DEFAULT 0
+);
+
+-- 任务系统（Phase 7 / WX-QUEST-REQ-002）。附加表，既有表零改动；记忆驱动确定性生成、重启恢复。
+CREATE TABLE IF NOT EXISTS quests (
+  id TEXT PRIMARY KEY,
+  giver_id TEXT NOT NULL,
+  type TEXT NOT NULL,
+  item_name TEXT,
+  target_id TEXT,
+  title TEXT NOT NULL,
+  description TEXT DEFAULT '',
+  reward_gold INTEGER NOT NULL DEFAULT 0 CHECK (reward_gold >= 0),
+  reward_items TEXT DEFAULT '[]',
+  memory_source_id TEXT,
+  created_day INTEGER NOT NULL DEFAULT 1,
+  created_tick INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_quests_giver ON quests(giver_id);
+
+CREATE TABLE IF NOT EXISTS quest_progress (
+  quest_id TEXT NOT NULL,
+  receiver_id TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'offered',
+  accepted_day INTEGER,
+  accepted_tick INTEGER,
+  completed_day INTEGER,
+  completed_tick INTEGER,
+  PRIMARY KEY (quest_id, receiver_id)
+);
+CREATE INDEX IF NOT EXISTS idx_quest_progress_receiver ON quest_progress(receiver_id);
+
+-- 声望系统（Phase 8 / WX-REP-REQ-002）。附加表，既有表零改动。
+-- (holder_id 对 toward_id) 的有向整数分值，钳于 [-100,100]；缺省（无行）读为 0。
+-- 运行期由命令+纯规则在单事务内累积，重启从本世界 DB 恢复（不重置/不重播种覆盖）。
+CREATE TABLE IF NOT EXISTS reputation (
+  holder_id TEXT NOT NULL,
+  toward_id TEXT NOT NULL,
+  score INTEGER NOT NULL DEFAULT 0 CHECK (score >= -100 AND score <= 100),
+  updated_day INTEGER,
+  updated_tick INTEGER,
+  updated_at TEXT DEFAULT (datetime('now')),
+  PRIMARY KEY (holder_id, toward_id)
+);
+CREATE INDEX IF NOT EXISTS idx_reputation_toward ON reputation(toward_id);
 `;
 
 export function initDatabase(dbPath?: string): Database.Database {
@@ -171,6 +251,10 @@ function runMigrations(database: Database.Database): void {
   }
   if (!hasCharColumn("y")) {
     database.exec(`ALTER TABLE character_states ADD COLUMN y INTEGER DEFAULT NULL`);
+  }
+  // 多地图（WX-MAP-REQ-003/004）：角色所属图。旧库缺列即补默认 NULL（单图世界恒为 NULL，行为不变）。
+  if (!hasCharColumn("map_id")) {
+    database.exec(`ALTER TABLE character_states ADD COLUMN map_id TEXT DEFAULT NULL`);
   }
 }
 

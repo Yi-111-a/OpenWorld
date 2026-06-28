@@ -121,7 +121,7 @@
     },
     {
       "id": "WX-MOVE-REQ-002",
-      "status": "implemented",
+      "status": "verified",
       "acceptanceCriteria": [
         "WX-MOVE-AC-002"
       ],
@@ -132,7 +132,8 @@
         "WX-MOVE-TEST-002"
       ],
       "evidence": [
-        "evidence/phase-1/latest"
+        "evidence/phase-1/latest",
+        "evidence/phase-1/playwright"
       ]
     },
     {
@@ -201,74 +202,468 @@
     },
     {
       "id": "WX-MAP-REQ-001",
-      "status": "approved",
+      "status": "verified",
       "acceptanceCriteria": [
         "WX-MAP-AC-001"
       ],
       "tasks": [
         "TASK-P2-002"
       ],
-      "tests": [],
-      "evidence": []
+      "tests": [
+        "WX-MAP-TEST-001"
+      ],
+      "evidence": [
+        "evidence/phase-2"
+      ]
     },
     {
       "id": "WX-MAP-REQ-002",
-      "status": "approved",
+      "status": "verified",
       "acceptanceCriteria": [
         "WX-MAP-AC-002"
       ],
       "tasks": [
         "TASK-P2-003"
       ],
-      "tests": [],
-      "evidence": []
+      "tests": [
+        "WX-MAP-TEST-002"
+      ],
+      "evidence": [
+        "evidence/phase-2"
+      ]
     },
     {
       "id": "WX-MAP-REQ-003",
-      "status": "approved",
+      "status": "verified",
       "acceptanceCriteria": [
         "WX-MAP-AC-003"
       ],
       "tasks": [
         "TASK-P2-001"
       ],
-      "tests": [],
-      "evidence": []
+      "tests": [
+        "WX-MAP-TEST-003"
+      ],
+      "evidence": [
+        "evidence/phase-2"
+      ]
     },
     {
       "id": "WX-MAP-REQ-004",
-      "status": "approved",
+      "status": "verified",
       "acceptanceCriteria": [
         "WX-MAP-AC-004"
       ],
       "tasks": [
         "TASK-P2-004"
       ],
-      "tests": [],
-      "evidence": []
+      "tests": [
+        "WX-MAP-TEST-004"
+      ],
+      "evidence": [
+        "evidence/phase-2"
+      ]
     },
     {
       "id": "WX-MAP-REQ-005",
-      "status": "approved",
+      "status": "verified",
       "acceptanceCriteria": [
         "WX-MAP-AC-005"
       ],
       "tasks": [
         "TASK-P2-005"
       ],
-      "tests": [],
-      "evidence": []
+      "tests": [
+        "WX-MAP-TEST-005"
+      ],
+      "evidence": [
+        "evidence/phase-2",
+        "evidence/phase-2/playwright"
+      ]
     },
     {
       "id": "WX-MAP-REQ-006",
-      "status": "approved",
+      "status": "verified",
       "acceptanceCriteria": [
         "WX-MAP-AC-006"
       ],
       "tasks": [
         "TASK-P2-004"
       ],
-      "tests": [],
+      "tests": [
+        "WX-MAP-TEST-006"
+      ],
+      "evidence": [
+        "evidence/phase-2"
+      ]
+    },
+    {
+      "id": "WX-MAP-REQ-007",
+      "status": "verified",
+      "acceptanceCriteria": [
+        "WX-MAP-AC-007"
+      ],
+      "tasks": [
+        "TASK-P2-006"
+      ],
+      "tests": [
+        "WX-MAP-TEST-007"
+      ],
+      "evidence": [
+        "evidence/phase-2",
+        "evidence/phase-2/playwright"
+      ]
+    },
+    {
+      "id": "WX-ECON-REQ-001",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-ECON-AC-001"],
+      "tasks": ["TASK-P3-001"],
+      "tests": ["WX-ECON-TEST-001"],
+      "evidence": ["evidence/phase-3"]
+    },
+    {
+      "id": "WX-ECON-REQ-002",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-ECON-AC-002"],
+      "tasks": ["TASK-P3-001"],
+      "tests": ["WX-ECON-TEST-002"],
+      "evidence": ["evidence/phase-3"]
+    },
+    {
+      "id": "WX-ECON-REQ-003",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-ECON-AC-003"],
+      "tasks": ["TASK-P3-003"],
+      "tests": ["WX-ECON-TEST-003"],
+      "evidence": ["evidence/phase-3"]
+    },
+    {
+      "id": "WX-ECON-REQ-004",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-ECON-AC-004"],
+      "tasks": ["TASK-P3-004"],
+      "tests": ["WX-ECON-TEST-004"],
+      "evidence": ["evidence/phase-3"]
+    },
+    {
+      "id": "WX-ECON-REQ-005",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-ECON-AC-005"],
+      "tasks": ["TASK-P3-002", "TASK-P3-005"],
+      "tests": ["WX-ECON-TEST-005"],
+      "evidence": ["evidence/phase-3"]
+    },
+    {
+      "id": "WX-ECON-REQ-006",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-ECON-AC-006"],
+      "tasks": ["TASK-P3-006"],
+      "tests": ["WX-ECON-TEST-006"],
+      "evidence": ["evidence/phase-3", "evidence/phase-3/playwright"]
+    },
+    {
+      "id": "WX-ECON-REQ-007",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-ECON-AC-007"],
+      "tasks": ["TASK-P3-005"],
+      "tests": ["WX-ECON-TEST-007"],
+      "evidence": ["evidence/phase-3"]
+    },
+    {
+      "id": "WX-ECON-REQ-008",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-ECON-AC-008"],
+      "tasks": ["TASK-P3-002", "TASK-P3-005"],
+      "tests": ["WX-ECON-TEST-008"],
+      "evidence": ["evidence/phase-3"]
+    },
+    {
+      "id": "WX-NEED-REQ-001",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-NEED-AC-001"],
+      "tasks": ["TASK-P4-001"],
+      "tests": ["WX-NEED-TEST-001"],
+      "evidence": ["evidence/phase-4"]
+    },
+    {
+      "id": "WX-NEED-REQ-002",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-NEED-AC-002"],
+      "tasks": ["TASK-P4-002"],
+      "tests": ["WX-NEED-TEST-002"],
+      "evidence": ["evidence/phase-4"]
+    },
+    {
+      "id": "WX-NEED-REQ-003",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-NEED-AC-003"],
+      "tasks": ["TASK-P4-003"],
+      "tests": ["WX-NEED-TEST-003"],
+      "evidence": ["evidence/phase-4"]
+    },
+    {
+      "id": "WX-NEED-REQ-004",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-NEED-AC-004"],
+      "tasks": ["TASK-P4-004"],
+      "tests": ["WX-NEED-TEST-004"],
+      "evidence": ["evidence/phase-4", "evidence/phase-4/playwright"]
+    },
+    {
+      "id": "WX-GEN-REQ-001",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-GEN-AC-001"],
+      "tasks": ["TASK-P5-001"],
+      "tests": ["WX-GEN-TEST-001"],
+      "evidence": ["evidence/phase-5"]
+    },
+    {
+      "id": "WX-GEN-REQ-002",
+      "status": "implemented",
+      "acceptanceCriteria": ["WX-GEN-AC-002"],
+      "tasks": ["TASK-P5-002"],
+      "tests": ["WX-GEN-TEST-002"],
+      "evidence": []
+    },
+    {
+      "id": "WX-GEN-REQ-003",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-GEN-AC-003"],
+      "tasks": ["TASK-P5-003"],
+      "tests": ["WX-GEN-TEST-003"],
+      "evidence": ["evidence/phase-5"]
+    },
+    {
+      "id": "WX-GEN-REQ-004",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-GEN-AC-004"],
+      "tasks": ["TASK-P5-004"],
+      "tests": ["WX-GEN-TEST-004"],
+      "evidence": ["evidence/phase-5"]
+    },
+    {
+      "id": "WX-MAP-REQ-008",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-MAP-AC-008"],
+      "tasks": ["TASK-P6-001"],
+      "tests": ["WX-MAP-TEST-008"],
+      "evidence": ["evidence/phase-6"]
+    },
+    {
+      "id": "WX-MAP-REQ-009",
+      "status": "implemented",
+      "acceptanceCriteria": ["WX-GEN-AC-009"],
+      "tasks": ["TASK-P6-002"],
+      "tests": ["WX-GEN-TEST-009"],
+      "evidence": []
+    },
+    {
+      "id": "WX-MAP-REQ-010",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-MAP-AC-010"],
+      "tasks": ["TASK-P6-003"],
+      "tests": ["WX-MAP-TEST-010"],
+      "evidence": ["evidence/phase-6"]
+    },
+    {
+      "id": "WX-MAP-REQ-011",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-MAP-AC-011"],
+      "tasks": ["TASK-P6-004"],
+      "tests": ["WX-MAP-TEST-011"],
+      "evidence": ["evidence/phase-6"]
+    },
+    {
+      "id": "WX-GEN-REQ-005",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-GEN-AC-005"],
+      "tasks": ["TASK-P6-005"],
+      "tests": ["WX-GEN-TEST-005"],
+      "evidence": ["evidence/phase-6"]
+    },
+    {
+      "id": "WX-GEN-REQ-006",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-GEN-AC-006"],
+      "tasks": ["TASK-P6-006"],
+      "tests": ["WX-GEN-TEST-006"],
+      "evidence": ["evidence/phase-6"]
+    },
+    {
+      "id": "WX-MAP-REQ-012",
+      "status": "implemented",
+      "acceptanceCriteria": ["WX-GEN-AC-012"],
+      "tasks": ["TASK-P6-007"],
+      "tests": ["WX-GEN-TEST-012"],
+      "evidence": []
+    },
+    {
+      "id": "WX-MAP-REQ-013",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-MAP-AC-013"],
+      "tasks": ["TASK-P6-008"],
+      "tests": ["WX-MAP-TEST-013"],
+      "evidence": ["evidence/phase-6"]
+    },
+    {
+      "id": "WX-QUEST-REQ-001",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-QUEST-AC-001"],
+      "tasks": ["TASK-P7-001"],
+      "tests": ["WX-QUEST-TEST-001"],
+      "evidence": ["evidence/phase-7"]
+    },
+    {
+      "id": "WX-QUEST-REQ-002",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-QUEST-AC-002"],
+      "tasks": ["TASK-P7-002"],
+      "tests": ["WX-QUEST-TEST-002"],
+      "evidence": ["evidence/phase-7"]
+    },
+    {
+      "id": "WX-QUEST-REQ-003",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-QUEST-AC-003"],
+      "tasks": ["TASK-P7-003"],
+      "tests": ["WX-QUEST-TEST-003"],
+      "evidence": ["evidence/phase-7"]
+    },
+    {
+      "id": "WX-QUEST-REQ-004",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-QUEST-AC-004"],
+      "tasks": ["TASK-P7-004"],
+      "tests": ["WX-QUEST-TEST-004"],
+      "evidence": ["evidence/phase-7"]
+    },
+    {
+      "id": "WX-QUEST-REQ-005",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-QUEST-AC-005"],
+      "tasks": ["TASK-P7-005"],
+      "tests": ["WX-QUEST-TEST-005"],
+      "evidence": ["evidence/phase-7"]
+    },
+    {
+      "id": "WX-QUEST-REQ-006",
+      "status": "implemented",
+      "acceptanceCriteria": ["WX-QUEST-AC-006"],
+      "tasks": ["TASK-P7-006"],
+      "tests": ["WX-QUEST-TEST-006"],
+      "evidence": []
+    },
+    {
+      "id": "WX-QUEST-REQ-007",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-QUEST-AC-007"],
+      "tasks": ["TASK-P7-007"],
+      "tests": ["WX-QUEST-TEST-007"],
+      "evidence": ["evidence/phase-7"]
+    },
+    {
+      "id": "WX-REP-REQ-001",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-REP-AC-001"],
+      "tasks": ["TASK-P8-001"],
+      "tests": ["WX-REP-TEST-001"],
+      "evidence": ["evidence/phase-8"]
+    },
+    {
+      "id": "WX-REP-REQ-002",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-REP-AC-002"],
+      "tasks": ["TASK-P8-002"],
+      "tests": ["WX-REP-TEST-002"],
+      "evidence": ["evidence/phase-8"]
+    },
+    {
+      "id": "WX-REP-REQ-003",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-REP-AC-003"],
+      "tasks": ["TASK-P8-003"],
+      "tests": ["WX-REP-TEST-003"],
+      "evidence": ["evidence/phase-8"]
+    },
+    {
+      "id": "WX-REP-REQ-004",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-REP-AC-004"],
+      "tasks": ["TASK-P8-004"],
+      "tests": ["WX-REP-TEST-004"],
+      "evidence": ["evidence/phase-8"]
+    },
+    {
+      "id": "WX-REP-REQ-005",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-REP-AC-005"],
+      "tasks": ["TASK-P8-005"],
+      "tests": ["WX-REP-TEST-005"],
+      "evidence": ["evidence/phase-8"]
+    },
+    {
+      "id": "WX-REP-REQ-006",
+      "status": "implemented",
+      "acceptanceCriteria": ["WX-REP-AC-006"],
+      "tasks": ["TASK-P8-006"],
+      "tests": ["WX-REP-TEST-006"],
+      "evidence": []
+    },
+    {
+      "id": "WX-AUTO-REQ-001",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-AUTO-AC-001"],
+      "tasks": ["TASK-P9-001"],
+      "tests": ["WX-AUTO-TEST-001"],
+      "evidence": ["evidence/phase-9"]
+    },
+    {
+      "id": "WX-AUTO-REQ-002",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-AUTO-AC-002"],
+      "tasks": ["TASK-P9-002"],
+      "tests": ["WX-AUTO-TEST-002"],
+      "evidence": ["evidence/phase-9"]
+    },
+    {
+      "id": "WX-AUTO-REQ-003",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-AUTO-AC-003"],
+      "tasks": ["TASK-P9-003"],
+      "tests": ["WX-AUTO-TEST-003"],
+      "evidence": ["evidence/phase-9"]
+    },
+    {
+      "id": "WX-COMBAT-REQ-001",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-COMBAT-AC-001"],
+      "tasks": ["TASK-P10-001"],
+      "tests": ["WX-COMBAT-TEST-001"],
+      "evidence": ["evidence/phase-10"]
+    },
+    {
+      "id": "WX-COMBAT-REQ-002",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-COMBAT-AC-002"],
+      "tasks": ["TASK-P10-002"],
+      "tests": ["WX-COMBAT-TEST-002"],
+      "evidence": ["evidence/phase-10"]
+    },
+    {
+      "id": "WX-COMBAT-REQ-003",
+      "status": "verified",
+      "acceptanceCriteria": ["WX-COMBAT-AC-003"],
+      "tasks": ["TASK-P10-003"],
+      "tests": ["WX-COMBAT-TEST-003"],
+      "evidence": ["evidence/phase-10"]
+    },
+    {
+      "id": "WX-COMBAT-REQ-004",
+      "status": "implemented",
+      "acceptanceCriteria": ["WX-COMBAT-AC-004"],
+      "tasks": ["TASK-P10-004"],
+      "tests": ["WX-COMBAT-TEST-004"],
       "evidence": []
     }
   ]

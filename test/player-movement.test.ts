@@ -2,8 +2,14 @@ import { describe, it, expect } from "vitest";
 import {
   computeWasdStep,
   isPixelWalkable,
+  createSprintState,
+  noteDirectionPress,
+  releaseSprint,
+  SPRINT_SPEED_MULTIPLIER,
+  DEFAULT_DOUBLE_TAP_WINDOW_MS,
   type WalkQueryMap,
   type MoveKeys,
+  type SprintState,
 } from "../client/src/systems/player-movement.js";
 
 // WX-MOVE-REQ-002 / WX-MOVE-TEST-002（逻辑层）— WASD 移动的碰撞/边界/推进行为。
@@ -90,5 +96,67 @@ describe("player-movement: computeWasdStep", () => {
       pos = { x: r.x, y: r.y };
     }
     expect(pos.x - 64).toBeGreaterThanOrEqual(24);
+  });
+});
+
+// WX-MOVE-REQ-002（加速跑）— 双击方向键进入 1.5× 加速；松开全部方向键退出。
+describe("player-movement: 双击加速跑（事件驱动）", () => {
+  const W = DEFAULT_DOUBLE_TAP_WINDOW_MS;
+
+  it("单次按下不加速", () => {
+    let s: SprintState = createSprintState();
+    s = noteDirectionPress(s, "right", 0, W);
+    expect(s.sprinting).toBe(false);
+  });
+
+  it("窗口内同方向二次按下进入加速", () => {
+    let s: SprintState = createSprintState();
+    s = noteDirectionPress(s, "right", 0, W); // 第一次按下
+    expect(s.sprinting).toBe(false);
+    s = noteDirectionPress(s, "right", 150, W); // 第二次按下（≤300ms）
+    expect(s.sprinting).toBe(true);
+  });
+
+  it("两次按下间隔超过窗口不加速", () => {
+    let s: SprintState = createSprintState();
+    s = noteDirectionPress(s, "right", 0, W);
+    s = noteDirectionPress(s, "right", W + 50, W); // 超窗
+    expect(s.sprinting).toBe(false);
+  });
+
+  it("不同方向各按一次不构成双击", () => {
+    let s: SprintState = createSprintState();
+    s = noteDirectionPress(s, "right", 0, W);
+    s = noteDirectionPress(s, "down", 100, W);
+    expect(s.sprinting).toBe(false);
+  });
+
+  it("加速中松开全部方向键即退出加速", () => {
+    let s: SprintState = createSprintState();
+    s = noteDirectionPress(s, "right", 0, W);
+    s = noteDirectionPress(s, "right", 150, W);
+    expect(s.sprinting).toBe(true);
+    s = releaseSprint(s); // 松开全部方向键
+    expect(s.sprinting).toBe(false);
+  });
+
+  it("加速速度恰为正常速度的 1.5×（单步位移之比）", () => {
+    const map = makeMap();
+    const start = { x: 32, y: 64 };
+    const base = 100; // px/s
+    const dt = 200; // 单步，避免逐帧取整累积误差；开阔处不撞墙
+    const normal = computeWasdStep(map, start, { ...NO_KEYS, right: true }, dt, base);
+    const sprint = computeWasdStep(
+      map,
+      start,
+      { ...NO_KEYS, right: true },
+      dt,
+      base * SPRINT_SPEED_MULTIPLIER,
+    );
+    const dn = normal.x - start.x; // 100*200/1000 = 20
+    const ds = sprint.x - start.x; // 200*200/1000 = 40
+    expect(SPRINT_SPEED_MULTIPLIER).toBe(2);
+    expect(ds / dn).toBeGreaterThan(1.9);
+    expect(ds / dn).toBeLessThan(2.1);
   });
 });

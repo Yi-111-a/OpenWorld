@@ -169,13 +169,14 @@ export class MapManager {
 
   getRandomWalkablePointInLocation(
     locationId: string,
-    options: { preferInset?: boolean } = {},
+    options: { preferInset?: boolean; seedKey?: string } = {},
   ): { x: number; y: number } | null {
+    const seedKey = options.seedKey;
     const loc = this.locations.get(locationId);
-    if (!loc) return this.getRandomWalkablePoint();
+    if (!loc) return this.getRandomWalkablePoint(seedKey);
 
     if (!this.isPinnedLocation(locationId)) {
-      return this.getRandomWalkablePoint();
+      return this.getRandomWalkablePoint(seedKey);
     }
 
     if (options.preferInset) {
@@ -183,6 +184,7 @@ export class MapManager {
       const insetPoint = this.getRandomWalkablePointInBounds(
         insetBounds,
         this.getPreferredComponentForBounds(`${locationId}:inset`, insetBounds),
+        seedKey,
       );
       if (insetPoint) return insetPoint;
     }
@@ -190,6 +192,7 @@ export class MapManager {
     return this.getRandomWalkablePointInBounds(
       loc,
       this.getPreferredComponentForBounds(`${locationId}:full`, loc),
+      seedKey,
     );
   }
 
@@ -446,18 +449,31 @@ export class MapManager {
     return this.locations.get(locationId)?.name || locationId;
   }
 
-  private getRandomWalkablePoint(): { x: number; y: number } | null {
-    return this.getRandomWalkablePointInBounds({
-      x: 0,
-      y: 0,
-      width: this.gridWidth * this.tileSize,
-      height: this.gridHeight * this.tileSize,
-    });
+  private getRandomWalkablePoint(seedKey?: string): { x: number; y: number } | null {
+    return this.getRandomWalkablePointInBounds(
+      {
+        x: 0,
+        y: 0,
+        width: this.gridWidth * this.tileSize,
+        height: this.gridHeight * this.tileSize,
+      },
+      null,
+      seedKey,
+    );
+  }
+
+  // 候选池里选一个：给定 seedKey 时按 id 播种确定性取点（同一角色每次同格，穿行后不漂移）；
+  // 否则退回随机（保留既有 ambient/non-seeded 行为，不影响 Phase 1）。
+  private pickPoolIndex(length: number, seedKey?: string): number {
+    if (length <= 0) return 0;
+    if (seedKey != null) return Math.abs(hashString(seedKey)) % length;
+    return Math.floor(Math.random() * length);
   }
 
   private getRandomWalkablePointInBounds(
     bounds: Pick<LocationRect, "x" | "y" | "width" | "height">,
     preferredComponent?: Set<string> | null,
+    seedKey?: string,
   ): { x: number; y: number } | null {
     const minGX = Math.max(0, Math.floor(bounds.x / this.tileSize));
     const minGY = Math.max(0, Math.floor(bounds.y / this.tileSize));
@@ -478,7 +494,7 @@ export class MapManager {
 
     if (walkable.length === 0) return null;
     const preferredPool = this.filterPreferredWalkableCandidates(walkable);
-    const pick = preferredPool[Math.floor(Math.random() * preferredPool.length)];
+    const pick = preferredPool[this.pickPoolIndex(preferredPool.length, seedKey)];
     return this.gridToPixel(pick.gx, pick.gy);
   }
 

@@ -1,0 +1,14 @@
+# Phase 8 声望测试运行日志
+# command: npx vitest run test/reputation-*.test.ts
+# cwd: repo root (worktree phase-8-reputation)
+# node: v24.14.1 | UTC: 2026-06-27T09:07:35Z | exit: 0
+
+
+ RUN  v4.1.9 C:/Users/yiyin/Desktop/openworld/WorldX/.claude/worktrees/practical-herschel-4d62ce
+
+
+ Test Files  5 passed (5)
+      Tests  40 passed (40)
+   Start at  17:07:37
+   Duration  2.94s (transform 398ms, setup 0ms, import 1.69s, tests 460ms, environment 0ms)
+

@@ -9,6 +9,12 @@ import { PlayerController } from "../systems/PlayerController";
 import { CharacterSprite } from "../objects/CharacterSprite";
 import { getCharacterColor, actionToEmoji, createCharacterDisplayMetrics } from "../config/game-config";
 import { apiClient } from "../ui/services/api-client";
+import {
+  isMultiMap,
+  getActiveMapId,
+  setActiveMapId,
+  outgoingEdges,
+} from "../systems/map-state";
 import type { CharacterInfo, DialogueEventData, SimulationEvent } from "../types/api";
 
 type DialoguePlaybackTurn = {
@@ -26,6 +32,13 @@ type DialoguePlaybackLane = {
 // Frontend-only dialogue playback tuning. Search these names to adjust pacing.
 const FRONTEND_DIALOGUE_BUBBLE_MS = 5000;
 const FRONTEND_DIALOGUE_INNER_MONOLOGUE_TAIL_MS = 1500;
+
+// 边缘门自动穿行的近邻触发半径 / 离开再武装半径（像素）。释放半径 > 触发半径，形成迟滞，避免门口抖动。
+const DOOR_TRIGGER_RADIUS = 36;
+const DOOR_RELEASE_RADIUS = 72;
+
+// 角色点击：单击=出现人物面板；双击=接管/再次双击=释放。双击判定窗口（毫秒）。
+const CHARACTER_DOUBLE_CLICK_MS = 300;
 
 export class WorldScene extends Phaser.Scene {
   private mapManager!: MapManager;
@@ -51,6 +64,17 @@ export class WorldScene extends Phaser.Scene {
   private interactiveHoverLabelBg: Phaser.GameObjects.Graphics | null = null;
   private lastObservedDay: number | null = null;
   private isReplaying = false;
+  // 多地图（WX-MAP-REQ-005）：当前图的边缘门 + 穿行中标记。
+  private mapDoors: { toMapId: string; x: number; y: number; name: string }[] = [];
+  private traveling = false;
+  // 到达冷却：穿行重载后短时间内忽略"门近邻自动穿行"，避免落在返回门点立即被弹回。
+  private doorCooldownUntil = 0;
+  // 角色单/双击判定：记录每个角色上次点击时刻 + 待确认的"单击"延时器。
+  private lastCharacterClickAt: Map<string, number> = new Map();
+  private characterClickTimers: Map<string, Phaser.Time.TimerEvent> = new Map();
+  // 离开再武装：到达时落在门点（如返回门）上的门先被压制，待被控角色走出释放半径后才重新可触发，
+  // 从根本上消除"落点即弹回"（不依赖计时窗口，故不会因加载耗时而漂移/抖动）。
+  private suppressedDoorKeys = new Set<string>();
   private tickPlaybackActive = false;
   private tickPlaybackEventsFlushed = false;
   private pendingPlaybackAsyncOps = 0;
@@ -64,6 +88,7 @@ export class WorldScene extends Phaser.Scene {
   create() {
     console.log("[WorldScene] create() called");
     this.eventBus = EventBus.instance;
+    this.traveling = false; // 场景重建后复位（类字段不随 restart 重置）。
     let tiledJSON: any = null;
 
     try {
@@ -118,13 +143,17 @@ export class WorldScene extends Phaser.Scene {
       this.eventBus,
     );
 
-    // 受控时点击另一个角色 → 玩家主动发起对话（WX-MOVE-REQ-006，走既有对话端点）。
-    this.eventBus.on("character_clicked", (clickedId: string) => {
-      const controlled = this.playerController?.controlledCharacterId;
-      if (controlled && clickedId && clickedId !== controlled) {
-        void this.initiatePlayerDialogue(controlled, clickedId);
-      }
+    this.exposeE2eSceneHook();
+
+    // 多地图：渲染当前图的边缘门 + 监听世界地图穿行请求（WX-MAP-REQ-005）。
+    this.renderMapDoors();
+    this.eventBus.on("travel_to_map", (toMapId: string) => {
+      void this.travelToMap(toMapId);
     });
+
+    // 角色交互模型：单击 → 出现人物面板（character_clicked）；双击 → 接管/再次双击 → 释放。
+    // 受控时"确认单击"另一个角色 → 玩家主动发起对话（WX-MOVE-REQ-006），双击则取消该对话、改为切换控制。
+    // 见 onSpriteClick / toggleControlByDoubleClick / onConfirmedSingleClick。
 
     this.eventBus.on("follow_character", (charId: string) => {
       const sprite = this.characterSprites.get(charId);
@@ -229,6 +258,7 @@ export class WorldScene extends Phaser.Scene {
 
     try {
       await this.initCharacters();
+      this.maybeReacquireControl();
     } catch (e) {
       console.warn("[WorldScene] Failed to load characters:", e);
     }
@@ -280,7 +310,7 @@ export class WorldScene extends Phaser.Scene {
           color,
           displayMetrics,
         });
-        sprite.enableClick((id) => this.eventBus.emit("character_clicked", id));
+        sprite.enableClick((id) => this.onSpriteClick(id));
         this.entityLayer.add(sprite);
         this.characterSprites.set(char.id, sprite);
       }
@@ -290,7 +320,12 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private async syncCharactersFromServer(): Promise<void> {
-    const characters = await apiClient.getCharacters();
+    const allCharacters = await apiClient.getCharacters();
+    // 多地图：只渲染当前激活图的角色（按 mapId 作用域）。单图世界不过滤。
+    const activeMapId = getActiveMapId();
+    const characters = isMultiMap()
+      ? allCharacters.filter((c) => (c.mapId ?? null) === activeMapId)
+      : allCharacters;
     console.log("[WorldScene] Got characters:", characters.length);
     const zoom = this.cameras.main.zoom;
     const displayMetrics = createCharacterDisplayMetrics(this.mapPixelWidth, this.mapPixelHeight);
@@ -317,7 +352,7 @@ export class WorldScene extends Phaser.Scene {
           color,
           displayMetrics,
         });
-        sprite.enableClick((id) => this.eventBus.emit("character_clicked", id));
+        sprite.enableClick((id) => this.onSpriteClick(id));
         this.entityLayer.add(sprite);
         this.characterSprites.set(char.id, sprite);
       }
@@ -336,6 +371,10 @@ export class WorldScene extends Phaser.Scene {
     char: CharacterInfo,
     mainAreaOccupants: Map<string, string[]>,
   ): { x: number; y: number } {
+    // 多图：服务端已有权威像素坐标（如穿行落点/被控角色位置）→ 直接用，确保落在门附近而非随机点。
+    if (typeof char.x === "number" && typeof char.y === "number") {
+      return { x: char.x, y: char.y };
+    }
     return (
       (char.location === "main_area" && char.mainAreaPointId
         ? this.mapManager.getMainAreaPlacement(char.mainAreaPointId, char.id, {
@@ -344,6 +383,9 @@ export class WorldScene extends Phaser.Scene {
         : null) ||
       this.mapManager.getRandomWalkablePointInLocation(char.location, {
         preferInset: this.mapManager.isPinnedLocation(char.location),
+        // 按角色 id 播种确定性取点：无服务端 x,y 的角色每次回到**同一**可走格，
+        // 这样穿行重载只移动被控角色，其余人保持各自位置（不集体重洗、不挤到门口）。
+        seedKey: char.id,
       }) ||
       { x: 400, y: 300 }
     );
@@ -623,6 +665,53 @@ export class WorldScene extends Phaser.Scene {
         this.playNextDialogueTurn(laneKey);
       },
     );
+  }
+
+  // 单击 → 出现人物面板（即时选中）；双击 → 切换控制（并取消待确认的单击对话）。
+  private onSpriteClick(id: string): void {
+    // 单击立即选中：App 监听 character_clicked 弹出人物面板（双击时也无妨，随后切换控制）。
+    this.eventBus.emit("character_clicked", id);
+
+    const now = performance.now();
+    const prev = this.lastCharacterClickAt.get(id) ?? 0;
+    if (now - prev <= CHARACTER_DOUBLE_CLICK_MS) {
+      // 双击：取消待确认的单击动作，切换控制。
+      this.lastCharacterClickAt.set(id, 0);
+      const pending = this.characterClickTimers.get(id);
+      if (pending) {
+        pending.remove(false);
+        this.characterClickTimers.delete(id);
+      }
+      this.toggleControlByDoubleClick(id);
+      return;
+    }
+
+    this.lastCharacterClickAt.set(id, now);
+    const existing = this.characterClickTimers.get(id);
+    if (existing) existing.remove(false);
+    const timer = this.time.delayedCall(CHARACTER_DOUBLE_CLICK_MS, () => {
+      this.characterClickTimers.delete(id);
+      this.onConfirmedSingleClick(id);
+    });
+    this.characterClickTimers.set(id, timer);
+  }
+
+  // 双击切换控制：未控制该角色 → 接管；正控制它 → 释放。
+  private toggleControlByDoubleClick(id: string): void {
+    const controlled = this.playerController?.controlledCharacterId ?? null;
+    if (controlled === id) {
+      this.eventBus.emit("control_release");
+    } else {
+      this.eventBus.emit("control_take", id);
+    }
+  }
+
+  // 确认单击（窗口内无第二次点击）：受控时点另一个角色 → 玩家主动发起对话（WX-MOVE-REQ-006）。
+  private onConfirmedSingleClick(id: string): void {
+    const controlled = this.playerController?.controlledCharacterId;
+    if (controlled && id && id !== controlled) {
+      void this.initiatePlayerDialogue(controlled, id);
+    }
   }
 
   private async initiatePlayerDialogue(initiatorId: string, targetId: string): Promise<void> {
@@ -931,13 +1020,189 @@ export class WorldScene extends Phaser.Scene {
     return container;
   }
 
+  /**
+   * 只读 e2e 调试钩子（不参与权威状态；与 PlayerController 的 `__WX_CONTROL__` 同源思路）。
+   * 暴露角色的世界/屏幕坐标 + 可走查询，供 Playwright 精确点击**真实精灵**——
+   * 仍走既有 pointer→sprite→`character_clicked` 路径（不绕过任何权威逻辑）。
+   * 屏幕坐标公式与 CharacterSprite.updateDomLabelPosition 完全一致。
+   */
+  private exposeE2eSceneHook(): void {
+    if (typeof window === "undefined") return;
+    (window as unknown as { __WX_SCENE__?: unknown }).__WX_SCENE__ = {
+      getCharacters: () => {
+        const cam = this.cameras.main;
+        const wv = cam.worldView;
+        // 画布相对视口的偏移（#game-root 顶部留出顶栏高度），令返回坐标为**页面/视口坐标**，
+        // Playwright 可直接据此点击，无需再做偏移换算。
+        const rect = this.game.canvas?.getBoundingClientRect();
+        const offX = rect?.left ?? 0;
+        const offY = rect?.top ?? 0;
+        return Array.from(this.characterSprites.values()).map((s) => {
+          const screenX = (s.x - wv.x) * cam.zoom + cam.x + offX;
+          const screenY = (s.y - wv.y) * cam.zoom + cam.y + offY;
+          // 点击点取**身体中心**（脚底上移约 0.4 体高），比点脚底更稳地命中精灵 hit-area。
+          const clickY = screenY - s.getWorldBodyHeight() * 0.4 * cam.zoom;
+          return {
+            id: s.characterId,
+            name: s.characterName,
+            worldX: s.x,
+            worldY: s.y,
+            screenX,
+            screenY,
+            clickX: screenX,
+            clickY,
+          };
+        });
+      },
+      isWalkableWorld: (x: number, y: number) => {
+        const grid = this.mapManager.pixelToGrid(x, y);
+        return this.mapManager.isWalkable(grid.gx, grid.gy);
+      },
+      controlledId: () => this.playerController?.controlledCharacterId ?? null,
+      cameraScroll: () => ({
+        x: this.cameras.main.scrollX,
+        y: this.cameras.main.scrollY,
+      }),
+      controlledWalking: () => {
+        const id = this.playerController?.controlledCharacterId;
+        if (!id) return false;
+        return this.characterSprites.get(id)?.isWalkAnimating() ?? false;
+      },
+      controlledSprinting: () => this.playerController?.sprinting ?? false,
+      // 按 id 接管（走既有 control_take→takeControl 路径），供多图 e2e 规避随机落点的像素点选。
+      controlById: (id: string) => {
+        this.eventBus.emit("control_take", id);
+      },
+      // 选中某角色（走既有 character_clicked 路径），供经济 e2e 打开其商铺面板。
+      selectCharacter: (id: string) => {
+        this.eventBus.emit("character_clicked", id);
+      },
+    };
+  }
+
+  // 渲染当前图的边缘门（出边 portal 处的可点击门 + 标签）。WX-MAP-REQ-005。
+  private renderMapDoors(): void {
+    this.mapDoors = [];
+    if (!isMultiMap()) return;
+    for (const edge of outgoingEdges()) {
+      if (!edge.fromPortal) continue;
+      const { x, y } = edge.fromPortal;
+      const name = edge.name || `前往 ${edge.toMapId}`;
+      this.mapDoors.push({ toMapId: edge.toMapId, x, y, name });
+
+      const size = 40;
+      const door = this.add
+        .rectangle(x, y, size, size, 0xffe066, 0.55)
+        .setStrokeStyle(3, 0x8a6d00, 1);
+      door.setDepth(20);
+      door.setInteractive({ useHandCursor: true });
+      door.on("pointerdown", () => {
+        void this.travelToMap(edge.toMapId);
+      });
+      this.add
+        .text(x, y - size, name, {
+          fontSize: "16px",
+          color: "#fff8d0",
+          backgroundColor: "rgba(0,0,0,0.6)",
+          padding: { left: 6, right: 6, top: 2, bottom: 2 },
+          fontFamily: "'PingFang SC', 'Microsoft YaHei', sans-serif",
+        })
+        .setOrigin(0.5, 1)
+        .setDepth(21);
+    }
+  }
+
+  // 被控角色穿行到另一张图：经 /api/travel 落库 → 切换激活图 → 重建场景。
+  private async travelToMap(toMapId: string): Promise<void> {
+    if (this.traveling) return;
+    const controlled = this.playerController?.controlledCharacterId;
+    if (!controlled) {
+      console.warn("[WorldScene] travel 需要先接管一个角色");
+      return;
+    }
+    this.traveling = true;
+    try {
+      await apiClient.travel(controlled, toMapId, true);
+    } catch (e) {
+      console.warn("[WorldScene] travel failed:", e);
+      this.traveling = false;
+      return;
+    }
+    setActiveMapId(toMapId);
+    this.eventBus.emit("map_changed", { mapId: toMapId });
+    // 记住穿行的角色 → 重载后在目标图自动重新接管（保持"边走边控"，落点即门附近）。
+    try {
+      sessionStorage.setItem("wx_recontrol", controlled);
+    } catch {
+      // sessionStorage 不可用时忽略：重载后需手动再接管。
+    }
+    // 整页重载重建场景：按新 mapId 重新加载背景/碰撞/角色。
+    // 用整页重载（而非 Phaser 场景重启）以避免共享 EventBus 上的监听器在重启间累积泄漏。
+    if (typeof window !== "undefined") {
+      window.location.reload();
+    }
+  }
+
+  // 穿行重载后：若有待重控角色且其已在本图重建，自动重新接管（清掉标记）。
+  private maybeReacquireControl(): void {
+    let id: string | null = null;
+    try {
+      id = sessionStorage.getItem("wx_recontrol");
+      if (id) sessionStorage.removeItem("wx_recontrol");
+    } catch {
+      id = null;
+    }
+    if (id) {
+      // 穿行刚发生（有待重控标记）→ 进入到达冷却，避免落在返回门点即触发反向穿行。
+      this.doorCooldownUntil = performance.now() + 1500;
+      const sprite = this.characterSprites.get(id);
+      if (sprite) {
+        // 压制落点附近的门（如刚走过来的返回门）：必须先走出释放半径，门才重新可触发。
+        for (const door of this.mapDoors) {
+          if (Phaser.Math.Distance.Between(sprite.x, sprite.y, door.x, door.y) <= DOOR_RELEASE_RADIUS) {
+            this.suppressedDoorKeys.add(this.doorKey(door));
+          }
+        }
+        this.eventBus.emit("control_take", id);
+      }
+    }
+  }
+
+  private doorKey(door: { toMapId: string; x: number; y: number }): string {
+    return `${door.toMapId}:${door.x}:${door.y}`;
+  }
+
   update(_time: number, delta: number) {
     this.cameraController?.update();
     this.pathfinder?.update();
     this.playbackController?.update(delta);
     this.playerController?.update(delta);
+
+    // 边缘门：被控角色走到门附近自动穿行（WX-MAP-REQ-005 门方式）。
+    // 防"落点即弹回"：到达冷却期内不触发；落在门上的门先压制，待走出释放半径再武装。
+    if (!this.traveling && this.mapDoors.length > 0 && performance.now() > this.doorCooldownUntil) {
+      const cid = this.playerController?.controlledCharacterId;
+      const sprite = cid ? this.characterSprites.get(cid) : undefined;
+      if (sprite) {
+        for (const door of this.mapDoors) {
+          const key = this.doorKey(door);
+          const dist = Phaser.Math.Distance.Between(sprite.x, sprite.y, door.x, door.y);
+          if (this.suppressedDoorKeys.has(key)) {
+            if (dist > DOOR_RELEASE_RADIUS) this.suppressedDoorKeys.delete(key); // 离开后重新武装
+            continue;
+          }
+          if (dist <= DOOR_TRIGGER_RADIUS) {
+            void this.travelToMap(door.toMapId);
+            break;
+          }
+        }
+      }
+    }
     if (!this.isReplaying) {
-      this.characterMovement?.updateAmbientMovement(performance.now());
+      this.characterMovement?.updateAmbientMovement(
+        performance.now(),
+        this.playerController?.controlledCharacterId ?? null,
+      );
     }
     const zoom = this.cameras.main.zoom;
     for (const sprite of this.characterSprites.values()) {

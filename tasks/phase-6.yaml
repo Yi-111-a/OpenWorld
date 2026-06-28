@@ -1,0 +1,113 @@
+phase: phase-6
+tasks:
+  - id: TASK-P6-001
+    title: 无缝 2×2 大世界确定性拼装（maps[]+mapGraph+接缝主路+vendors，逐字节复现）
+    status: done
+    requirements: [WX-MAP-REQ-008]
+    acceptanceCriteria: [WX-MAP-AC-008]
+    allowedPaths: ["generators/map/src/**", "generators/economy/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**", "orchestrator/**"]
+    inputs: [spec/006-phase-5-6-worldgen.md, docs/adr/ADR-0006-worldgen-pipeline-and-seamless-quad.md]
+    outputs: [generators/map/src/quad-world-runner.mjs, test/quad-world.test.ts]
+    commands: [npm test]
+    evidence: [quad-world-test]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P6-002
+    title: 无缝条件生成（FrameRonin 式邻块条件 + 接缝审查，env 门控、依赖注入）
+    status: done
+    requirements: [WX-MAP-REQ-009]
+    acceptanceCriteria: [WX-GEN-AC-009]
+    allowedPaths: ["generators/map/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**", "orchestrator/**"]
+    inputs: [spec/006-phase-5-6-worldgen.md, docs/adr/ADR-0006-worldgen-pipeline-and-seamless-quad.md]
+    outputs: [generators/map/src/seam-conditioning.mjs, test/seam-conditioning.test.ts]
+    commands: [npm test]
+    evidence: [seam-conditioning-test]
+    dependsOn: [TASK-P6-001]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P6-003
+    title: 2×2 穿行复用 Phase 2（bundle 加载规整 + 穿行 Playwright + 单图兼容回归）
+    status: done
+    requirements: [WX-MAP-REQ-010]
+    acceptanceCriteria: [WX-MAP-AC-010]
+    allowedPaths: ["generators/map/src/**", "e2e/**", "**/*.test.ts", "**/*.spec.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/store/**", "orchestrator/**"]
+    inputs: [spec/006-phase-5-6-worldgen.md, docs/adr/ADR-0006-worldgen-pipeline-and-seamless-quad.md]
+    outputs: [test/quad-world-load.test.ts, e2e/quad-world-travel.spec.ts]
+    commands: [npm run verify]
+    evidence: [quad-world-load-test, playwright-screenshot]
+    dependsOn: [TASK-P6-002]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P6-004
+    title: 布局优先大地图 + 同源碰撞（344×192，deriveCollision + 程序化背景，逐字节复现）
+    status: done
+    requirements: [WX-MAP-REQ-011]
+    acceptanceCriteria: [WX-MAP-AC-011]
+    allowedPaths: ["generators/map/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**", "orchestrator/**"]
+    inputs: [spec/006-phase-5-6-worldgen.md, docs/adr/ADR-0006-worldgen-pipeline-and-seamless-quad.md]
+    outputs: [generators/map/src/quad-layout.mjs, test/quad-layout.test.ts]
+    commands: [npm test]
+    evidence: [quad-layout-test]
+    dependsOn: [TASK-P6-001]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P6-005
+    title: 协调多块提示词（画风圣经 + 边缘契约 + 确定性回退）
+    status: done
+    requirements: [WX-GEN-REQ-005]
+    acceptanceCriteria: [WX-GEN-AC-005]
+    allowedPaths: ["generators/map/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**"]
+    inputs: [spec/006-phase-5-6-worldgen.md]
+    outputs: [generators/map/src/coordinated-prompts.mjs, test/coordinated-prompts.test.ts]
+    commands: [npm test]
+    evidence: [coordinated-prompts-test]
+    dependsOn: [TASK-P6-004]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P6-006
+    title: 颜色启发式碰撞精修（只增阻挡 + 保护缝路 + 降级）
+    status: done
+    requirements: [WX-GEN-REQ-006]
+    acceptanceCriteria: [WX-GEN-AC-006]
+    allowedPaths: ["generators/map/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**"]
+    inputs: [spec/006-phase-5-6-worldgen.md]
+    outputs: [generators/map/src/collision-refine.mjs, test/collision-refine.test.ts]
+    commands: [npm test]
+    evidence: [collision-refine-test]
+    dependsOn: [TASK-P6-004]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P6-007
+    title: Ark 图生图接通 + FrameRonin 真无缝（能力探测 + 降级，env 门控）
+    status: done
+    requirements: [WX-MAP-REQ-012]
+    acceptanceCriteria: [WX-GEN-AC-012]
+    allowedPaths: ["generators/map/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**", "orchestrator/**"]
+    inputs: [spec/006-phase-5-6-worldgen.md, docs/adr/ADR-0006-worldgen-pipeline-and-seamless-quad.md]
+    outputs: [generators/map/src/models/gemini-flash-img.mjs, test/ark-edit-image.test.ts]
+    commands: [npm run verify]
+    evidence: [ark-edit-image-test]
+    dependsOn: [TASK-P6-005, TASK-P6-006]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P6-008
+    title: 整图切块无缝 + 有机布局形状（块内不突兀、块间零缝）
+    status: done
+    requirements: [WX-MAP-REQ-013]
+    acceptanceCriteria: [WX-MAP-AC-013]
+    allowedPaths: ["generators/map/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**", "orchestrator/**"]
+    inputs: [spec/006-phase-5-6-worldgen.md, docs/adr/ADR-0006-worldgen-pipeline-and-seamless-quad.md]
+    outputs: [generators/map/src/quad-layout.mjs, generators/map/src/build-seamless-quad.mjs, test/quad-layout.test.ts]
+    commands: [npm run verify]
+    evidence: [combined-seamless-test]
+    dependsOn: [TASK-P6-004, TASK-P6-007]
+    failurePolicy: stop-and-record

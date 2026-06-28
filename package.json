@@ -25,6 +25,7 @@
     "dotenv": "^16.4.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.61.1",
     "express": "^4.22.2",
     "supertest": "^7.2.2",
     "tsx": "^4.21.0",

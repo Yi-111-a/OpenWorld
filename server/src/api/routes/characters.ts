@@ -4,7 +4,7 @@ import { appContext } from "../../services/app-context.js";
 import { getEmotionLabel } from "../../core/emotion-manager.js";
 import { CharacterManager } from "../../core/character-manager.js";
 import { resolveActionLabel } from "../../utils/action-labels.js";
-import { getControlledBy } from "../../store/character-state-store.js";
+import { getControlledBy, getCharacterPosition } from "../../store/character-state-store.js";
 
 const router = Router();
 
@@ -20,12 +20,16 @@ router.get("/", (_req, res) => {
       getWorldAction: (actionId) => appContext.worldManager.getWorldAction(actionId),
       getLocationObjects: (locationId) => appContext.worldManager.getLocationObjects(locationId),
     });
+    const pos = getCharacterPosition(p.id);
     return {
       id: p.id,
       name: p.name,
       role: p.role,
       nickname: p.nickname,
       location: s.location,
+      mapId: s.mapId ?? null,
+      x: pos?.x ?? null,
+      y: pos?.y ?? null,
       mainAreaPointId: s.mainAreaPointId,
       emotion: getEmotionLabel(s.emotionValence, s.emotionArousal),
       currentAction: s.currentAction,

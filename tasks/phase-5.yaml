@@ -1,0 +1,57 @@
+phase: phase-5
+tasks:
+  - id: TASK-P5-001
+    title: 设计层 art 指令（DeepSeek + 确定性回退 + 违禁词清洗）
+    status: done
+    requirements: [WX-GEN-REQ-001]
+    acceptanceCriteria: [WX-GEN-AC-001]
+    allowedPaths: ["generators/map/src/**", "orchestrator/prompts/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**"]
+    inputs: [spec/006-phase-5-6-worldgen.md, docs/adr/ADR-0006-worldgen-pipeline-and-seamless-quad.md]
+    outputs: [generators/map/src/art-directive.mjs, test/art-directive.test.ts]
+    commands: [npm test]
+    evidence: [art-directive-test]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P5-002
+    title: 出图提示词拼装（art 指令套原版模板）+ 无 key 跳过
+    status: done
+    requirements: [WX-GEN-REQ-002]
+    acceptanceCriteria: [WX-GEN-AC-002]
+    allowedPaths: ["generators/map/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**"]
+    inputs: [spec/006-phase-5-6-worldgen.md]
+    outputs: [generators/map/src/skin-pipeline.mjs, test/map-image-prompt.test.ts]
+    commands: [npm test]
+    evidence: [map-image-prompt-test]
+    dependsOn: [TASK-P5-001]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P5-003
+    title: 视觉审查重出循环（Gemini，可降级，≤3 次，依赖注入）
+    status: done
+    requirements: [WX-GEN-REQ-003]
+    acceptanceCriteria: [WX-GEN-AC-003]
+    allowedPaths: ["generators/map/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**"]
+    inputs: [spec/006-phase-5-6-worldgen.md, docs/adr/ADR-0006-worldgen-pipeline-and-seamless-quad.md]
+    outputs: [generators/map/src/bake-with-review.mjs, generators/map/src/map-review.mjs, test/bake-with-review.test.ts]
+    commands: [npm test]
+    evidence: [bake-with-review-test]
+    dependsOn: [TASK-P5-002]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P5-004
+    title: 贴合缩放为背景皮肤（碰撞仍来自 walkable grid）
+    status: done
+    requirements: [WX-GEN-REQ-004]
+    acceptanceCriteria: [WX-GEN-AC-004]
+    allowedPaths: ["generators/map/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**"]
+    inputs: [spec/006-phase-5-6-worldgen.md]
+    outputs: [generators/map/src/skin-pipeline.mjs, test/skin-fit.test.ts]
+    commands: [npm run verify]
+    evidence: [skin-fit-test]
+    dependsOn: [TASK-P5-003]
+    failurePolicy: stop-and-record

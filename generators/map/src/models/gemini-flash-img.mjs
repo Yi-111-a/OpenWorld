@@ -51,6 +51,80 @@ function useGoogleNativeProvider() {
   );
 }
 
+// 火山引擎 方舟 Ark / Doubao Seedream：OpenAI 兼容的 /images/generations（与 chat/completions 不同）。
+function useVolcengineArk() {
+  return (
+    PROVIDER === "volcengine-ark" ||
+    PROVIDER === "volcengine" ||
+    PROVIDER === "ark" ||
+    (!PROVIDER && BASE_URL.includes("volces.com"))
+  );
+}
+
+// 把 aspectRatio 映射为 Seedream 可接受的像素尺寸（可用 IMAGE_GEN_SIZE 覆盖）。
+// Seedream 5.0 要求总像素 ≥ 3,686,400（约 2560×1440），故各比例取达标尺寸。
+function resolveArkSize(aspectRatio) {
+  if (process.env.IMAGE_GEN_SIZE) return process.env.IMAGE_GEN_SIZE;
+  switch (aspectRatio) {
+    case "16:9":
+      return "2560x1440";
+    case "9:16":
+      return "1440x2560";
+    case "4:3":
+      return "2304x1728";
+    case "3:4":
+      return "1728x2304";
+    default:
+      return "1920x1920";
+  }
+}
+
+async function postVolcengineArkImage(prompt, { aspectRatio, apiKey, signal }) {
+  return fetch(`${BASE_URL}/images/generations`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      prompt,
+      size: resolveArkSize(aspectRatio),
+      response_format: "b64_json",
+      watermark: false,
+      n: 1,
+    }),
+    signal,
+  });
+}
+
+// 火山 Ark / Seedream 图生图（image-to-image）请求体：参考图 + 指令 → 新图。
+// 走与 text-to-image 相同的 /images/generations 端点，附 image（base64 data-url）。
+export function buildArkEditBody(prompt, imageBuffer, { size } = {}) {
+  return {
+    model: MODEL,
+    prompt,
+    image: `data:image/png;base64,${Buffer.from(imageBuffer).toString("base64")}`,
+    size: size || (process.env.IMAGE_GEN_SIZE || "2048x2048"),
+    response_format: "b64_json",
+    watermark: false,
+    n: 1,
+  };
+}
+
+async function extractArkImageBuffer(data, signal) {
+  const item = Array.isArray(data?.data) ? data.data[0] : null;
+  if (item?.b64_json) {
+    return Buffer.from(item.b64_json, "base64");
+  }
+  if (item?.url) {
+    const res = await fetch(item.url, { signal });
+    if (!res.ok) throw new Error(`Ark image url fetch failed: ${res.status}`);
+    return Buffer.from(await res.arrayBuffer());
+  }
+  throw new Error("No image found in Volcengine Ark response");
+}
+
 function getGoogleNativeBaseUrl() {
   const trimmed = BASE_URL.replace(/\/+$/, "");
   return trimmed.endsWith("/openai")
@@ -105,25 +179,34 @@ export async function generateImage(
       const nativePrompt = useGoogleNativeProvider()
         ? `${prompt}\n\nGenerate the image in ${aspectRatio} aspect ratio.`
         : prompt;
-      const res = useGoogleNativeProvider()
-        ? await postGoogleNativeImage([{ text: nativePrompt }], {
-            apiKey: API_KEY,
-            signal: controller.signal,
-          })
-        : await fetch(`${BASE_URL}/chat/completions`, {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${API_KEY}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              model: MODEL,
-              messages: [{ role: "user", content: prompt }],
-              modalities: ["image", "text"],
-              image_config: { aspect_ratio: aspectRatio, image_size: imageSize },
-            }),
-            signal: controller.signal,
-          });
+      let res;
+      if (useVolcengineArk()) {
+        res = await postVolcengineArkImage(prompt, {
+          aspectRatio,
+          apiKey: API_KEY,
+          signal: controller.signal,
+        });
+      } else if (useGoogleNativeProvider()) {
+        res = await postGoogleNativeImage([{ text: nativePrompt }], {
+          apiKey: API_KEY,
+          signal: controller.signal,
+        });
+      } else {
+        res = await fetch(`${BASE_URL}/chat/completions`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: MODEL,
+            messages: [{ role: "user", content: prompt }],
+            modalities: ["image", "text"],
+            image_config: { aspect_ratio: aspectRatio, image_size: imageSize },
+          }),
+          signal: controller.signal,
+        });
+      }
 
       if (!res.ok) {
         const err = await res.text();
@@ -133,9 +216,11 @@ export async function generateImage(
       }
 
       const data = await res.json();
-      const buf = useGoogleNativeProvider()
-        ? extractGoogleNativeImageBuffer(data)
-        : extractImageBuffer(data);
+      const buf = useVolcengineArk()
+        ? await extractArkImageBuffer(data, controller.signal)
+        : useGoogleNativeProvider()
+          ? extractGoogleNativeImageBuffer(data)
+          : extractImageBuffer(data);
       logModelImageResponse(logStep, MODEL, "(returned to caller)", buf.length);
       return buf;
     } catch (e) {
@@ -169,7 +254,17 @@ export async function editImage(text, imageBuffer, { imageSize = "2K", logStep =
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
-      const res = useGoogleNativeProvider()
+      const res = useVolcengineArk()
+        ? await fetch(`${BASE_URL}/images/generations`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${API_KEY}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(buildArkEditBody(text, imageBuffer)),
+            signal: controller.signal,
+          })
+        : useGoogleNativeProvider()
         ? await postGoogleNativeImage(
             [
               { text },
@@ -214,7 +309,9 @@ export async function editImage(text, imageBuffer, { imageSize = "2K", logStep =
       }
 
       const data = await res.json();
-      const buf = useGoogleNativeProvider()
+      const buf = useVolcengineArk()
+        ? await extractArkImageBuffer(data, controller.signal)
+        : useGoogleNativeProvider()
         ? extractGoogleNativeImageBuffer(data)
         : extractImageBuffer(data);
       logModelImageResponse(logStep, MODEL, "(returned to caller)", buf.length);

@@ -2,7 +2,7 @@ phase: phase-2
 tasks:
   - id: TASK-P2-001
     title: 数据模型 maps[] + mapGraph + 角色 mapId（含旧单图向后兼容规整）
-    status: pending
+    status: done
     requirements: [WX-MAP-REQ-003]
     acceptanceCriteria: [WX-MAP-AC-003]
     allowedPaths: ["server/src/types/**", "server/src/utils/config-loader.ts", "server/src/store/**", "**/*.test.ts"]
@@ -16,7 +16,7 @@ tasks:
 
   - id: TASK-P2-002
     title: orchestrator 多图设计 + mapGraph（离线确定性）
-    status: pending
+    status: done
     requirements: [WX-MAP-REQ-001]
     acceptanceCriteria: [WX-MAP-AC-001]
     allowedPaths: ["orchestrator/**", "shared/**", "**/*.test.ts"]
@@ -30,7 +30,7 @@ tasks:
 
   - id: TASK-P2-003
     title: generators 按图循环产 N 张地图（离线 mock 图像、各图过校验）
-    status: pending
+    status: done
     requirements: [WX-MAP-REQ-002]
     acceptanceCriteria: [WX-MAP-AC-002]
     allowedPaths: ["generators/**", "**/*.test.ts"]
@@ -44,7 +44,7 @@ tasks:
 
   - id: TASK-P2-004
     title: 服务端多图加载 + 角色按 mapId 归属 + travel 端点（落库）
-    status: pending
+    status: done
     requirements: [WX-MAP-REQ-004, WX-MAP-REQ-006, WX-SEC-REQ-001]
     acceptanceCriteria: [WX-MAP-AC-004, WX-MAP-AC-006]
     allowedPaths: ["server/src/**", "**/*.test.ts"]
@@ -58,7 +58,7 @@ tasks:
 
   - id: TASK-P2-005
     title: 客户端穿行 — 边缘门/传送点 + 世界地图（两者都要）
-    status: pending
+    status: done
     requirements: [WX-MAP-REQ-005]
     acceptanceCriteria: [WX-MAP-AC-005]
     allowedPaths: ["client/src/**", "**/*.spec.ts"]
@@ -68,4 +68,18 @@ tasks:
     commands: [npm run test:e2e]
     evidence: [playwright-screenshot]
     dependsOn: [TASK-P2-004]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P2-006
+    title: 穿行落点与位置稳定性收尾（路网连通 portal + 确定性落点 + 到达不弹回）
+    status: done
+    requirements: [WX-MAP-REQ-007]
+    acceptanceCriteria: [WX-MAP-AC-007]
+    allowedPaths: ["generators/**", "client/src/**", "server/src/core/map-travel.ts", "**/*.test.ts", "**/*.spec.ts"]
+    forbiddenPaths: ["server/src/store/**", "orchestrator/**"]
+    inputs: [spec/003-phase-2-multi-map.md, docs/adr/ADR-0003-multi-map-world-graph.md]
+    outputs: [generators/map/src/compose-worlds.mjs, client/src/systems/MapManager.ts, client/src/scenes/WorldScene.ts, server/src/core/map-travel.ts, test/portal-connectivity.test.ts, test/placement-stability.test.ts, test/travel-landing.test.ts]
+    commands: [npm run verify]
+    evidence: [portal-connectivity-test, placement-stability-test, travel-landing-test]
+    dependsOn: [TASK-P2-005]
     failurePolicy: stop-and-record

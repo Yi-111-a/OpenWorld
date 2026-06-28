@@ -9,3 +9,6 @@ output/worlds/*/
 .DS_Store
 *.log
 library/worlds/*/timelines/
+
+# 真实出图产物（大文件，不入库）
+output/real-maps/

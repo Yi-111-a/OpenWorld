@@ -1,0 +1,43 @@
+phase: phase-9
+tasks:
+  - id: TASK-P9-001
+    title: 需求感知确定性决策纯规则（core/needs-ai.ts decideNeedsAction）
+    status: done
+    requirements: [WX-AUTO-REQ-001]
+    acceptanceCriteria: [WX-AUTO-AC-001]
+    allowedPaths: ["server/src/core/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/009-phase-9-autonomy.md, docs/adr/ADR-0009-needs-driven-autonomy.md]
+    outputs: [server/src/core/needs-ai.ts, test/needs-ai-rules.test.ts]
+    commands: [npm test]
+    evidence: [needs-ai-rules-test]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P9-002
+    title: AI 自主满足需求服务（stepAiNeeds：用/买食物→恢复，命令+规则+单事务+事件，被控排除、有界）
+    status: done
+    requirements: [WX-AUTO-REQ-002, WX-SEC-REQ-001]
+    acceptanceCriteria: [WX-AUTO-AC-002]
+    allowedPaths: ["server/src/services/**", "server/src/core/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/009-phase-9-autonomy.md, docs/adr/ADR-0009-needs-driven-autonomy.md]
+    outputs: [server/src/services/needs-ai.ts, test/needs-ai-flow.test.ts]
+    commands: [npm test]
+    evidence: [needs-ai-flow-test]
+    dependsOn: [TASK-P9-001]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P9-003
+    title: 接入实时模拟（simulateTick 调 stepAiNeeds，满值基线不破、被控排除、重启恢复）
+    status: done
+    requirements: [WX-AUTO-REQ-003, WX-SEC-REQ-001]
+    acceptanceCriteria: [WX-AUTO-AC-003]
+    allowedPaths: ["server/src/simulation/**", "server/src/services/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/009-phase-9-autonomy.md, docs/adr/ADR-0009-needs-driven-autonomy.md]
+    outputs: [server/src/simulation/simulation-engine.ts, test/needs-ai-sim.test.ts]
+    commands: [npm run verify]
+    evidence: [needs-ai-sim-test]
+    dependsOn: [TASK-P9-002]
+    failurePolicy: stop-and-record

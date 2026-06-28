@@ -135,6 +135,7 @@ function normalizeCharacterProfile(raw: any): CharacterProfile | null {
     role: raw.role || "NPC",
     nickname: raw.nickname || raw.name,
     startPosition: startLocation,
+    mapId: typeof raw.mapId === "string" && raw.mapId ? raw.mapId : null,
     backstory: typeof raw.backstory === "string" ? raw.backstory : undefined,
     appearanceHint:
       typeof raw.appearanceHint === "string" && raw.appearanceHint.trim()

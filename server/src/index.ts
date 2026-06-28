@@ -14,6 +14,12 @@ import worldsCreateRoutes from "./api/routes/worlds-create.js";
 import characterRoutes from "./api/routes/characters.js";
 import controlRoutes from "./api/routes/control.js";
 import moveSelfRoutes from "./api/routes/move-self.js";
+import travelRoutes from "./api/routes/travel.js";
+import economyRoutes from "./api/routes/economy.js";
+import needsRoutes from "./api/routes/needs.js";
+import questsRoutes from "./api/routes/quests.js";
+import reputationRoutes from "./api/routes/reputation.js";
+import combatRoutes from "./api/routes/combat.js";
 import playerDialogueRoutes from "./api/routes/player-dialogue.js";
 import eventsRoutes from "./api/routes/events.js";
 import { createPublicContentRouter } from "./api/routes/content.js";
@@ -104,6 +110,12 @@ async function main() {
   app.use("/api/world", worldRoutes);
   app.use("/api", requireWorld, controlRoutes); // /api/control, /api/release, /api/state
   app.use("/api", requireWorld, moveSelfRoutes); // /api/move-self
+  app.use("/api", requireWorld, travelRoutes); // /api/travel, /api/map/:mapId
+  app.use("/api", requireWorld, economyRoutes); // /api/vendor/:id, /api/inventory/:id, /api/buy, /api/sell
+  app.use("/api", requireWorld, needsRoutes); // /api/needs/:id, /api/use-item
+  app.use("/api", requireWorld, questsRoutes); // /api/quests, /api/quest/accept, /api/quest/complete
+  app.use("/api", requireWorld, reputationRoutes); // /api/reputation
+  app.use("/api", requireWorld, combatRoutes); // /api/attack
   app.use("/api", requireWorld, playerDialogueRoutes); // /api/player-dialogue
   app.use("/api/characters", requireWorld, characterRoutes);
   app.use("/api/events", requireWorld, eventsRoutes);

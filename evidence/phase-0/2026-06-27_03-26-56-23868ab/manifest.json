@@ -1,0 +1,36 @@
+{
+  "phase": "phase-0",
+  "command": "npm run verify",
+  "cwd": "WorldX",
+  "utc": "2026-06-27T03:26:56.951Z",
+  "gitCommit": "23868ab5205732b982c42776c6e5598c9afa2c3a",
+  "gitShort": "23868ab",
+  "gitDirty": true,
+  "node": "v24.14.1",
+  "exitCode": 0,
+  "steps": [
+    {
+      "name": "structure",
+      "exitCode": 0
+    },
+    {
+      "name": "trace-links",
+      "exitCode": 0
+    },
+    {
+      "name": "typecheck-server",
+      "exitCode": 0
+    },
+    {
+      "name": "typecheck-client",
+      "exitCode": 0
+    },
+    {
+      "name": "tests",
+      "exitCode": 0
+    }
+  ],
+  "artifacts": [
+    "verify-log.txt"
+  ]
+}

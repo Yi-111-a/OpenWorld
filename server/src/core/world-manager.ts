@@ -13,6 +13,7 @@ import type {
   SceneConfig,
 } from "../types/index.js";
 import { loadWorldConfig, loadSceneConfig, setWorldDir, getWorldDir } from "../utils/config-loader.js";
+import { normalizeWorldToMaps, type MultiMapView, type WorldMapConfig } from "../types/map.js";
 import { setSceneConfig, isSceneComplete, getTicksPerScene } from "../utils/time-helpers.js";
 import * as worldState from "../store/world-state-store.js";
 import * as snapshotStore from "../store/snapshot-store.js";
@@ -66,6 +67,7 @@ export class WorldManager {
     if (worldDirPath) {
       setWorldDir(worldDirPath);
     }
+    this.multiMapViewCache = null;
     const config = loadWorldConfig();
     this.locationConfigs = normalizeLocations(
       config.locations,
@@ -112,6 +114,26 @@ export class WorldManager {
 
   getContentLanguage(): "zh" | "en" {
     return this.contentLanguage;
+  }
+
+  // ---- 多地图（WX-MAP-REQ-004）：附加只读视图，不改单图加载路径 ----
+  // 懒加载并缓存：从已加载的 world.json 规整出 { maps[], mapGraph }。
+  // 单图世界（无 maps[]）→ 规整为 maps:[一张]，isMultiMap()=false，现有行为不变。
+  private multiMapViewCache: MultiMapView | null = null;
+
+  getMultiMapView(): MultiMapView {
+    if (!this.multiMapViewCache) {
+      this.multiMapViewCache = normalizeWorldToMaps(loadWorldConfig() as unknown);
+    }
+    return this.multiMapViewCache;
+  }
+
+  isMultiMap(): boolean {
+    return this.getMultiMapView().maps.length > 1;
+  }
+
+  getMapById(mapId: string): WorldMapConfig | undefined {
+    return this.getMultiMapView().maps.find((m) => m.id === mapId);
   }
 
   getSceneConfig(): SceneConfig {

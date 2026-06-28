@@ -1,0 +1,13 @@
+command: WX_E2E=1 WX_E2E_BASE_URL=http://localhost:3201 npx playwright test e2e/multi-map-travel.spec.ts --reporter=list
+utc: 2026-06-26T09:27:33Z
+gitCommit: 83ec400  node: v24.14.1  playwright: Version 1.61.1
+world: output/worlds/world-multimap-demo (offline 2-map: main_street + yamen), server WX_OFFLINE PORT=3110, client vite 3201
+stability: 3/3 consecutive passes (fresh server)
+----- output -----
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › e2e\multi-map-travel.spec.ts:28:3 › 多地图穿行 › 世界地图：主街 → 衙门切图重建；新图自由移动仍有效 (8.1s)
+
+  1 passed (8.8s)
+exit=0

@@ -346,6 +346,105 @@ export const apiClient = {
     return postJSON("/player-dialogue", { characterId, targetId });
   },
 
+  // 多地图（WX-MAP-REQ-005）
+  getMaps(): Promise<import("../../types/api").MultiMapInfo> {
+    return fetchJSON("/maps");
+  },
+
+  travel(
+    characterId: string,
+    toMapId: string,
+    viaPortal?: boolean,
+  ): Promise<{ ok: boolean; fromMapId: string | null; toMapId: string; landing?: { x: number; y: number }; location?: string; error?: string }> {
+    return postJSON("/travel", { characterId, toMapId, viaPortal });
+  },
+
+  // --- 经济系统（Phase 3 / WX-ECON-REQ-004/005/008）---
+
+  getVendor(npcId: string, buyerId?: string): Promise<import("../../types/api").VendorInfo> {
+    const q = buyerId ? `?buyerId=${encodeURIComponent(buyerId)}` : "";
+    return fetchJSON(`/vendor/${encodeURIComponent(npcId)}${q}`);
+  },
+
+  getInventory(characterId: string): Promise<import("../../types/api").InventoryInfo> {
+    return fetchJSON(`/inventory/${encodeURIComponent(characterId)}`);
+  },
+
+  // 声望（Phase 8 / WX-REP-REQ-005/006）：holder 对 toward 的层级 + 分值（缺省 0/中立）。
+  getReputation(
+    holderId: string,
+    towardId: string,
+  ): Promise<import("../../types/api").ReputationInfo & { holderId: string; towardId: string }> {
+    return fetchJSON(`/reputation?holderId=${encodeURIComponent(holderId)}&towardId=${encodeURIComponent(towardId)}`);
+  },
+
+  // buy/sell 在 4xx 时也返回结构化 { ok:false, code }，便于面板提示（不抛通用错误）。
+  async buy(buyerId: string, npcId: string, goodId: string, qty = 1): Promise<import("../../types/api").BuyResult> {
+    const res = await fetch(`${API_BASE}/buy`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ buyerId, npcId, goodId, qty }),
+    });
+    return res.json().catch(() => ({ ok: false, code: "parse_error", error: `HTTP ${res.status}` }));
+  },
+
+  async sell(sellerId: string, npcId: string, itemName: string, itemKind: string, qty = 1): Promise<import("../../types/api").BuyResult> {
+    const res = await fetch(`${API_BASE}/sell`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sellerId, npcId, itemName, itemKind, qty }),
+    });
+    return res.json().catch(() => ({ ok: false, code: "parse_error", error: `HTTP ${res.status}` }));
+  },
+
+  // --- 任务（Phase 7 / WX-QUEST-REQ-006）---
+  getQuests(characterId: string): Promise<import("../../types/api").QuestListResult> {
+    return fetchJSON(`/quests?characterId=${encodeURIComponent(characterId)}`);
+  },
+
+  async acceptQuest(questId: string, characterId: string): Promise<import("../../types/api").QuestActionResult> {
+    const res = await fetch(`${API_BASE}/quest/accept`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ questId, characterId }),
+    });
+    return res.json().catch(() => ({ ok: false, code: "parse_error", error: `HTTP ${res.status}` }));
+  },
+
+  async completeQuest(questId: string, characterId: string): Promise<import("../../types/api").QuestActionResult> {
+    const res = await fetch(`${API_BASE}/quest/complete`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ questId, characterId }),
+    });
+    return res.json().catch(() => ({ ok: false, code: "parse_error", error: `HTTP ${res.status}` }));
+  },
+
+  // --- 玩家数值与需求（Phase 4 / WX-NEED-REQ-002/003）---
+
+  getNeeds(characterId: string): Promise<import("../../types/api").NeedsInfo> {
+    return fetchJSON(`/needs/${encodeURIComponent(characterId)}`);
+  },
+
+  async useItem(characterId: string, itemName: string, itemKind: string): Promise<import("../../types/api").UseItemResult> {
+    const res = await fetch(`${API_BASE}/use-item`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ characterId, itemName, itemKind }),
+    });
+    return res.json().catch(() => ({ ok: false, code: "parse_error", error: `HTTP ${res.status}` }));
+  },
+
+  // 战斗（Phase 10 / WX-COMBAT-REQ-002/004）：被控攻击者对在场目标发起一次攻击。
+  async attack(attackerId: string, targetId: string): Promise<import("../../types/api").AttackResult> {
+    const res = await fetch(`${API_BASE}/attack`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ attackerId, targetId }),
+    });
+    return res.json().catch(() => ({ ok: false, code: "parse_error", error: `HTTP ${res.status}` }));
+  },
+
   async createWorld(params: {
     prompt: string;
     sizeK: CreateJobSizeK;

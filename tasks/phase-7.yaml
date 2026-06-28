@@ -1,0 +1,99 @@
+phase: phase-7
+tasks:
+  - id: TASK-P7-001
+    title: 记忆驱动任务生成（确定性纯函数 deriveQuestsFromMemories）
+    status: done
+    requirements: [WX-QUEST-REQ-001]
+    acceptanceCriteria: [WX-QUEST-AC-001]
+    allowedPaths: ["server/src/core/**", "server/src/types/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/007-phase-7-quests.md, docs/adr/ADR-0007-quests-memory-driven.md]
+    outputs: [server/src/core/quests.ts, server/src/types/quest.ts, test/quest-derive.test.ts]
+    commands: [npm test]
+    evidence: [quest-derive-test]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P7-002
+    title: 数据模型 + 持久化（quests/quest_progress 表 + quest-store + seedQuests + 重启恢复）
+    status: done
+    requirements: [WX-QUEST-REQ-002]
+    acceptanceCriteria: [WX-QUEST-AC-002]
+    allowedPaths: ["server/src/store/**", "server/src/services/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/007-phase-7-quests.md, docs/adr/ADR-0007-quests-memory-driven.md]
+    outputs: [server/src/store/db.ts, server/src/store/quest-store.ts, server/src/services/quest-seed.ts, test/quest-store.test.ts]
+    commands: [npm test]
+    evidence: [quest-store-test]
+    dependsOn: [TASK-P7-001]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P7-003
+    title: 接取任务（resolveAcceptQuest 纯规则 + /api/quest/accept + 事件，仅被控者）
+    status: done
+    requirements: [WX-QUEST-REQ-003]
+    acceptanceCriteria: [WX-QUEST-AC-003]
+    allowedPaths: ["server/src/core/**", "server/src/api/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/007-phase-7-quests.md]
+    outputs: [server/src/core/quests.ts, server/src/api/routes/quests.ts, test/quest-accept.test.ts]
+    commands: [npm test]
+    evidence: [quest-accept-test]
+    dependsOn: [TASK-P7-002]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P7-004
+    title: 完成任务 + 奖励（resolveCompleteQuest + 单事务发奖 + 事件 + 给予者记忆）
+    status: done
+    requirements: [WX-QUEST-REQ-004, WX-SEC-REQ-001]
+    acceptanceCriteria: [WX-QUEST-AC-004]
+    allowedPaths: ["server/src/core/**", "server/src/api/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/007-phase-7-quests.md, docs/adr/ADR-0007-quests-memory-driven.md]
+    outputs: [server/src/core/quests.ts, server/src/api/routes/quests.ts, test/quest-complete.test.ts]
+    commands: [npm test]
+    evidence: [quest-complete-test]
+    dependsOn: [TASK-P7-003]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P7-005
+    title: 非法/越界被拒矩阵（守 WX-SEC-REQ-001，状态不变）
+    status: done
+    requirements: [WX-QUEST-REQ-005, WX-SEC-REQ-001]
+    acceptanceCriteria: [WX-QUEST-AC-005]
+    allowedPaths: ["server/src/core/**", "server/src/api/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/007-phase-7-quests.md]
+    outputs: [test/quest-guards.test.ts]
+    commands: [npm test]
+    evidence: [quest-guards-test]
+    dependsOn: [TASK-P7-004]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P7-006
+    title: 客户端任务面板（GET /api/quests + QuestPanel 接取/交付 + Playwright）
+    status: done
+    requirements: [WX-QUEST-REQ-006]
+    acceptanceCriteria: [WX-QUEST-AC-006]
+    allowedPaths: ["client/src/**", "server/src/api/**", "**/*.spec.ts"]
+    forbiddenPaths: ["server/src/store/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/007-phase-7-quests.md, docs/adr/ADR-0007-quests-memory-driven.md]
+    outputs: [server/src/api/routes/quests.ts, client/src/ui/panels/QuestPanel.tsx, e2e/quests.spec.ts]
+    commands: [npm run verify]
+    evidence: [playwright-screenshot]
+    dependsOn: [TASK-P7-005]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P7-007
+    title: AI 自主接取/完成任务（模拟驱动、确定性、守 WX-SEC-REQ-001）
+    status: done
+    requirements: [WX-QUEST-REQ-007, WX-SEC-REQ-001]
+    acceptanceCriteria: [WX-QUEST-AC-007]
+    allowedPaths: ["server/src/core/**", "server/src/simulation/**", "server/src/services/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/007-phase-7-quests.md, docs/adr/ADR-0007-quests-memory-driven.md]
+    outputs: [server/src/core/quests.ts, server/src/services/quest-ai.ts, test/quest-ai.test.ts]
+    commands: [npm run verify]
+    evidence: [quest-ai-test]
+    dependsOn: [TASK-P7-004]
+    failurePolicy: stop-and-record

@@ -70,7 +70,7 @@ export function ControlHud({ eventBus, selectedCharId }: ControlHudProps) {
           data-testid="control-active"
           data-controlled-id={controlled.id}
         >
-          🎮 控制中：{controlled.name ?? controlled.id} — WASD/方向键移动 · 点击地面寻路 · Esc 释放
+          🎮 控制中：{controlled.name ?? controlled.id} — WASD/方向键移动 · 点击地面寻路 · 双击角色或 Esc 释放
         </div>
         <button
           type="button"
@@ -94,7 +94,7 @@ export function ControlHud({ eventBus, selectedCharId }: ControlHudProps) {
           data-target-id={selectedCharId}
           onClick={() => eventBus.emit("control_take", selectedCharId)}
         >
-          接管「{selectedCharId}」· 自由移动
+          接管「{selectedCharId}」·（也可双击角色）
         </button>
       </div>
     );

@@ -36,6 +36,8 @@ export function TopBar({
   isReplaying,
   replayProgress,
   onHeightChange,
+  speedMultiplier,
+  onSpeedChange,
 }: {
   worldInfo?: WorldInfo | null;
   gameTime: WorldTimeInfo;
@@ -57,6 +59,8 @@ export function TopBar({
   isReplaying: boolean;
   replayProgress: { current: number; total: number } | null;
   onHeightChange?: (height: number) => void;
+  speedMultiplier: number;
+  onSpeedChange: (multiplier: number) => void;
 }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -328,8 +332,23 @@ export function TopBar({
           <span style={{ fontSize: 12, color: "#dfe6e9", whiteSpace: "nowrap" }}>{timeLabel}</span>
         </div>
 
-        {/* Right: mode toggle + play/pause */}
+        {/* Right: mode toggle + speed + play/pause */}
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          {/* 时间流速：×0.5 / ×1 / ×2（调每 tick 节流，越大越快）。 */}
+          <div style={modeToggleContainerStyle} data-testid="speed-control" title={t("topbar.speedTitle", "时间流速")}>
+            <span style={{ alignSelf: "center", padding: "0 8px", fontSize: 11, opacity: 0.6, whiteSpace: "nowrap" }}>⏱</span>
+            {[0.5, 1, 2].map((m) => (
+              <button
+                key={m}
+                onClick={() => onSpeedChange(m)}
+                style={speedBtnStyle(speedMultiplier === m)}
+                data-testid={`speed-${m}`}
+              >
+                ×{m}
+              </button>
+            ))}
+          </div>
+
           {/* Mode toggle: Run / Replay */}
           <div style={modeToggleContainerStyle}>
             <button
@@ -632,6 +651,20 @@ const modeToggleContainerStyle: CSSProperties = {
   overflow: "hidden",
   background: "rgba(255,255,255,0.04)",
 };
+
+function speedBtnStyle(active: boolean): CSSProperties {
+  return {
+    background: active ? "rgba(116,185,255,0.24)" : "transparent",
+    border: "none",
+    color: active ? "#dff3ff" : "rgba(255,255,255,0.6)",
+    padding: "5px 10px",
+    fontSize: 12,
+    fontWeight: active ? 700 : 500,
+    cursor: "pointer",
+    transition: "all 0.2s",
+    whiteSpace: "nowrap",
+  };
+}
 
 function formatTimelineLabel(tl: TimelineMeta, index: number): string {
   let timeStr = "";

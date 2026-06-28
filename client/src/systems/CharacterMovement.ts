@@ -236,11 +236,13 @@ export class CharacterMovement {
     return persistencePatch;
   }
 
-  updateAmbientMovement(now: number): void {
+  updateAmbientMovement(now: number, controlledId: string | null = null): void {
     if (now < this.nextAmbientScanAt) return;
     this.nextAmbientScanAt = now + 1000;
 
     for (const [charId, sprite] of this.sprites) {
+      // 被玩家接管的角色由玩家驱动，客户端环境游走不得干预它。
+      if (charId === controlledId) continue;
       if (!sprite.canAmbientWander()) continue;
 
       const nextMoveAt = this.ambientMoveCooldownUntil.get(charId);

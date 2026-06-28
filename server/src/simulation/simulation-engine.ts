@@ -25,6 +25,8 @@ import {
 } from "../llm/output-schemas.js";
 import * as memoryStore from "../store/memory-store.js";
 import { listControlledCharacterIds } from "../store/character-state-store.js";
+import { stepAiNeeds } from "../services/needs-ai.js";
+import { stepAiCombat } from "../services/combat-ai.js";
 import {
   absoluteTick,
   getBatchTicksForOneCycle,
@@ -99,6 +101,29 @@ export class SimulationEngine {
       events.push(
         ...this.characterManager.tickPassiveUpdate(char.id, gameTime),
       );
+    }
+
+    // Phase 9（WX-AUTO-REQ-003）：需求驱动的**确定性**自主步——饿/累且非被控的 NPC 自主用/买食物恢复。
+    // stepAiNeeds 在自己的单事务内落库并追加 autonomy 事件（不并入本 tick 的批，避免二次 append）。
+    // 满值（stamina≥40 且 hp≥50）时 decideNeedsAction 恒 none → 满值基线零动作、逐字节不变（守 WX-AUTO-AC-003）。
+    try {
+      stepAiNeeds(allChars.map((c) => c.id), {
+        characterManager: this.characterManager,
+        worldManager: this.worldManager,
+      });
+    } catch (err) {
+      console.error("[SimEngine] Autonomous needs step error:", err);
+    }
+
+    // Phase 10（WX-COMBAT-REQ-003）：确定性自主反击——近期被攻击的非被控 NPC 反击攻击者。
+    // 无 combat_attack 事件（满值/和平基线）→ 恒不动作 → 基线逐字节不变。
+    try {
+      stepAiCombat(allChars.map((c) => c.id), {
+        characterManager: this.characterManager,
+        worldManager: this.worldManager,
+      });
+    } catch (err) {
+      console.error("[SimEngine] Autonomous combat step error:", err);
     }
 
     const activeSessions = this.reconcileDialogueSessions();

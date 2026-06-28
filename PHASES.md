@@ -1,32 +1,68 @@
 # WorldX Fork — 路线图（Harness 工程）
 
-目标：在 WorldX（一句话生成鲜活 AI 世界 + 精美出图）之上，用 Harness 工程加上
-**自由移动任意角色** 与 **多地图生成/穿行**。每个 Phase 走 DoD：规格 → 任务 → 测试 → 证据 → 追踪 → `verify` 绿。
+目标：在 WorldX（一句话生成鲜活 AI 世界 + 精美出图）之上，用 Harness 工程把它做成
+**可附身、可穿行、有经济与数值、会涌现剧情** 的开放世界。每个 Phase 走 DoD：规格 → 任务 → 测试 → 证据 → 追踪 → `npm run verify` 绿。
 
 ## 用户决策（已确认）
-- **移动方式**：WASD 实时 **+** 点击寻路，二者都要。
-- **模拟共存**：控制某角色时，其余 AI 角色 **照常活动**（边控边模拟，两套时钟共存）。
-- **多图连接**：**边缘门/传送点 + 世界地图快速传送，都要**。
-- **推进方式**：先写完整三阶段 spec/ADR（本批）评审通过后再实现。
+- **移动方式**：WASD 实时 **+** 点击寻路，二者都要；**单击=人物面板 / 双击=接管 / 再双击=释放**。
+- **模拟共存**：控制某角色时，其余 AI 角色 **照常活动**（边控边模拟）。
+- **多图连接**：**边缘门/传送点 + 世界地图快速传送，都要**；大世界要往 **无缝连续** 方向走。
+- **数值**：生命值 + 体力两条；体力按游戏时间衰减（约每日 −20%），体力 0 跑不动。
+- **真实出图**：env 门控，可降级；离线/CI 永不调用、不泄漏 key。
 
-## Phase 0 — Harness 引导（不改功能，锁基线）
-装上工程纪律：`spec/`+`tasks/`+`harness/`(traceability+status)+`docs/adr/`+`evidence/` + **vitest 测试栈** +
-`npm run verify` 离线门禁（typecheck + test + 追踪链校验 + 证据 manifest）+ **mock/deterministic provider 替身**（无 key 可跑）+
-对现有"造世界→起服→跑 tick→回放"录基线证据。规格 `spec/001`，决策 ADR-0001。
-**出口**：`npm run verify` 绿；现状被证据锁定；红线确立。
+---
 
-## Phase 1 — 自由移动（附身任意角色）
-选中任意角色 → 接管 → **WASD + 点击寻路** 移动（碰撞/可走网格约束、地图边界内）；被控角色从 `buildTickIntents` 排除（AI 暂停），
-其余角色 **照常 tick 模拟**；服务端权威位置同步 + `character_states` 扩 `x,y`(像素)+`controlledBy` 持久化、重启恢复；
-松手 → 角色就地恢复 AI（不瞬移/不漂移）；玩家可主动发起对话/交互（走现有端点）。规格 `spec/002`，决策 ADR-0002。
-**出口**：可选中任一角色用 WASD/点击移动并被墙阻挡；被控角色不在 tick 决策内、其余照常活动；位置重启一致；松手 AI 恢复。
+## ✅ 已完成（Phase 0–4，离线 verify 全绿，证据见 `evidence/`）
 
-## Phase 2 — 多地图生成 + 穿行
-orchestrator 设计 **多张连通的图** + 图间连接图；generators 按图循环产 **N 张图**（tmj/背景/regions/walkable）；
-数据模型 `world.json → maps[]`（每图独立 locations/资产）+ `mapGraph`（边：fromMap/toMap/portal）+ 角色带 `mapId`，**单图世界向后兼容**；
-服务端多图加载/角色按图归属/切图端点；客户端 **边缘门/传送点 + 世界地图选图** 两种切图，被控角色穿行、场景重建。规格 `spec/003`，决策 ADR-0003。
-**出口**：生成 2–3 图世界，每图通过既有地图校验；玩家经门 **和** 世界地图都能在图间穿行；角色按图归属；状态持久化；单图世界仍可用。
+- **Phase 0 — Harness 引导**：`spec/`+`tasks/`+`harness/`+`docs/adr/`+`evidence/` + vitest + `npm run verify` 离线门禁 + 确定性 provider 替身 + 基线锁定。`spec/001`，ADR-0001。
+- **Phase 1 — 自由移动（附身任意角色）**：WASD + 点击寻路；被控角色排除出 AI 决策、其余照常；像素坐标 + 被控标记持久化、重启恢复；玩家主动对话。`spec/002`，ADR-0002。
+- **Phase 2 — 多地图生成 + 穿行**：`maps[]` + `mapGraph` + 角色 `mapId`（单图向后兼容）；服务端多图加载/按图作用域/`/api/travel`；客户端边缘门 + 世界地图两种切图；穿行落点在路网上、确定性、不弹回。`spec/003`，ADR-0003。
+- **Phase 3 — 经济**：每角色钱包(🪙) + 独立物品库 + 商铺；`resolveBuy/Sell` + `/api/vendor`/`/api/inventory`/`/api/buy`/`/api/sell`；`vendors.json` 确定性生成；购买入 NPC 记忆。`spec/004`，ADR-0004。
+- **Phase 4 — 玩家数值与需求**：生命值 + 体力（人人有，体力约每游戏日 −20%）；`/api/needs` + `/api/use-item`（食物/酒回体力、药回生命）；体力 0 → 跑不动；NeedsHud + 背包「用」。顶栏时间流速滑块 ×0.5/×1/×2。`spec/005`，ADR-0005。
+
+> 额外已落地（工具层，未单独成 Phase）：**真实地图出图**——火山引擎 Seedream provider（`/images/generations`）+ 对齐原版 WorldX 的「正上方俯视 / 单一统一画风 / 一主街两侧排布 / 不杂乱」提示词 + `apply-real-map-backgrounds`（出图→缩放到世界尺寸→当背景皮肤）。即将在 Phase 5 正式化。
+
+- **Phase 5 — 精美真实地图（出图正式化）**：设计层(DeepSeek) art 指令 → 套原版硬规则 → Seedream 出图 → 缩放贴合；审查重出可降级；env 门控、不进 CI。`spec/006`，ADR-0006。
+- **Phase 6 — 无缝大世界（2×2，整图切块 + 布局优先碰撞）**：一份确定性有机块布局当唯一真值 → 同源导出碰撞 + 程序化背景（所见即所走）；img2img-over-布局让画面跟随碰撞；**整张大图一次出图 → 等分切回 4 块**（相邻边逐像素一致、零缝）；穿行复用 Phase 2。`spec/006` v3，ADR-0006。
+
+---
+
+## 🔜 接下来
+
+### Phase 7 — 任务 / 目标（涌现式、记忆驱动）✅ 已完成
+NPC 委托：送物、捎话、打听、采买等小任务，由**记忆系统**确定性生成、可被接取/完成，完成给 🪙/物品奖励；任务状态落库、重启恢复。
+**被控玩家与 AI 都可接任务**（AI 经模拟层走同一命令+规则+事件，确定性、守 `WX-SEC-REQ-001`）。**战斗类任务不在本期**（见 Phase 10）。
+**出口**：从某 NPC 接到一个记忆驱动的任务并完成获奖；AI 也能接/完成一个任务；非法/越界被拒；`verify` 绿。`spec/007`，ADR-0007。
+
+### Phase 8 — 声望 / 后果 ✅ 已完成
+你的行为 → 沉淀为**有向声望分值**（落库、可见、重启恢复）→ 影响其**价格/态度/是否帮你**；声望按角色累积。
+声望=有向整数 `[-100,100]`、缺省 0、**从 0 起事件驱动累积**（`resolveReputationDelta` 纯规则映射事件类型→delta，
+**不经 LLM**，守 `WX-SEC-REQ-001`）。后果：`resolveBuy` 按 seller→buyer 声望调价（`score=0` 恒等基准价→Phase 3 不变）、
+`resolveAcceptQuest` 低声望（戒备 `≤-25`）拒绝托付（默认中性放行→Phase 7 不变）、层级经 `GET /api/reputation` 与商铺面板暴露。
+`reputation` 为**附加表**、既有表零改动；买/卖/完成任务在既有单事务内更新声望 + 追加 `reputation_changed` 事件。
+**出口**：同一行为对"记得你/欠你人情"的 NPC 与**陌生 NPC（零声望）**产生**可观测的不同反应**（价更低、态度更友好、低声望拒帮）；
+非法不改；重启恢复；`verify` 绿。`spec/008`，ADR-0008。
+
+### Phase 9 — NPC 自主行为（需求驱动）✅ 已完成
+让 Phase 4 的需求**真正驱动 AI**：饿/累的非被控 NPC 经**确定性纯规则** `decideNeedsAction`（体力<40/生命<50）
+自主**用背包食物 / 向同图摊主买食物**并恢复，全程经既有 `resolveBuy`（含 Phase 8 声望）+ 用物规则 + 单事务 + 事件
+（守 `WX-SEC-REQ-001`，LLM 不裁定）。`stepAiNeeds` 接入 `simulateTick`，被控排除、有界；**满值恒不动作 → 内置基线逐字节不变**。
+**出口已达**：跑若干 tick，低体力 NPC 自主买/用并恢复（`autonomy` 事件落库、重启恢复）；Phase 0–8 零回归；`verify` 绿。`spec/009`，ADR-0009。
+
+### Phase 10 — 战斗（最后一个 Phase，收口）✅ 已完成
+战斗机制：`resolveAttack` **确定性纯规则**（固定伤害、hp 钳 [0,100]、击败判定、在场/存活/同图/近邻校验，**LLM 不裁定胜负**）；
+`combat-service.attack` 单事务改 hp（复用 Phase 4 `health`，**保留体力**）+ `combat_attack` 事件；`POST /api/attack` 被控守门；
+`stepAiCombat` **确定性反击**接入 `simulateTick`（被控排除、有界、窗口限制），**无攻击→零动作→内置基线逐字节不变**。hp 复用 Phase 4 持久化 → 重启恢复。
+**出口已达**：被控/AI 角色发起一次战斗 → 规则结算生命值 → 产生战斗事件 → 重启恢复；非法/越界被拒；Phase 0–9 零回归；`verify` 绿。`spec/010`，ADR-0010。
+**划界**：战斗类任务（讨伐/护送）、技能/装备/暴击/随机命中、永久死亡为 MVP 后增强（ADR-0010 明确记录）。
+
+---
+
+> **🎉 至此 Phase 0–10 全部完成。** 单一真相：`harness/status.json` / `harness/requirement-traceability.json`。
+
+---
 
 ## 模块 / Requirement 前缀
 `WX-HARNESS-*`（引导）、`WX-SEC-*`（安全红线）、`WX-MOVE-*`（移动）、`WX-MAP-*`（多地图）、
-`WX-SIM-*`（模拟协调）、`WX-GEN-*`（生成）、`WX-UI-*`（前端）、`WX-PERSIST-*`（持久化）。
+`WX-ECON-*`（经济）、`WX-NEED-*`（数值需求）、`WX-GEN-*`（生成/出图）、
+`WX-QUEST-*`（任务）、`WX-REP-*`（声望）、`WX-SIM-*`（模拟协调）、`WX-COMBAT-*`（战斗）、`WX-UI-*`（前端）、`WX-PERSIST-*`（持久化）。

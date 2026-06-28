@@ -44,7 +44,7 @@ tasks:
 
   - id: TASK-P1-004
     title: 客户端 WASD 实时 + 点击寻路移动（碰撞/边界约束 + 接管高亮）
-    status: in_progress
+    status: done
     requirements: [WX-MOVE-REQ-002]
     acceptanceCriteria: [WX-MOVE-AC-002]
     allowedPaths: ["client/src/**", "e2e/**", "**/*.spec.ts", "playwright.config.*", "test/**", "package.json", "scripts/harness/**"]
