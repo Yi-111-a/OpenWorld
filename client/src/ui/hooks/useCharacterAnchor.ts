@@ -60,6 +60,7 @@ export function useCharacterAnchor(
     let raf = 0;
     let lastX = Number.NaN;
     let lastY = Number.NaN;
+    let lastEl: HTMLElement | null = null;
     let lastPlacement: AnchorPlacement | null = null;
 
     const commit = (next: CharacterAnchorState) => {
@@ -101,12 +102,21 @@ export function useCharacterAnchor(
         marker.style.visibility = "visible";
       }
 
-      // Sub-pixel move with an unchanged target → nothing to do.
-      if (Math.abs(pos.anchorX - lastX) < 1 && Math.abs(pos.anchorY - lastY) < 1 && el) {
+      // Sub-pixel move with an unchanged target AND the SAME card element →
+      // nothing to do. When the card element first appears (e.g. the [F] prompt
+      // mounts only once the player is near and standing still), `el` changes
+      // from null → element, so we must NOT early-return — otherwise the prompt
+      // would never get positioned and would stay hidden.
+      if (
+        el === lastEl &&
+        Math.abs(pos.anchorX - lastX) < 1 &&
+        Math.abs(pos.anchorY - lastY) < 1
+      ) {
         return;
       }
       lastX = pos.anchorX;
       lastY = pos.anchorY;
+      lastEl = el;
 
       const measured = el?.getBoundingClientRect();
       const cardWidth = measured && measured.width > 0 ? measured.width : 240;
