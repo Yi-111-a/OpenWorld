@@ -9,16 +9,25 @@ import {
 import type { SimulationEvent } from "../../types/api";
 
 // Reuses the EXISTING events array (maintained by AppContent's single sim_event
-// listener) rather than opening a second subscription. The array is provided
-// via context; only the unread badge and the drawer consume it, so the rest of
-// the HUD does not re-render on every event. We never copy the whole array into
-// HUD state — just a read-watermark id.
+// listener) rather than opening a second subscription. The unread watermark
+// lives here (single source) so the event-tab badge and the drawer agree. We
+// never copy the whole array into HUD state — just a read-watermark id.
+
+const IMPORTANT_TYPES = /(combat|attack|quest|defeat|death)/i;
 
 interface EventsContextValue {
   events: SimulationEvent[];
+  unreadCount: number;
+  hasImportantUnread: boolean;
+  markRead: () => void;
 }
 
-const EventsContext = createContext<EventsContextValue>({ events: [] });
+const EventsContext = createContext<EventsContextValue>({
+  events: [],
+  unreadCount: 0,
+  hasImportantUnread: false,
+  markRead: () => {},
+});
 
 export function EventsProvider({
   events,
@@ -27,29 +36,6 @@ export function EventsProvider({
   events: SimulationEvent[];
   children: ReactNode;
 }) {
-  const value = useMemo(() => ({ events }), [events]);
-  return <EventsContext.Provider value={value}>{children}</EventsContext.Provider>;
-}
-
-/** Full event list for the drawer adapter. */
-export function useEventsList(): SimulationEvent[] {
-  return useContext(EventsContext).events;
-}
-
-const IMPORTANT_TYPES = /(combat|attack|quest|defeat|death)/i;
-
-export interface UnreadEvents {
-  unreadCount: number;
-  hasImportantUnread: boolean;
-  markRead: () => void;
-}
-
-/**
- * Unread count derived from the shared events array. Events are newest-first;
- * we remember the id at the top when last read and count everything newer.
- */
-export function useUnreadEvents(): UnreadEvents {
-  const { events } = useContext(EventsContext);
   const [lastReadId, setLastReadId] = useState<string | null>(null);
 
   const { unreadCount, hasImportantUnread } = useMemo(() => {
@@ -69,5 +55,27 @@ export function useUnreadEvents(): UnreadEvents {
     setLastReadId(events[0]?.id ?? null);
   }, [events]);
 
+  const value = useMemo<EventsContextValue>(
+    () => ({ events, unreadCount, hasImportantUnread, markRead }),
+    [events, unreadCount, hasImportantUnread, markRead],
+  );
+
+  return <EventsContext.Provider value={value}>{children}</EventsContext.Provider>;
+}
+
+/** Full event list for the drawer adapter. */
+export function useEventsList(): SimulationEvent[] {
+  return useContext(EventsContext).events;
+}
+
+export interface UnreadEvents {
+  unreadCount: number;
+  hasImportantUnread: boolean;
+  markRead: () => void;
+}
+
+/** Shared unread state for the event-tab badge and drawer. */
+export function useUnreadEvents(): UnreadEvents {
+  const { unreadCount, hasImportantUnread, markRead } = useContext(EventsContext);
   return { unreadCount, hasImportantUnread, markRead };
 }

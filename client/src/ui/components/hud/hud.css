@@ -98,3 +98,102 @@
   .wx-wsc { min-width: 160px; }
   .wx-wsc__name { font-size: var(--wx-font-size-md); }
 }
+
+/* ---- ControlledCharacterHud ---- */
+.wx-cch { min-width: 240px; color: var(--wx-color-ink-900); }
+.wx-cch__head { display: flex; align-items: center; gap: var(--wx-space-2); }
+.wx-cch__portrait { padding: 0; background: none; border: none; line-height: 0; flex-shrink: 0; }
+.wx-cch__portrait:hover { filter: brightness(1.06); }
+.wx-cch__id { min-width: 0; flex: 1; }
+.wx-cch__name {
+  font-family: var(--wx-font-family-title);
+  font-weight: 700;
+  font-size: var(--wx-font-size-md);
+  color: var(--wx-color-wood-700);
+}
+.wx-cch__occ { font-size: var(--wx-font-size-xs); color: var(--wx-color-ink-700); }
+.wx-cch__bars { display: flex; flex-direction: column; gap: var(--wx-space-1); margin-top: var(--wx-space-2); }
+.wx-cch__actions { display: flex; align-items: center; gap: var(--wx-space-2); margin-top: var(--wx-space-2); }
+.wx-cch__gold {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-weight: 700; font-variant-numeric: tabular-nums; color: var(--wx-color-wood-700);
+  margin-right: auto;
+}
+.wx-cch__badge-wrap { position: relative; display: inline-flex; }
+.wx-cch__dot {
+  position: absolute; top: -2px; right: -2px; width: 9px; height: 9px;
+  border-radius: 50%; background: var(--wx-color-vermilion-500);
+  border: 1.5px solid var(--wx-color-paper-100);
+}
+
+/* ---- QuestTracker ---- */
+.wx-qt { min-width: 200px; color: var(--wx-color-ink-900); }
+.wx-qt__title {
+  display: flex; align-items: center; gap: 6px;
+  font-family: var(--wx-font-family-title); font-weight: 700;
+  font-size: var(--wx-font-size-sm); color: var(--wx-color-wood-700);
+  margin-bottom: var(--wx-space-1);
+}
+.wx-qt__list { display: flex; flex-direction: column; gap: 2px; }
+.wx-qt__item {
+  display: flex; align-items: center; gap: var(--wx-space-2);
+  width: 100%; padding: 4px 6px; text-align: left;
+  background: none; border: none; border-radius: var(--wx-radius-sm);
+}
+.wx-qt__item:hover { background: rgba(120, 84, 48, 0.14); }
+.wx-qt__text { display: flex; flex-direction: column; min-width: 0; }
+.wx-qt__name { font-size: var(--wx-font-size-sm); font-weight: 600; }
+.wx-qt__obj { font-size: var(--wx-font-size-xs); color: var(--wx-color-ink-700); }
+
+/* ---- EventFeedButton (right tab) ---- */
+.wx-eft {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: var(--wx-space-2) 6px;
+  color: var(--wx-color-paper-100);
+  background: linear-gradient(180deg, var(--wx-color-wood-500), var(--wx-color-wood-700));
+  border: var(--wx-border-thin) solid var(--wx-color-wood-900);
+  border-radius: var(--wx-radius-md) 0 0 var(--wx-radius-md);
+  box-shadow: var(--wx-shadow-panel);
+}
+.wx-eft:hover { filter: brightness(1.08); }
+.wx-eft__label { font-size: 10px; writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 1px; }
+.wx-eft__badge {
+  position: absolute; top: -6px; left: -6px;
+  min-width: 18px; height: 18px; padding: 0 4px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: #1c140c;
+  background: var(--wx-color-gold-400); border-radius: 999px;
+  border: 1.5px solid var(--wx-color-wood-900);
+}
+.wx-eft__badge[data-important] { background: var(--wx-color-vermilion-500); color: #fff; }
+
+/* ---- TutorialHint ---- */
+.wx-tut {
+  display: flex; align-items: center; gap: var(--wx-space-2);
+  padding: 6px var(--wx-space-2) 6px var(--wx-space-3);
+  background: rgba(28, 20, 12, 0.82);
+  border: var(--wx-border-thin) solid var(--wx-color-wood-700);
+  border-radius: 999px;
+  box-shadow: var(--wx-shadow-panel);
+  transition: opacity var(--wx-motion-normal) var(--wx-ease-standard);
+}
+.wx-tut--faded { opacity: 0.5; }
+.wx-tut:hover { opacity: 1; }
+.wx-tut__hints { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wx-space-2); }
+.wx-tut__chip {
+  font-size: var(--wx-font-size-xs); color: var(--wx-color-paper-100);
+  white-space: nowrap;
+}
+.wx-tut__chip + .wx-tut__chip::before { content: "·"; margin-right: var(--wx-space-2); color: var(--wx-color-gold-400); }
+.wx-tut__close {
+  width: 22px; height: 22px; flex-shrink: 0; line-height: 1; font-size: 16px;
+  color: var(--wx-color-paper-200); border-radius: 50%;
+}
+.wx-tut__close:hover { background: rgba(255,255,255,0.12); }
+
+@media (max-width: 768px) {
+  .wx-cch { min-width: 180px; }
+  .wx-tut { border-radius: var(--wx-radius-md); }
+  .wx-tut__hints { font-size: 10px; }
+}

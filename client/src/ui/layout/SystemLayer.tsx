@@ -1,5 +1,7 @@
-// Top system surfaces (event drawer host). Toasts already render via
-// ToastViewport in GameUiRoot. Filled in Part 7/8.
+import { EventFeedDrawerAdapter } from "../components/events/EventFeedDrawerAdapter";
+
+// Top system surfaces. The event drawer reuses the existing EventFeed; toasts
+// render via ToastViewport in GameUiRoot.
 export function SystemLayer() {
-  return null;
+  return <EventFeedDrawerAdapter />;
 }
