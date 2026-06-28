@@ -1,0 +1,199 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { useTranslation } from "react-i18next";
+import { useEventBus } from "../hooks/useEventBus";
+import { useControlledCharacterId } from "../hooks/useControlledCharacter";
+import { useCharactersList } from "../queries/character-queries";
+import {
+  useInteractionUiState,
+  useInteractionUiActions,
+} from "../state/InteractionUiProvider";
+import { useToast } from "../components/primitives";
+import {
+  evaluateInteractionDistance,
+  findNearestInteractable,
+  type NearbyReason,
+} from "../utils/interaction-distance";
+import { gameErrorMessageKey } from "../errors/game-error-map";
+
+// Shared F-interaction controller (Phase 3B). One instance for the whole HUD so
+// the request lock is shared between the keyboard (F) and the anchor card button
+// — both call requestInteraction().
+//
+// Flow: validate UI-side (controlled? target? same map? in range?) → on success
+// emit `request_player_dialogue {initiatorId,targetId}` on the bus. WorldScene
+// (the SINGLE owner of player dialogue + sprite bubbles) executes it and emits
+// back `player_dialogue_result {ok,targetId,error?}`. React never calls
+// /api/player-dialogue itself, so a dialogue is never opened twice and the
+// sprite bubbles are preserved.
+
+interface ControlGlobal {
+  id: string;
+  x?: number;
+  y?: number;
+}
+function readControl(): ControlGlobal | null {
+  if (typeof window === "undefined") return null;
+  return (window as unknown as { __WX_CONTROL__?: ControlGlobal | null }).__WX_CONTROL__ ?? null;
+}
+function readMultiMap(): boolean {
+  if (typeof window === "undefined") return false;
+  return !!(window as unknown as { __WX_MAP__?: { multiMap?: boolean } }).__WX_MAP__?.multiMap;
+}
+
+const REASON_TO_CODE: Record<NearbyReason, string> = {
+  ok: "unknown",
+  no_controlled_character: "not_controlled",
+  no_target: "no_target",
+  same_character: "same_character",
+  different_map: "different_map",
+  too_far: "too_far",
+  missing_position: "missing_position",
+};
+
+interface InteractionControllerValue {
+  requestInteraction: () => void;
+  pending: boolean;
+}
+
+const Ctx = createContext<InteractionControllerValue | null>(null);
+
+const PENDING_TIMEOUT_MS = 15_000;
+
+export function InteractionControllerProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
+  const bus = useEventBus();
+  const controlledId = useControlledCharacterId();
+  const { data: characters = [] } = useCharactersList();
+  const { selectedCharacterId } = useInteractionUiState();
+  const { selectCharacter, enterLegacyDialogue } = useInteractionUiActions();
+  const { toast } = useToast();
+
+  const [pending, setPending] = useState(false);
+
+  // Refs so the stable bus listener / callback read fresh values.
+  const ctrlRef = useRef(controlledId);
+  ctrlRef.current = controlledId;
+  const charsRef = useRef(characters);
+  charsRef.current = characters;
+  const selRef = useRef(selectedCharacterId);
+  selRef.current = selectedCharacterId;
+  const pendingRef = useRef(pending);
+  pendingRef.current = pending;
+  const timeoutRef = useRef<number | null>(null);
+
+  const showError = useCallback(
+    (code: string) => {
+      toast({ variant: "error", title: t(gameErrorMessageKey(code)) });
+    },
+    [toast, t],
+  );
+
+  const clearPending = useCallback(() => {
+    setPending(false);
+    if (timeoutRef.current != null) {
+      window.clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+  }, []);
+
+  // Listen for WorldScene's result of an F-initiated dialogue.
+  useEffect(() => {
+    const onResult = (payload: { ok: boolean; targetId?: string; error?: string }) => {
+      clearPending();
+      if (payload?.ok) {
+        enterLegacyDialogue();
+      } else {
+        showError("network_error");
+      }
+    };
+    bus.on("player_dialogue_result", onResult);
+    return () => {
+      bus.off("player_dialogue_result", onResult);
+    };
+  }, [bus, clearPending, enterLegacyDialogue, showError]);
+
+  const requestInteraction = useCallback(() => {
+    if (pendingRef.current) return; // request lock: F repeat does not re-send
+
+    const controlled = ctrlRef.current;
+    if (!controlled) {
+      showError("not_controlled");
+      return;
+    }
+
+    const chars = charsRef.current;
+    const control = readControl();
+    const multiMap = readMultiMap();
+    const controlledChar = chars.find((c) => c.id === controlled) ?? null;
+    const controlledPos = controlledChar
+      ? {
+          mapId: controlledChar.mapId,
+          x: control?.x ?? controlledChar.x,
+          y: control?.y ?? controlledChar.y,
+        }
+      : null;
+
+    // Target: the current selection if any, else the nearest valid NPC.
+    let targetId = selRef.current;
+    if (!targetId || targetId === controlled) {
+      targetId = findNearestInteractable(
+        controlled,
+        controlledPos,
+        chars.map((c) => ({ id: c.id, mapId: c.mapId, x: c.x, y: c.y })),
+        { multiMap },
+      );
+      if (targetId) selectCharacter(targetId); // select then interact (default)
+    }
+    if (!targetId) {
+      showError("no_target");
+      return;
+    }
+
+    const target = chars.find((c) => c.id === targetId) ?? null;
+    const verdict = evaluateInteractionDistance({
+      controlledId: controlled,
+      targetId,
+      controlled: controlledPos,
+      target: target ? { mapId: target.mapId, x: target.x, y: target.y } : null,
+      multiMap,
+    });
+    if (!verdict.canAttemptInteraction) {
+      showError(REASON_TO_CODE[verdict.reason]);
+      return;
+    }
+
+    setPending(true);
+    timeoutRef.current = window.setTimeout(() => {
+      timeoutRef.current = null;
+      setPending(false); // safety release if no result ever arrives
+    }, PENDING_TIMEOUT_MS);
+    bus.emit("request_player_dialogue", { initiatorId: controlled, targetId });
+  }, [bus, selectCharacter, showError]);
+
+  useEffect(() => () => {
+    if (timeoutRef.current != null) window.clearTimeout(timeoutRef.current);
+  }, []);
+
+  const value = useMemo<InteractionControllerValue>(
+    () => ({ requestInteraction, pending }),
+    [requestInteraction, pending],
+  );
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useInteractionController(): InteractionControllerValue {
+  const v = useContext(Ctx);
+  if (!v)
+    throw new Error("useInteractionController must be used within <InteractionControllerProvider>");
+  return v;
+}

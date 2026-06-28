@@ -10,6 +10,8 @@ import { GameTimeProvider } from "../hooks/useGameTime";
 import { SimulationStatusProvider } from "../hooks/useSimulationStatus";
 import { EventsProvider } from "../hooks/useUnreadEvents";
 import { HudUiProvider } from "../state/HudUiProvider";
+import { InteractionUiProvider } from "../state/InteractionUiProvider";
+import { InteractionControllerProvider } from "../input/InteractionController";
 import { ToastViewport } from "../components/primitives";
 import type { HudLegacyActions } from "./hud-legacy-actions";
 import { PersistentHudLayer } from "./PersistentHudLayer";
@@ -56,7 +58,11 @@ export function GameUiRoot({ eventBus, legacyActions, events = [] }: GameUiRootP
                 <EventsProvider events={events}>
                   <HudUiProvider>
                     <ToastViewport>
-                      <Layers />
+                      <InteractionUiProvider>
+                        <InteractionControllerProvider>
+                          <Layers />
+                        </InteractionControllerProvider>
+                      </InteractionUiProvider>
                     </ToastViewport>
                   </HudUiProvider>
                 </EventsProvider>

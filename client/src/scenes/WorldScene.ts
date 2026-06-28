@@ -151,6 +151,18 @@ export class WorldScene extends Phaser.Scene {
       void this.travelToMap(toMapId);
     });
 
+    // Phase 3（UI 重设计）：React 的 F 互动请求玩家主动对话（受控角色 → 目标）。
+    // 复用既有 initiatePlayerDialogue（保留精灵气泡 + dialogue 事件单一来源，零重复），
+    // 完成后回发 player_dialogue_result 供 React 解锁/提示/进入对话态。单击不再自动发起对话。
+    this.eventBus.on(
+      "request_player_dialogue",
+      (p: { initiatorId: string; targetId: string }) => {
+        if (p?.initiatorId && p?.targetId) {
+          void this.initiatePlayerDialogue(p.initiatorId, p.targetId);
+        }
+      },
+    );
+
     // 角色交互模型：单击 → 出现人物面板（character_clicked）；双击 → 接管/再次双击 → 释放。
     // 受控时"确认单击"另一个角色 → 玩家主动发起对话（WX-MOVE-REQ-006），双击则取消该对话、改为切换控制。
     // 见 onSpriteClick / toggleControlByDoubleClick / onConfirmedSingleClick。
@@ -706,12 +718,11 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  // 确认单击（窗口内无第二次点击）：受控时点另一个角色 → 玩家主动发起对话（WX-MOVE-REQ-006）。
-  private onConfirmedSingleClick(id: string): void {
-    const controlled = this.playerController?.controlledCharacterId;
-    if (controlled && id && id !== controlled) {
-      void this.initiatePlayerDialogue(controlled, id);
-    }
+  // Phase 3（UI 重设计）：确认单击不再自动发起对话。单击只用于"选中"（character_clicked 已在
+  // onSpriteClick 即时发出）；玩家主动对话改由 React 的 F 互动驱动（request_player_dialogue →
+  // initiatePlayerDialogue）。保留确认计时仅为与双击接管区分。WX-MOVE-REQ-006 行为不变，仅换触发器。
+  private onConfirmedSingleClick(_id: string): void {
+    /* no-op: selection happens on click; player dialogue is now F-driven */
   }
 
   private async initiatePlayerDialogue(initiatorId: string, targetId: string): Promise<void> {
@@ -720,8 +731,16 @@ export class WorldScene extends Phaser.Scene {
       for (const ev of result.events) {
         this.handleSimEvent(ev as SimulationEvent);
       }
+      // 回发结果：React 解锁请求、进入对话态（成功）或提示失败。仍是单一对话数据源（经上面
+      // handleSimEvent → emit dialogue），React 不直接调用 API，故不会重复打开对话。
+      this.eventBus.emit("player_dialogue_result", { ok: true, targetId });
     } catch (e) {
       console.warn("[WorldScene] player dialogue failed:", e);
+      this.eventBus.emit("player_dialogue_result", {
+        ok: false,
+        targetId,
+        error: e instanceof Error ? e.message : String(e),
+      });
     }
   }
 
