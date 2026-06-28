@@ -31,8 +31,8 @@ export const WorldStatusCard = memo(function WorldStatusCard() {
       asset={FRAME}
       className="wx-wsc"
       minWidth={240}
-      minHeight={96}
-      contentPadding="6px 20px 8px"
+      minHeight={104}
+      contentPadding="14px 20px 8px"
       style={{ maxWidth: 340 }}
     >
       <div className="wx-wsc__row">
