@@ -12,7 +12,10 @@ import { useSimulationStatus } from "../../hooks/useSimulationStatus";
 import { useWorldInfo } from "../../queries/world-queries";
 import "./hud.css";
 
-const FRAME = worldxWoodAssets.hud.worldStatusFrame;
+// A clean rectangular parchment frame. (The dedicated world-status-frame art
+// bakes in a left socket + right slots, which crowd free-form text — so we use
+// a plain frame and lay the content out ourselves.)
+const FRAME = worldxWoodAssets.panels.toastFrame;
 
 /**
  * Top-left world status: name, day/time/period, run state and speed. Data comes
@@ -29,7 +32,12 @@ export const WorldStatusCard = memo(function WorldStatusCard() {
   const name = world?.worldName?.trim() || t("ui.hud.world");
 
   return (
-    <NineSliceFrame asset={FRAME} className="wx-wsc" minWidth={220}>
+    <NineSliceFrame
+      asset={FRAME}
+      className="wx-wsc"
+      minWidth={220}
+      style={{ maxWidth: 320 }}
+    >
       <div className="wx-wsc__row">
         <div className="wx-wsc__thumb">
           <UiIcon name="worldMap" decorative size="md" />

@@ -19,6 +19,19 @@ import "./hud.css";
 
 const FRAME = worldxWoodAssets.hud.controlledCharacterFrame;
 
+// Character sprite sheets are 1024², frames 170×204 (BootScene). Row 1, col 0
+// (y=204) is the front-facing idle. A fixed head-and-shoulders window inside
+// that frame gives a clean portrait for every (centred) character.
+function portraitSprite(id: string) {
+  return {
+    url: `/assets/characters/${id}/spritesheet.png`,
+    regionX: 31,
+    regionY: 228, // 204 (front frame) + 24 (head top)
+    regionSize: 107,
+    sheetWidth: 1024,
+  };
+}
+
 /** Bottom-left HUD for the possessed character. Renders only while possessing. */
 export const ControlledCharacterHud = memo(function ControlledCharacterHud() {
   const id = useControlledCharacterId();
@@ -61,6 +74,8 @@ function Inner({ id }: { id: string }) {
         >
           <PortraitFrame
             size="medium"
+            sprite={portraitSprite(id)}
+            alt={name}
             fallback={<UiIcon name="character" decorative />}
           />
         </button>
