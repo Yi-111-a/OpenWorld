@@ -1,12 +1,7 @@
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { worldxWoodAssets } from "../../theme/worldx-wood-assets";
-import {
-  NineSliceFrame,
-  PixelBadge,
-  PixelTooltip,
-  UiIcon,
-} from "../primitives";
+import { NineSliceFrame, PixelBadge, UiIcon } from "../primitives";
 import { useGameTime } from "../../hooks/useGameTime";
 import { useSimulationStatus } from "../../hooks/useSimulationStatus";
 import { useWorldInfo } from "../../queries/world-queries";
@@ -43,9 +38,11 @@ export const WorldStatusCard = memo(function WorldStatusCard() {
           <UiIcon name="worldMap" decorative size="md" />
         </div>
         <div className="wx-wsc__main">
-          <PixelTooltip content={name}>
-            <div className="wx-wsc__name wx-truncate">{name}</div>
-          </PixelTooltip>
+          {/* Native title only (no hover bubble — a HUD card sits under the
+              cursor, so a tooltip would visibly duplicate the name + its frame). */}
+          <div className="wx-wsc__name wx-truncate" title={name}>
+            {name}
+          </div>
           <div className="wx-wsc__meta">
             <span>{t("ui.hud.day", { day: time.day })}</span>
             <span>{time.timeString}</span>
