@@ -64,6 +64,8 @@ export class WorldScene extends Phaser.Scene {
   private interactiveHoverLabelBg: Phaser.GameObjects.Graphics | null = null;
   private lastObservedDay: number | null = null;
   private isReplaying = false;
+  // 对话期间冻结世界：暂停 tick（时间）+ 环境游走，所有人不动。由 React 的 dialogue_active 驱动。
+  private dialogueFreeze = false;
   // 多地图（WX-MAP-REQ-005）：当前图的边缘门 + 穿行中标记。
   private mapDoors: { toMapId: string; x: number; y: number; name: string }[] = [];
   private traveling = false;
@@ -162,6 +164,14 @@ export class WorldScene extends Phaser.Scene {
         }
       },
     );
+
+    // 对话开始/结束冻结/恢复世界：暂停时间推进 + 环境游走，并立即停下所有人当前的走动。
+    this.eventBus.on("dialogue_active", (active: boolean) => {
+      this.dialogueFreeze = !!active;
+      if (active) {
+        for (const sprite of this.characterSprites.values()) sprite.stopMoving();
+      }
+    });
 
     // 角色交互模型：单击 → 出现人物面板（character_clicked）；双击 → 接管/再次双击 → 释放。
     // 受控时"确认单击"另一个角色 → 玩家主动发起对话（WX-MOVE-REQ-006），双击则取消该对话、改为切换控制。
@@ -1194,7 +1204,8 @@ export class WorldScene extends Phaser.Scene {
   update(_time: number, delta: number) {
     this.cameraController?.update();
     this.pathfinder?.update();
-    this.playbackController?.update(delta);
+    // 对话期间冻结时间：不推进 tick（不产新事件、时钟停住）。玩家对话本身不经此路径，不受影响。
+    if (!this.dialogueFreeze) this.playbackController?.update(delta);
     this.playerController?.update(delta);
 
     // 边缘门：被控角色走到门附近自动穿行（WX-MAP-REQ-005 门方式）。
@@ -1217,7 +1228,8 @@ export class WorldScene extends Phaser.Scene {
         }
       }
     }
-    if (!this.isReplaying) {
+    // 对话期间不触发环境游走（所有人不动）。
+    if (!this.isReplaying && !this.dialogueFreeze) {
       this.characterMovement?.updateAmbientMovement(
         performance.now(),
         this.playerController?.controlledCharacterId ?? null,

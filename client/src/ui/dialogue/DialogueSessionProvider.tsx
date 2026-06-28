@@ -85,7 +85,9 @@ export function DialogueSessionProvider({ children }: { children: ReactNode }) {
     if (modeActive.current) return;
     modeActive.current = true;
     enterLegacyDialogue();
-  }, [enterLegacyDialogue]);
+    // Freeze the world (pause ticks + ambient NPC movement) while talking.
+    bus.emit("dialogue_active", true);
+  }, [enterLegacyDialogue, bus]);
 
   const exitMode = useCallback(
     (reason: "normal" | "interrupt") => {
@@ -93,8 +95,9 @@ export function DialogueSessionProvider({ children }: { children: ReactNode }) {
       modeActive.current = false;
       if (reason === "interrupt") returnToExploring();
       else exitLegacyDialogue();
+      bus.emit("dialogue_active", false); // resume the world
     },
-    [exitLegacyDialogue, returnToExploring],
+    [exitLegacyDialogue, returnToExploring, bus],
   );
 
   const finalize = useCallback(

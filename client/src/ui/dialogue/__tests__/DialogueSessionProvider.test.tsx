@@ -85,6 +85,24 @@ describe("DialogueSessionProvider", () => {
     expect(screen.getByTestId("mode").textContent).toBe("legacy_dialogue");
   });
 
+  it("emits dialogue_active to freeze/resume the world on open + close", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    try {
+      const bus = new FakeBus();
+      const freeze: boolean[] = [];
+      bus.on("dialogue_active", (v) => freeze.push(v as boolean));
+      setup(bus);
+      act(() => bus.emit("dialogue", dlg({ phase: "complete", tags: ["player_initiated"], turns: [{ speaker: "a", content: "Hi" }] })));
+      expect(freeze).toEqual([true]); // world frozen on open
+      // advance to last turn → completing → finalize.
+      act(() => fireEvent.click(screen.getByTestId("adv")));
+      act(() => vi.advanceTimersByTime(300));
+      expect(freeze).toEqual([true, false]); // world resumed on close
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("ignores ambient NPC dialogue (no session, no mode change)", async () => {
     const bus = new FakeBus();
     setup(bus);
