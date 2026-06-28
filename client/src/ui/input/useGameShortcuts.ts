@@ -12,6 +12,7 @@ import {
   normalizeKey,
 } from "./input-guards";
 import { resolveEffectiveMode, resolveShortcut } from "./shortcut-priority";
+import { useDialogueInputRef } from "../dialogue/dialogue-input";
 
 // THE single, top-level keyboard arbiter for the redesigned HUD (Phase 3).
 //
@@ -55,18 +56,63 @@ export function useGameShortcuts({ onInteract }: GameShortcutHandlers): void {
   onInteractRef.current = onInteract;
   const fns = useRef({ interactionActions, hudActions, legacy });
   fns.current = { interactionActions, hudActions, legacy };
+  const dialogueRef = useDialogueInputRef();
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const key = normalizeKey(e.key);
+      const editable = isEditableTarget(e.target);
+      const inDialogue = modeRef.current === "legacy_dialogue";
 
-      // (1) Movement keys while typing → keep them out of Phaser.
-      if (MOVEMENT_KEYS.has(key)) {
-        if (isEditableTarget(e.target)) e.stopImmediatePropagation();
+      // (1) Dialogue mode owns its keys via the SAME arbiter (no second global
+      //     listener, §18): arrows = option focus, Enter/Space = advance,
+      //     digits = pick option, Esc = close. WASD and F/Q/E are swallowed so
+      //     the player can't walk away / re-interact / navigate mid-conversation.
+      const h = dialogueRef?.current ?? null;
+      if (inDialogue && !editable && h) {
+        if (key === "arrowup") {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          h.move("up");
+          return;
+        }
+        if (key === "arrowdown") {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          h.move("down");
+          return;
+        }
+        if (key === "enter" || key === " " || key === "spacebar") {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          h.primaryAction();
+          return;
+        }
+        if (/^[1-9]$/.test(key)) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          h.chooseDigit(Number(key));
+          return;
+        }
+        if (key === "escape") {
+          e.stopImmediatePropagation();
+          h.requestClose();
+          return;
+        }
+        if (MOVEMENT_KEYS.has(key) || key === "f" || key === "q" || key === "e") {
+          e.stopImmediatePropagation();
+          return;
+        }
         return;
       }
 
-      // (2) HUD shortcuts.
+      // (2) Movement keys → keep them out of Phaser while typing.
+      if (MOVEMENT_KEYS.has(key)) {
+        if (editable) e.stopImmediatePropagation();
+        return;
+      }
+
+      // (3) HUD shortcuts.
       if (!SHORTCUT_KEYS.has(key)) return;
 
       const editableFocused = isEditableTarget(e.target);

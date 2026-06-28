@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 import type Phaser from "phaser";
 import type { SimulationEvent } from "../../types/api";
 import "../styles/index.css";
@@ -12,6 +12,10 @@ import { EventsProvider } from "../hooks/useUnreadEvents";
 import { HudUiProvider } from "../state/HudUiProvider";
 import { InteractionUiProvider } from "../state/InteractionUiProvider";
 import { InteractionControllerProvider } from "../input/InteractionController";
+import { DialogueInputProvider } from "../dialogue/dialogue-input";
+import { DialogueSessionProvider } from "../dialogue/DialogueSessionProvider";
+import { DialogueBox } from "../components/dialogue/DialogueBox";
+import { isRedesignedDialogueBoxEnabled } from "../config/ui-features";
 import { ToastViewport } from "../components/primitives";
 import type { HudLegacyActions } from "./hud-legacy-actions";
 import { PersistentHudLayer } from "./PersistentHudLayer";
@@ -48,6 +52,7 @@ const Layers = memo(function Layers() {
  * canvas and never touches Phaser internals.
  */
 export function GameUiRoot({ eventBus, legacyActions, events = [] }: GameUiRootProps) {
+  const [dialogueEnabled] = useState(() => isRedesignedDialogueBoxEnabled());
   return (
     <div className="wx-root wx-hud-root">
       <EventBusProvider eventBus={eventBus}>
@@ -59,9 +64,20 @@ export function GameUiRoot({ eventBus, legacyActions, events = [] }: GameUiRootP
                   <HudUiProvider>
                     <ToastViewport>
                       <InteractionUiProvider>
-                        <InteractionControllerProvider>
-                          <Layers />
-                        </InteractionControllerProvider>
+                        <DialogueInputProvider>
+                          {dialogueEnabled ? (
+                            <DialogueSessionProvider>
+                              <InteractionControllerProvider>
+                                <Layers />
+                              </InteractionControllerProvider>
+                              <DialogueBox />
+                            </DialogueSessionProvider>
+                          ) : (
+                            <InteractionControllerProvider>
+                              <Layers />
+                            </InteractionControllerProvider>
+                          )}
+                        </DialogueInputProvider>
                       </InteractionUiProvider>
                     </ToastViewport>
                   </HudUiProvider>

@@ -10,7 +10,7 @@ import { GodPanel } from "./panels/GodPanel";
 import { SandboxChatPanel } from "./panels/SandboxChatPanel";
 import { GameUiRoot } from "./layout/GameUiRoot";
 import type { HudLegacyActions } from "./layout/hud-legacy-actions";
-import { isRedesignedHudEnabled } from "./config/ui-features";
+import { isRedesignedHudEnabled, isRedesignedDialogueBoxEnabled } from "./config/ui-features";
 import { SidePanel } from "./panels/SidePanel";
 import { MapControls } from "./panels/MapControls";
 import { DialoguePanel } from "./panels/DialoguePanel";
@@ -106,6 +106,10 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
   // owned by TopBar so the new HUD's SystemMenu can launch them. These are
   // migration-bridge state only — no server data is held here.
   const [useNewHud] = useState(() => isRedesignedHudEnabled());
+  // Phase 4: when the redesigned DialogueBox is active it is the single dialogue
+  // surface; the legacy DialoguePanel is not mounted and its (otherwise
+  // unbounded) event buffer is capped since nothing renders it.
+  const [useDialogueBox] = useState(() => isRedesignedDialogueBoxEnabled());
   const [godOpen, setGodOpen] = useState(false);
   const [sandboxOpen, setSandboxOpen] = useState(false);
   const [questOpenSignal, setQuestOpenSignal] = useState<number | undefined>(undefined);
@@ -325,7 +329,10 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
           return next;
         });
       }
-      setDialogueEvents((prev) => [...prev, event]);
+      setDialogueEvents((prev) => {
+        const next = [...prev, event];
+        return useDialogueBox ? next.slice(-20) : next;
+      });
     };
     const onPlaybackState = (payload: { autoPlay?: boolean }) => {
       if (payload.autoPlay != null) setAutoPlayEnabled(payload.autoPlay);
@@ -478,14 +485,19 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
               topOffset={0}
             />
           )}
-          <DialoguePanel
-            events={dialogueEvents.filter((e) => {
-              const d = e.data as DialogueEventData | undefined;
-              return d?.conversationId && !dismissedIds.has(d.conversationId);
-            })}
-            ticksPerScene={ticksPerScene}
-            onDismiss={(id) => setDismissedIds((prev) => new Set(prev).add(id))}
-          />
+          {/* Phase 4: the redesigned DialogueBox (rendered inside GameUiRoot)
+              replaces this legacy panel as the main dialogue surface. Mount the
+              old panel only in the fallback. */}
+          {!useDialogueBox && (
+            <DialoguePanel
+              events={dialogueEvents.filter((e) => {
+                const d = e.data as DialogueEventData | undefined;
+                return d?.conversationId && !dismissedIds.has(d.conversationId);
+              })}
+              ticksPerScene={ticksPerScene}
+              onDismiss={(id) => setDismissedIds((prev) => new Set(prev).add(id))}
+            />
+          )}
           <WorldMap eventBus={eventBus} openSignal={worldMapOpenSignal} />
           {/* Phase 3 (redesigned HUD): a single click no longer auto-opens the
               shop/combat panels. They stay mounted but dormant (selectedCharId

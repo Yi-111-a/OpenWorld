@@ -64,10 +64,12 @@ describe("InteractionController F-flow", () => {
     expect(screen.getByTestId("pending").textContent).toBe("true");
     expect(screen.getByTestId("sel").textContent).toBe("npc"); // select-then-interact
 
-    // Success result clears the lock and enters dialogue mode.
+    // Success result clears the lock. With the redesigned DialogueBox enabled
+    // (default), the DialogueSessionProvider owns the dialogue mode — the
+    // controller no longer flips it here, so the selection is retained.
     act(() => bus.emit("player_dialogue_result", { ok: true, targetId: "npc" }));
     expect(screen.getByTestId("pending").textContent).toBe("false");
-    expect(screen.getByTestId("mode").textContent).toBe("legacy_dialogue");
+    expect(screen.getByTestId("mode").textContent).toBe("character_selected");
   });
 
   it("the request lock prevents a second send while pending", async () => {

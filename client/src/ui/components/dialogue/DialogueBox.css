@@ -1,0 +1,257 @@
+/* Phase 4 DialogueBox. Bottom-centered Galgame-style container. The root is
+   pointer-events:none so it never blocks unrelated HUD; the backdrop opts back
+   in to swallow map clicks (world not interactable during dialogue) without
+   closing on click; only the box and its controls are interactive. */
+
+.wx-dlg-root {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 16px 16px;
+}
+
+.wx-dlg-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto; /* blocks click-to-path on the canvas underneath */
+  background: transparent;
+  transition: background 180ms ease;
+}
+.wx-dlg-root[data-backdrop="subtle"] .wx-dlg-backdrop {
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.34), rgba(0, 0, 0, 0) 38%);
+}
+.wx-dlg-root[data-backdrop="dim"] .wx-dlg-backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.wx-dlg-box {
+  position: relative;
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  width: min(1100px, calc(100vw - 48px));
+  max-height: 38vh;
+  animation: wx-dlg-in 200ms ease both;
+}
+.wx-dlg-root[data-closing] .wx-dlg-box {
+  animation: wx-dlg-out 200ms ease both;
+}
+
+@keyframes wx-dlg-in {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes wx-dlg-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(10px); }
+}
+
+.wx-dlg-portrait-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.wx-dlg-portrait {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.wx-dlg-portrait.is-dim { opacity: 0.5; filter: saturate(0.7); }
+.wx-dlg-portrait__inner {
+  position: relative;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.wx-dlg-portrait__sprite,
+.wx-dlg-portrait__img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.wx-dlg-portrait__probe { display: none; }
+.wx-dlg-portrait__fallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-size: 32px;
+  opacity: 0.8;
+}
+
+.wx-dlg-strip {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 160px;
+}
+
+.wx-dlg-frame {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wx-dlg-name-row {
+  position: absolute;
+  top: -18px;
+  left: 12px;
+  z-index: 1;
+}
+.wx-dlg-name {
+  display: inline-flex;
+  align-items: center;
+  min-width: 96px;
+  max-width: 280px;
+  height: 34px;
+}
+.wx-dlg-name__text {
+  padding: 0 14px;
+  font-weight: 700;
+  font-size: 15px;
+  color: #3a2a16;
+  max-width: 250px;
+}
+
+.wx-dlg-text-area {
+  appearance: none;
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  padding: 14px 8px 4px;
+  margin: 0;
+  position: relative;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 64px;
+  max-height: 24vh;
+  font: inherit;
+  color: inherit;
+}
+
+.wx-dlg-text {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: #2c2013;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.wx-dlg-text__caret {
+  display: inline-block;
+  width: 8px;
+  height: 1.1em;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: #6a4b22;
+  animation: wx-dlg-caret 900ms steps(1) infinite;
+}
+@keyframes wx-dlg-caret { 50% { opacity: 0; } }
+
+.wx-dlg-continue {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  width: 26px;
+  height: 26px;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  animation: wx-dlg-bob 1100ms ease-in-out infinite;
+}
+@keyframes wx-dlg-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
+
+.wx-dlg-options {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.wx-dlg-option {
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.wx-dlg-option:disabled { cursor: not-allowed; opacity: 0.65; }
+.wx-dlg-option__frame {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  min-height: 40px;
+}
+.wx-dlg-option__num {
+  flex: 0 0 auto;
+  font-weight: 700;
+  font-size: 12px;
+  opacity: 0.7;
+  color: #3a2a16;
+}
+.wx-dlg-option__label {
+  flex: 1 1 auto;
+  font-size: 14px;
+  color: #2c2013;
+  text-align: left;
+}
+.wx-dlg-option.is-focused .wx-dlg-option__label { font-weight: 700; }
+.wx-dlg-option__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(60, 42, 22, 0.3);
+  border-top-color: #6a4b22;
+  border-radius: 50%;
+}
+
+.wx-dlg-close {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  width: 26px;
+  height: 26px;
+  border: none;
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 50%;
+  color: #5a4326;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.wx-dlg-close:hover { background: rgba(0, 0, 0, 0.12); }
+
+/* ── Responsive ──────────────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .wx-dlg-box { width: calc(100vw - 32px); }
+}
+@media (max-width: 820px) {
+  .wx-dlg-root { padding-bottom: 12px; }
+  .wx-dlg-box { max-height: 48vh; gap: 8px; }
+  .wx-dlg-options { grid-template-columns: 1fr; }
+  .wx-dlg-strip { max-width: 96px; }
+  .wx-dlg-text { font-size: 15px; }
+}
+
+/* ── Reduced motion ──────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .wx-dlg-box,
+  .wx-dlg-root[data-closing] .wx-dlg-box { animation: wx-dlg-fade 120ms ease both; }
+  .wx-dlg-continue { animation: none; }
+  .wx-dlg-text__caret { animation: none; opacity: 1; }
+  @keyframes wx-dlg-fade { from { opacity: 0; } to { opacity: 1; } }
+}

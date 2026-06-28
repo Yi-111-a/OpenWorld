@@ -23,6 +23,7 @@ import {
   type NearbyReason,
 } from "../utils/interaction-distance";
 import { gameErrorMessageKey } from "../errors/game-error-map";
+import { isRedesignedDialogueBoxEnabled } from "../config/ui-features";
 
 // Shared F-interaction controller (Phase 3B). One instance for the whole HUD so
 // the request lock is shared between the keyboard (F) and the anchor card button
@@ -110,7 +111,10 @@ export function InteractionControllerProvider({ children }: { children: ReactNod
     const onResult = (payload: { ok: boolean; targetId?: string; error?: string }) => {
       clearPending();
       if (payload?.ok) {
-        enterLegacyDialogue();
+        // With the redesigned DialogueBox, the DialogueSessionProvider owns the
+        // dialogue mode lifecycle (enter on open, auto-exit on close). Only the
+        // legacy fallback needs the controller to enter it here.
+        if (!isRedesignedDialogueBoxEnabled()) enterLegacyDialogue();
       } else {
         showError("network_error");
       }

@@ -483,6 +483,29 @@
     },
     "profile": {
       "title": "Character Details"
+    },
+    "dialogue": {
+      "continue": "Continue",
+      "close": "Close",
+      "leave": "Leave",
+      "skip": "Skip",
+      "loading": "Starting a conversation…",
+      "empty": "(Nothing to say)",
+      "error": "Something went wrong with the conversation",
+      "awaitingResponse": "Awaiting response…",
+      "optionNumber": "Option {{n}}",
+      "openShop": "Show me your wares",
+      "acceptQuest": "Accept",
+      "declineQuest": "Not now",
+      "completeQuest": "Report back",
+      "unavailable": "Unavailable",
+      "speakerUnknown": "???",
+      "speed": {
+        "slow": "Slow",
+        "normal": "Normal",
+        "fast": "Fast",
+        "instant": "Instant"
+      }
     }
   }
 }

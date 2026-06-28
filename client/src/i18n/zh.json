@@ -483,6 +483,29 @@
     },
     "profile": {
       "title": "角色详情"
+    },
+    "dialogue": {
+      "continue": "继续",
+      "close": "关闭",
+      "leave": "先告辞",
+      "skip": "跳过",
+      "loading": "正在搭话…",
+      "empty": "（没有可说的）",
+      "error": "对话出了点问题",
+      "awaitingResponse": "等待回应…",
+      "optionNumber": "选项 {{n}}",
+      "openShop": "看看商品",
+      "acceptQuest": "接受委托",
+      "declineQuest": "暂时不了",
+      "completeQuest": "复命",
+      "unavailable": "暂不可用",
+      "speakerUnknown": "？？？",
+      "speed": {
+        "slow": "慢",
+        "normal": "正常",
+        "fast": "快",
+        "instant": "瞬显"
+      }
     }
   }
 }
