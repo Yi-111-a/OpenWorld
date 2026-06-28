@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { waitForCharacters, getCharacters, controlById } from "./helpers";
+import { waitForCharacters, getCharacters, controlById, pinLegacyHud } from "./helpers";
 
 // WX-NEED-REQ-004 / WX-NEED-TEST-004（浏览器层）—— 数值 HUD + 用物品：
 // 接管角色 → HUD 显示 ❤️/⚡ 两条 → 向食肆买一件吃食 → 背包出现「用」→ 点用 → 状态提示、物品消耗。
@@ -18,6 +18,7 @@ test.describe("玩家数值与需求", () => {
   test.skip(!E2E_ENABLED, "WX_E2E!=1：跳过浏览器 e2e（离线 CI 不运行）");
 
   test("接管显示生命/体力条；买吃食并使用", async ({ page }) => {
+    await pinLegacyHud(page);
     await page.goto("/");
     await page.waitForSelector("canvas", { timeout: 30_000 });
     await waitForCharacters(page);

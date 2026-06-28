@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { waitForCharacters, getCharacters, controlById } from "./helpers";
+import { waitForCharacters, getCharacters, controlById, pinLegacyHud } from "./helpers";
 
 // WX-ECON-REQ-006 / WX-ECON-TEST-006（浏览器层）—— 购物：
 // 接管一个角色 → 点开另一个 NPC 的商铺 → 购买一件 → 钱包(🪙)减少、货架余量减一、背包多一件。
@@ -24,6 +24,7 @@ test.describe("购物（玩家向 NPC 购买）", () => {
   test.skip(!E2E_ENABLED, "WX_E2E!=1：跳过浏览器 e2e（离线 CI 不运行）");
 
   test("接管后打开 NPC 商铺，买一件 → 金币减少、货架减一、背包多一件", async ({ page }) => {
+    await pinLegacyHud(page);
     await page.goto("/");
     await page.waitForSelector("canvas", { timeout: 30_000 });
     await waitForCharacters(page);

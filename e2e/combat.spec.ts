@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { waitForCharacters, getCharacters, controlById } from "./helpers";
+import { waitForCharacters, getCharacters, controlById, pinLegacyHud } from "./helpers";
 
 // WX-COMBAT-REQ-004 / WX-COMBAT-TEST-004（浏览器层）—— 战斗面板：
 // 接管一个角色 → 单击另一个角色 → 出现战斗面板（目标 hp + 攻击按钮）→ 攻击 → hp 下降。
@@ -24,6 +24,7 @@ test.describe("战斗面板", () => {
   test.skip(!E2E_ENABLED, "WX_E2E!=1：跳过浏览器 e2e（离线 CI 不运行）");
 
   test("接管 → 单击另一角色 → 出现战斗面板 → 攻击使目标 hp 下降", async ({ page }) => {
+    await pinLegacyHud(page);
     await page.goto("/");
     await page.waitForSelector("canvas", { timeout: 30_000 });
     await waitForCharacters(page);

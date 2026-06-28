@@ -135,6 +135,24 @@ export interface WxMapDebug {
   maps: string[];
 }
 
+/**
+ * Pin the LEGACY persistent HUD for capability specs that drive the legacy
+ * NeedsHud / auto-opening Shop & Combat panels. The redesigned HUD (Phase 3 UI)
+ * intentionally no longer auto-opens those panels on character selection (a
+ * dedicated entry returns in a later phase), so these economy / combat / needs
+ * capability checks run against the unchanged legacy UI. DEV-only override —
+ * e2e runs against `vite dev`, where isRedesignedHudEnabled() honours it.
+ */
+export async function pinLegacyHud(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem("worldx.ui.redesignedHud.v1", "0");
+    } catch {
+      /* localStorage unavailable — fall back to default HUD */
+    }
+  });
+}
+
 export async function readActiveMap(page: Page): Promise<WxMapDebug | null> {
   // travel 会触发整页重载；轮询期间可能撞上导航导致 evaluate 抛错 → 容错返回 null，让轮询重试。
   return page

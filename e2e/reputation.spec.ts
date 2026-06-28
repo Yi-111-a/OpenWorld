@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { waitForCharacters, getCharacters, controlById } from "./helpers";
+import { waitForCharacters, getCharacters, controlById, pinLegacyHud } from "./helpers";
 
 // WX-REP-REQ-006 / WX-REP-AC-006（浏览器层）—— 声望可见：
 // 接管买家 → 打开某 NPC 商铺 → 面板显示「对你的态度」层级 + 分值；买入一次后声望分值上升（live）。
@@ -24,6 +24,7 @@ test.describe("声望可见（商铺面板）", () => {
   test.skip(!E2E_ENABLED, "WX_E2E!=1：跳过浏览器 e2e（离线 CI 不运行）");
 
   test("打开 NPC 商铺 → 显示态度层级+分值；买入一次后声望上升", async ({ page }) => {
+    await pinLegacyHud(page);
     await page.goto("/");
     await page.waitForSelector("canvas", { timeout: 30_000 });
     await waitForCharacters(page);
