@@ -451,6 +451,38 @@
         "deliver": "Deliver",
         "talk": "Talk"
       }
+    },
+    "character": {
+      "interact": "Talk",
+      "approachToInteract": "Get closer to interact",
+      "possess": "Double-click to possess",
+      "release": "Double-click to release",
+      "currentlyControlled": "Now controlling",
+      "details": "Details",
+      "role": "Role",
+      "emotion": "Mood",
+      "currentAction": "Doing",
+      "unavailable": "Can't interact"
+    },
+    "interaction": {
+      "noControlledCharacter": "Possess a character first (double-click).",
+      "noTarget": "No one nearby to interact with.",
+      "tooFar": "Too far away — get closer to interact.",
+      "differentMap": "That character is on another map.",
+      "sameCharacter": "You can't do that with the character you control.",
+      "dialogueBusy": "The current conversation hasn't ended yet.",
+      "targetUnavailable": "They can't respond right now.",
+      "startingDialogue": "Starting a conversation…",
+      "dialogueFailed": "Couldn't talk to them — please try again."
+    },
+    "shortcuts": {
+      "interact": "Talk",
+      "cancelSelection": "Cancel selection",
+      "openQuests": "Quests",
+      "openEvents": "Events"
+    },
+    "profile": {
+      "title": "Character Details"
     }
   }
 }

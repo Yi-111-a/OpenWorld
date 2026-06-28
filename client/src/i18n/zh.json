@@ -451,6 +451,38 @@
         "deliver": "送物",
         "talk": "捎话"
       }
+    },
+    "character": {
+      "interact": "互动",
+      "approachToInteract": "靠近后互动",
+      "possess": "双击附身",
+      "release": "双击释放",
+      "currentlyControlled": "当前控制中",
+      "details": "详情",
+      "role": "职业",
+      "emotion": "情绪",
+      "currentAction": "当前行动",
+      "unavailable": "暂不可互动"
+    },
+    "interaction": {
+      "noControlledCharacter": "请先双击一名角色进行附身。",
+      "noTarget": "附近没有可互动的对象。",
+      "tooFar": "距离太远，请靠近后再互动。",
+      "differentMap": "目标当前不在这张地图。",
+      "sameCharacter": "不能与当前控制的角色这样互动。",
+      "dialogueBusy": "当前对话尚未结束。",
+      "targetUnavailable": "对方暂时无法回应。",
+      "startingDialogue": "正在搭话…",
+      "dialogueFailed": "暂时无法与对方交谈，请稍后重试。"
+    },
+    "shortcuts": {
+      "interact": "互动",
+      "cancelSelection": "取消选择",
+      "openQuests": "任务",
+      "openEvents": "事件"
+    },
+    "profile": {
+      "title": "角色详情"
     }
   }
 }

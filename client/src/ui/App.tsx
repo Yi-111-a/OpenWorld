@@ -487,8 +487,13 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
             onDismiss={(id) => setDismissedIds((prev) => new Set(prev).add(id))}
           />
           <WorldMap eventBus={eventBus} openSignal={worldMapOpenSignal} />
-          <ShopPanel eventBus={eventBus} selectedCharId={selectedCharId} onClose={() => setSelectedCharId(null)} />
-          <CombatPanel eventBus={eventBus} selectedCharId={selectedCharId} />
+          {/* Phase 3 (redesigned HUD): a single click no longer auto-opens the
+              shop/combat panels. They stay mounted but dormant (selectedCharId
+              forced null); a dedicated entry returns in a later phase. The
+              lightweight CharacterAnchorCard (GameUiRoot ContextLayer) replaces
+              click-to-open-panel. The legacy HUD branch below is unchanged. */}
+          <ShopPanel eventBus={eventBus} selectedCharId={null} onClose={() => undefined} />
+          <CombatPanel eventBus={eventBus} selectedCharId={null} />
           <QuestPanel eventBus={eventBus} openSignal={questOpenSignal} />
           <SceneTransition
             day={gameTime.day + (transitionPhase === "ending" ? 1 : 0)}
