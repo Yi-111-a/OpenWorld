@@ -47,3 +47,48 @@ export function clampTradeQuantity(requested: number, max: number): number {
 export function previewTotal(unitPrice: number, qty: number): number {
   return Math.max(0, Math.floor(unitPrice) * Math.max(0, Math.floor(qty)));
 }
+
+// ── Pure selection reducer (Phase 5B) ──────────────────────────────────────
+// The ShopWindow keeps ONLY this ephemeral selection locally; goods/inventory
+// data stays in React Query. Switching the selected good/item resets quantity
+// to 1; quantity is stored raw and clamped against live max at render time.
+
+import type { TradeSource } from "./shop-types";
+
+export interface ShopSelection {
+  source: TradeSource;
+  goodId: string | null;
+  itemKey: string | null;
+  quantity: number;
+}
+
+export const initialShopSelection: ShopSelection = {
+  source: "vendor",
+  goodId: null,
+  itemKey: null,
+  quantity: 1,
+};
+
+export type ShopSelectionAction =
+  | { type: "selectGood"; goodId: string }
+  | { type: "selectItem"; itemKey: string }
+  | { type: "setQuantity"; quantity: number }
+  | { type: "reset" };
+
+export function shopSelectionReducer(
+  state: ShopSelection,
+  action: ShopSelectionAction,
+): ShopSelection {
+  switch (action.type) {
+    case "selectGood":
+      return { source: "vendor", goodId: action.goodId, itemKey: null, quantity: 1 };
+    case "selectItem":
+      return { source: "inventory", goodId: null, itemKey: action.itemKey, quantity: 1 };
+    case "setQuantity":
+      return { ...state, quantity: Math.max(1, Math.floor(action.quantity) || 1) };
+    case "reset":
+      return initialShopSelection;
+    default:
+      return state;
+  }
+}

@@ -84,7 +84,18 @@ beforeEach(() => {
   useItem.mockClear();
 });
 
-describe("ShopWindow (Phase 5A trade loop)", () => {
+async function selectGood() {
+  await waitFor(() => expect(screen.getByTestId("shop-goods-row")).toBeEnabled());
+  act(() => fireEvent.click(screen.getByTestId("shop-goods-row")));
+  await waitFor(() => expect(screen.getByTestId("shop-buy")).toBeInTheDocument());
+}
+async function selectItem() {
+  await waitFor(() => expect(screen.getByTestId("shop-inventory-row")).toBeInTheDocument());
+  act(() => fireEvent.click(screen.getByTestId("shop-inventory-row")));
+  await waitFor(() => expect(screen.getByTestId("shop-sell")).toBeInTheDocument());
+}
+
+describe("ShopWindow (Phase 5B selection-driven trade)", () => {
   it("renders vendor goods, inventory, gold and reputation", async () => {
     setup(new FakeBus());
     await waitFor(() => expect(screen.getByTestId("shop-goods-row")).toBeInTheDocument());
@@ -93,16 +104,29 @@ describe("ShopWindow (Phase 5A trade loop)", () => {
     expect(screen.getByTestId("shop-reputation").textContent).toContain("友好");
   });
 
-  it("buy calls the real API with the controlled buyer + good", async () => {
+  it("shows reputation pricing (base price + delta + effective) on a selected good", async () => {
     setup(new FakeBus());
-    await waitFor(() => expect(screen.getByTestId("shop-buy")).toBeEnabled());
-    act(() => fireEvent.click(screen.getByTestId("shop-buy")));
-    await waitFor(() => expect(buy).toHaveBeenCalledWith("player", "npc1", "g1", 1));
+    await selectGood();
+    expect(screen.getByTestId("shop-base-price").textContent).toContain("10");
+    expect(screen.getByTestId("shop-rep-delta").textContent).toBe("-2"); // 8 − 10
+    expect(screen.getByTestId("shop-unit-price").textContent).toContain("8");
+    expect(screen.getByTestId("shop-total").textContent).toContain("8"); // qty 1 × 8
   });
 
-  it("sell and use call the real APIs keyed on name+kind", async () => {
+  it("buy uses the selected good + chosen quantity (server is authoritative)", async () => {
     setup(new FakeBus());
-    await waitFor(() => expect(screen.getByTestId("shop-sell")).toBeEnabled());
+    await selectGood();
+    // bump quantity 1 → 3 via the stepper, total tracks effective price.
+    act(() => fireEvent.click(screen.getByLabelText("ui.shop.increase")));
+    act(() => fireEvent.click(screen.getByLabelText("ui.shop.increase")));
+    expect(screen.getByTestId("shop-total").textContent).toContain("24"); // 3 × 8
+    act(() => fireEvent.click(screen.getByTestId("shop-buy")));
+    await waitFor(() => expect(buy).toHaveBeenCalledWith("player", "npc1", "g1", 3));
+  });
+
+  it("sell and use act on the selected item keyed on name+kind", async () => {
+    setup(new FakeBus());
+    await selectItem();
     act(() => fireEvent.click(screen.getByTestId("shop-sell")));
     await waitFor(() => expect(sell).toHaveBeenCalledWith("player", "npc1", "饼", "consumable", 1));
     act(() => fireEvent.click(screen.getByTestId("shop-use")));
@@ -126,7 +150,7 @@ describe("ShopWindow (Phase 5A trade loop)", () => {
     buy.mockResolvedValueOnce({ ok: false, code: "insufficient_gold" } as never);
     const bus = new FakeBus();
     setup(bus);
-    await waitFor(() => expect(screen.getByTestId("shop-buy")).toBeEnabled());
+    await selectGood();
     act(() => fireEvent.click(screen.getByTestId("shop-buy")));
     await waitFor(() => expect(buy).toHaveBeenCalled());
     expect(screen.getByTestId("shop-window")).toBeInTheDocument(); // stayed open

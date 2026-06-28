@@ -128,6 +128,80 @@
   gap: 6px;
 }
 
+/* Selectable row buttons (Phase 5B). */
+.wx-shop-row--btn {
+  width: 100%;
+  border: 1px solid transparent;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.wx-shop-row--btn:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.28);
+}
+.wx-shop-row--btn.is-selected {
+  border-color: rgba(220, 190, 110, 0.85);
+  background: rgba(120, 90, 40, 0.35);
+}
+.wx-shop-row--btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Details / pricing / trade panel. */
+.wx-shop-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: rgba(0, 0, 0, 0.22);
+  border-radius: 8px;
+}
+.wx-shop-details__name {
+  font-weight: 700;
+  font-size: 1rem;
+}
+.wx-shop-prices {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.wx-shop-prices__row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  opacity: 0.85;
+}
+.wx-shop-prices__row dt,
+.wx-shop-prices__row dd {
+  margin: 0;
+}
+.wx-shop-prices__row--strong {
+  font-size: 0.95rem;
+  font-weight: 700;
+  opacity: 1;
+}
+.wx-shop-trade {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.wx-shop-total {
+  font-weight: 700;
+}
+.wx-shop-held {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+.wx-shop-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .wx-shop-state {
   margin: 4px 2px;
   font-size: 0.85rem;

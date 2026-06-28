@@ -7,6 +7,8 @@ import {
   maxSellQuantity,
   clampTradeQuantity,
   previewTotal,
+  shopSelectionReducer,
+  initialShopSelection,
 } from "../shop-selection-state";
 
 const good = (over: Partial<{ unitPrice: number; effectiveUnitPrice: number; basePrice: number; qty: number }> = {}) => ({
@@ -65,5 +67,23 @@ describe("quantity clamping", () => {
   it("previewTotal multiplies unit by qty (never negative)", () => {
     expect(previewTotal(8, 3)).toBe(24);
     expect(previewTotal(8, 0)).toBe(0);
+  });
+});
+
+describe("shopSelectionReducer", () => {
+  it("selecting a good switches source to vendor and resets quantity", () => {
+    const s = shopSelectionReducer({ ...initialShopSelection, quantity: 5 }, { type: "selectGood", goodId: "g1" });
+    expect(s).toEqual({ source: "vendor", goodId: "g1", itemKey: null, quantity: 1 });
+  });
+  it("selecting an item switches source to inventory and resets quantity", () => {
+    const s = shopSelectionReducer({ ...initialShopSelection, goodId: "g1", quantity: 4 }, { type: "selectItem", itemKey: "consumable 饼" });
+    expect(s).toEqual({ source: "inventory", goodId: null, itemKey: "consumable 饼", quantity: 1 });
+  });
+  it("setQuantity keeps at least 1 and floors", () => {
+    expect(shopSelectionReducer(initialShopSelection, { type: "setQuantity", quantity: 0 }).quantity).toBe(1);
+    expect(shopSelectionReducer(initialShopSelection, { type: "setQuantity", quantity: 3.9 }).quantity).toBe(3);
+  });
+  it("reset returns the initial selection", () => {
+    expect(shopSelectionReducer({ source: "inventory", goodId: null, itemKey: "x", quantity: 9 }, { type: "reset" })).toEqual(initialShopSelection);
   });
 });
