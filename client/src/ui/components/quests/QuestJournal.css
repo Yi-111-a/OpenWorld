@@ -31,6 +31,18 @@
   grid-template-rows: auto 1fr auto;
   gap: 12px 18px;
   color: #4a3a24;
+  /* Fully code-drawn parchment/wood panel (no baked frame image). */
+  padding: 16px 20px 14px;
+  border-radius: 12px;
+  border: 2px solid #8a6a3c;
+  background:
+    radial-gradient(130% 80% at 50% -10%, rgba(255, 250, 234, 0.6), rgba(255, 250, 234, 0) 55%),
+    linear-gradient(180deg, #efe4c8 0%, #e7d7b2 55%, #e0cea4 100%);
+  box-shadow:
+    0 0 0 3px #6e4f2b,
+    0 16px 42px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -3px 10px rgba(120, 88, 46, 0.28);
 }
 
 .wx-qj-window--empty {
@@ -158,12 +170,32 @@
   cursor: pointer;
   text-align: left;
 }
+/* Code-drawn row card (no baked frame image). */
+.wx-qj-row__frame {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f3e9cf;
+  border: 1px solid rgba(122, 90, 50, 0.3);
+}
 .wx-qj-row__btn:hover .wx-qj-row__frame {
-  filter: brightness(1.05);
+  background: #efe0bd;
+  border-color: rgba(122, 90, 50, 0.55);
+}
+.wx-qj-row[data-selected] .wx-qj-row__frame {
+  background: #e7cf97;
+  border-color: #b5832f;
+  box-shadow: 0 0 0 1px #b5832f inset;
+}
+.wx-qj-row[data-state="completed"] .wx-qj-row__frame {
+  background: #e4dcc8;
 }
 .wx-qj-row[data-state="completed"] .wx-qj-row__title {
   text-decoration: line-through;
   opacity: 0.7;
+}
+.wx-qj-row[data-state="ready_to_complete"] .wx-qj-row__frame {
+  border-color: #6f9a4e;
+  box-shadow: 0 0 0 1px rgba(111, 154, 78, 0.5) inset;
 }
 .wx-qj-row__main {
   display: grid;
@@ -312,9 +344,13 @@
 .wx-qj-badge--completed { background: #ddd2bc; color: #5a4a2c; }
 .wx-qj-badge--offered { background: #e6dcc0; color: #5a4a2c; }
 
-/* ── Objective / Reward strips ────────────────────────────────────────── */
+/* ── Objective / Reward strips (code-drawn cards) ─────────────────────── */
 .wx-qj-objective {
   margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(120, 88, 46, 0.1);
+  border: 1px solid rgba(122, 90, 50, 0.28);
 }
 .wx-qj-objective__label {
   font-size: 0.75rem;
@@ -337,6 +373,10 @@
 .wx-qj-reward {
   margin: 8px 0;
   max-width: 280px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(150, 110, 40, 0.12);
+  border: 1px solid rgba(122, 90, 50, 0.3);
 }
 .wx-qj-reward__label {
   font-size: 0.75rem;

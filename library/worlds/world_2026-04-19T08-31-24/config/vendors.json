@@ -1,0 +1,21 @@
+{
+  "vendors": {
+    "char_1776587555212": {
+      "occupation": "当铺掌柜",
+      "goods": [
+        { "goodId": "jade-pendant", "name": "玉佩", "kind": "treasure", "unitPrice": 60, "qty": 2 },
+        { "goodId": "bronze-mirror", "name": "铜镜", "kind": "treasure", "unitPrice": 35, "qty": 3 },
+        { "goodId": "golden-salve", "name": "金疮药", "kind": "consumable", "unitPrice": 20, "qty": 6 },
+        { "goodId": "rice-wine", "name": "米酒", "kind": "consumable", "unitPrice": 8, "qty": 10 },
+        { "goodId": "fragrant-tea", "name": "香茶", "kind": "consumable", "unitPrice": 6, "qty": 12 }
+      ]
+    },
+    "char_1776587577456": {
+      "occupation": "算命先生",
+      "goods": [
+        { "goodId": "peace-charm", "name": "平安符", "kind": "trinket", "unitPrice": 15, "qty": 8 },
+        { "goodId": "ginseng-root", "name": "山参", "kind": "consumable", "unitPrice": 30, "qty": 4 }
+      ]
+    }
+  }
+}

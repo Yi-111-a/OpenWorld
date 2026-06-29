@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { worldxWoodAssets } from "../../theme/worldx-wood-assets";
-import { NineSliceFrame, PixelButton, useToast } from "../primitives";
+import { PixelButton, useToast } from "../primitives";
 import { useControlledCharacterId } from "../../hooks/useControlledCharacter";
 import { useCharactersList } from "../../queries/character-queries";
 import { useEventBus } from "../../hooks/useEventBus";
@@ -19,8 +18,6 @@ import { QuestJournalTabs, type QuestJournalTab } from "./QuestJournalTabs";
 import { QuestJournalList } from "./QuestJournalList";
 import { QuestDetails } from "./QuestDetails";
 import "./QuestJournal.css";
-
-const FRAME = worldxWoodAssets.quests.questJournalFrame;
 
 /** True on narrow viewports (≤768px) → collapse to list/details two-page. */
 function useIsNarrow(): boolean {
@@ -190,13 +187,7 @@ export function QuestJournal() {
       data-narrow={narrow || undefined}
     >
       <div className="wx-qj-backdrop" aria-hidden="true" />
-      <NineSliceFrame
-        asset={FRAME}
-        className="wx-qj-window"
-        contentPadding={20}
-        role="dialog"
-        aria-label={t("ui.quest.journal")}
-      >
+      <div className="wx-qj-window" role="dialog" aria-label={t("ui.quest.journal")}>
         <header className="wx-qj-header">
           <h2 className="wx-qj-title wx-title-font">{t("ui.quest.journal")}</h2>
           <button
@@ -263,7 +254,7 @@ export function QuestJournal() {
             {t("ui.dialogue.close")}
           </PixelButton>
         </footer>
-      </NineSliceFrame>
+      </div>
     </div>
   );
 }

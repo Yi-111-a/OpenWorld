@@ -1,0 +1,27 @@
+{
+  "vendors": {
+    "char_1776618841565": {
+      "occupation": "Wandering Peddler",
+      "goods": [
+        { "goodId": "bread-loaf", "name": "Bread Loaf", "kind": "consumable", "unitPrice": 5, "qty": 8 },
+        { "goodId": "red-wine", "name": "Red Wine", "kind": "consumable", "unitPrice": 9, "qty": 6 },
+        { "goodId": "wool-cloth", "name": "Wool Cloth", "kind": "material", "unitPrice": 12, "qty": 5 },
+        { "goodId": "tin-cup", "name": "Tin Cup", "kind": "tool", "unitPrice": 7, "qty": 4 }
+      ]
+    },
+    "char_1776618856794": {
+      "occupation": "Village Healer",
+      "goods": [
+        { "goodId": "healing-draught", "name": "Healing Draught", "kind": "consumable", "unitPrice": 25, "qty": 5 },
+        { "goodId": "dried-herbs", "name": "Dried Herbs", "kind": "consumable", "unitPrice": 10, "qty": 10 }
+      ]
+    },
+    "char_1776618873346": {
+      "occupation": "Blacksmith",
+      "goods": [
+        { "goodId": "iron-dagger", "name": "Iron Dagger", "kind": "weapon", "unitPrice": 40, "qty": 2 },
+        { "goodId": "horseshoe", "name": "Horseshoe", "kind": "tool", "unitPrice": 8, "qty": 12 }
+      ]
+    }
+  }
+}

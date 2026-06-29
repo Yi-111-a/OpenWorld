@@ -40,6 +40,28 @@
       "tags": [
         "background"
       ]
+    },
+    {
+      "type": "reflection",
+      "content": "店里待客的香茶用尽了，想采买一些新香茶待客，谁能帮我寻来便好。",
+      "importance": 8,
+      "relatedObjects": [
+        "香茶"
+      ],
+      "tags": [
+        "quest"
+      ]
+    },
+    {
+      "type": "reflection",
+      "content": "想托个人去给李半仙捎话，问问近来的卦象如何。",
+      "importance": 7,
+      "relatedCharacters": [
+        "char_1776587577456"
+      ],
+      "tags": [
+        "quest"
+      ]
     }
   ],
   "anchor": {
