@@ -128,7 +128,21 @@
 }
 
 /* ---- QuestTracker ---- */
-.wx-qt { min-width: 200px; color: var(--wx-color-ink-900); }
+.wx-qt {
+  min-width: 200px;
+  color: var(--wx-color-ink-900);
+  /* Code-drawn parchment/wood panel (no baked frame image). */
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 2px solid #8a6a3c;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 250, 234, 0.55), rgba(255, 250, 234, 0) 60%),
+    linear-gradient(180deg, #efe4c8 0%, #e2d0a6 100%);
+  box-shadow:
+    0 0 0 2px #6e4f2b,
+    0 6px 16px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
 .wx-qt__title {
   display: flex; align-items: center; gap: 6px;
   font-family: var(--wx-font-family-title); font-weight: 700;

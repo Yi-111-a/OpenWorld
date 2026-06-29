@@ -1,7 +1,6 @@
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { worldxWoodAssets } from "../../theme/worldx-wood-assets";
-import { NineSliceFrame, UiIcon } from "../primitives";
+import { UiIcon } from "../primitives";
 import type { SemanticIconName } from "../../theme/icon-semantic-map";
 import { useControlledCharacterId } from "../../hooks/useControlledCharacter";
 import { useHudLegacyActions } from "../../hooks/useHudLegacyActions";
@@ -14,8 +13,6 @@ import {
 import type { QuestViewModel } from "../../quests";
 import { isRedesignedQuestJournalEnabled } from "../../config/ui-features";
 import "./hud.css";
-
-const FRAME = worldxWoodAssets.hud.questTrackerFrame;
 
 const QUEST_ICON: Record<QuestViewModel["type"], SemanticIconName> = {
   fetch: "questCollect",
@@ -58,7 +55,7 @@ function Inner({ id }: { id: string }) {
   };
 
   return (
-    <NineSliceFrame asset={FRAME} className="wx-qt" minWidth={200}>
+    <div className="wx-qt">
       <div className="wx-qt__title">
         <UiIcon name="quest" decorative size="sm" />
         <span>{t("ui.hud.questTracker")}</span>
@@ -85,6 +82,6 @@ function Inner({ id }: { id: string }) {
           </li>
         ))}
       </ul>
-    </NineSliceFrame>
+    </div>
   );
 }
