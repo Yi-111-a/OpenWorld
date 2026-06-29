@@ -75,7 +75,8 @@ function setup(bus: FakeBus) {
 
 beforeEach(() => {
   __resetQuestTrackingForTests({});
-  getQuests.mockClear();
+  getQuests.mockReset();
+  getQuests.mockResolvedValue({ characterId: "c1", quests: QUESTS });
   getInventory.mockClear();
   getCharacters.mockClear();
 });
@@ -114,6 +115,17 @@ describe("QuestJournal", () => {
     await waitFor(() =>
       expect(screen.getByTestId("quest-row-q_fetch")).toHaveAttribute("data-tracked"),
     );
+  });
+
+  it("an empty tab stays open (no auto-bounce to a non-empty tab)", async () => {
+    // Only an in-progress quest → 可复命 / 已完成 are empty but must be openable.
+    getQuests.mockResolvedValue({ characterId: "c1", quests: [QUESTS[1]] });
+    setup(new FakeBus());
+    await openTab("completed");
+    // Stays on the (empty) completed tab and shows its empty message; it does
+    // NOT bounce back to in_progress (the old bug).
+    expect(await screen.findByText("ui.quest.noCompleted")).toBeInTheDocument();
+    expect(screen.queryByTestId("quest-row-q_talk")).not.toBeInTheDocument();
   });
 
   it("freezes the world on open and resumes on close", async () => {

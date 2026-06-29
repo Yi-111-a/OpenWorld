@@ -109,21 +109,12 @@ export function QuestJournal() {
 
   // Default to "ready_to_complete" when there's at least one (so the player
   // sees "go report back" immediately on opening), else "in_progress".
+  // Initial tab favours "ready to complete" (go report back), else in-progress.
+  // After that the player navigates freely — every tab is clickable and shows
+  // its own empty state when it has no quests (no auto-bounce).
   const [tab, setTab] = useState<QuestJournalTab>(() =>
     counts.ready_to_complete > 0 ? "ready_to_complete" : "in_progress",
   );
-  // If the chosen tab becomes empty after a refresh, fall back automatically.
-  useEffect(() => {
-    if (counts[tab] === 0) {
-      const fallback: QuestJournalTab =
-        counts.in_progress > 0
-          ? "in_progress"
-          : counts.ready_to_complete > 0
-            ? "ready_to_complete"
-            : "completed";
-      if (fallback !== tab) setTab(fallback);
-    }
-  }, [tab, counts.in_progress, counts.ready_to_complete, counts.completed]);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Auto-select first quest in the active tab when nothing's selected, but
