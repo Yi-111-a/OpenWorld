@@ -3,6 +3,8 @@ import { PixelModal, PixelButton, UiIcon, useToast } from "../primitives";
 import type { SemanticIconName } from "../../theme/icon-semantic-map";
 import { useHudUiActions, useHudUiState } from "../../state/HudUiProvider";
 import { useHudLegacyActions } from "../../hooks/useHudLegacyActions";
+import { useInteractionUiActions } from "../../state/InteractionUiProvider";
+import { isRedesignedQuestJournalEnabled } from "../../config/ui-features";
 
 interface Entry {
   key: string;
@@ -22,13 +24,18 @@ export function SystemMenu() {
   const { systemMenuOpen } = useHudUiState();
   const { setSystemMenu, toggleEventFeed } = useHudUiActions();
   const legacy = useHudLegacyActions();
+  const interaction = useInteractionUiActions();
   const { toast } = useToast();
   const close = () => setSystemMenu(false);
+  const openQuests = () => {
+    if (isRedesignedQuestJournalEnabled()) interaction.openQuestJournal();
+    else legacy.openQuestPanel();
+  };
 
   const entries: Entry[] = [
     { key: "world-library", icon: "swap", labelKey: "ui.system.worldLibrary", run: () => { legacy.openWorldLibrary(); close(); } },
     { key: "world-map", icon: "worldMap", labelKey: "ui.system.worldMap", run: () => { legacy.openWorldMap(); close(); } },
-    { key: "quests", icon: "quest", labelKey: "ui.hud.quests", run: () => { legacy.openQuestPanel(); close(); } },
+    { key: "quests", icon: "quest", labelKey: "ui.hud.quests", run: () => { openQuests(); close(); } },
     { key: "events", icon: "scroll", labelKey: "ui.hud.events", run: () => { toggleEventFeed(); close(); } },
     { key: "timeline", icon: "timeline", labelKey: "ui.system.timeline", run: () => { legacy.openTimeline(); close(); } },
     { key: "god", icon: "godMode", labelKey: "ui.system.godMode", run: () => { legacy.openGodMode(); close(); } },

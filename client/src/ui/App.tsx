@@ -10,7 +10,12 @@ import { GodPanel } from "./panels/GodPanel";
 import { SandboxChatPanel } from "./panels/SandboxChatPanel";
 import { GameUiRoot } from "./layout/GameUiRoot";
 import type { HudLegacyActions } from "./layout/hud-legacy-actions";
-import { isRedesignedHudEnabled, isRedesignedDialogueBoxEnabled } from "./config/ui-features";
+import {
+  isRedesignedHudEnabled,
+  isRedesignedDialogueBoxEnabled,
+  isRedesignedShopWindowEnabled,
+  isRedesignedQuestJournalEnabled,
+} from "./config/ui-features";
 import { SidePanel } from "./panels/SidePanel";
 import { MapControls } from "./panels/MapControls";
 import { DialoguePanel } from "./panels/DialoguePanel";
@@ -110,6 +115,10 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
   // surface; the legacy DialoguePanel is not mounted and its (otherwise
   // unbounded) event buffer is capped since nothing renders it.
   const [useDialogueBox] = useState(() => isRedesignedDialogueBoxEnabled());
+  // Phase 5/6: when the redesigned ShopWindow / QuestJournal are active they are
+  // the single surfaces; the legacy ShopPanel / QuestPanel are not mounted at all.
+  const [useShopWindow] = useState(() => isRedesignedShopWindowEnabled());
+  const [useQuestJournal] = useState(() => isRedesignedQuestJournalEnabled());
   // Phase 4: explicit shop target opened via a dialogue option (NOT single-click).
   const [shopNpcId, setShopNpcId] = useState<string | null>(null);
   const [godOpen, setGodOpen] = useState(false);
@@ -510,9 +519,16 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
               forced null); a dedicated entry returns in a later phase. The
               lightweight CharacterAnchorCard (GameUiRoot ContextLayer) replaces
               click-to-open-panel. The legacy HUD branch below is unchanged. */}
-          <ShopPanel eventBus={eventBus} selectedCharId={shopNpcId} onClose={() => setShopNpcId(null)} />
+          {/* Phase 5/6: legacy ShopPanel / QuestPanel are retired when the
+              redesigned wood ShopWindow / QuestJournal are enabled (default).
+              They mount ONLY as the feature-flag fallback. */}
+          {!useShopWindow && (
+            <ShopPanel eventBus={eventBus} selectedCharId={shopNpcId} onClose={() => setShopNpcId(null)} />
+          )}
           <CombatPanel eventBus={eventBus} selectedCharId={null} />
-          <QuestPanel eventBus={eventBus} openSignal={questOpenSignal} />
+          {!useQuestJournal && (
+            <QuestPanel eventBus={eventBus} openSignal={questOpenSignal} />
+          )}
           <SceneTransition
             day={gameTime.day + (transitionPhase === "ending" ? 1 : 0)}
             phase={transitionPhase}
