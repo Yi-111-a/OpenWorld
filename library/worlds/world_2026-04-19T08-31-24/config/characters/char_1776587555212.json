@@ -67,5 +67,6 @@
   "anchor": {
     "type": "region",
     "targetId": "pawn_shop"
-  }
+  },
+  "mapId": "main_area"
 }
