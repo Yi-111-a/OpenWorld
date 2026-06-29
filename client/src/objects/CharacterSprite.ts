@@ -455,6 +455,10 @@ export class CharacterSprite extends Phaser.GameObjects.Container {
   }
 
   canAmbientWander(): boolean {
+    // Pinned/anchored NPCs (vendors, quest givers like 王掌柜 anchored to their
+    // shop) stay put — they must not wander off while the player is walking over
+    // to interact. Free NPCs still wander.
+    if (this.movementAnchor?.pinned) return false;
     return !this.isMoving && (!this.currentAction || this.currentAction === "idle" || this.currentAction === "post_dialogue");
   }
 
