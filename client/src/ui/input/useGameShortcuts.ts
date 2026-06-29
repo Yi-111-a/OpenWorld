@@ -5,6 +5,7 @@ import {
   useInteractionUiActions,
 } from "../state/InteractionUiProvider";
 import { useHudLegacyActions } from "../hooks/useHudLegacyActions";
+import { isRedesignedQuestJournalEnabled } from "../config/ui-features";
 import { MOVEMENT_KEYS, SHORTCUT_KEYS } from "./input-context";
 import {
   isEditableTarget,
@@ -163,7 +164,11 @@ export function useGameShortcuts({ onInteract }: GameShortcutHandlers): void {
           ia.exitLegacyDialogue();
           break;
         case "openQuests":
-          lg.openQuestPanel();
+          // Phase 6: route Q to the redesigned QuestJournal overlay (which the
+          // arbiter's quest_journal mode-branch already swallows a second Q to
+          // close). Legacy fallback when the feature is disabled.
+          if (isRedesignedQuestJournalEnabled()) ia.openQuestJournal();
+          else lg.openQuestPanel();
           break;
         case "openEvents":
           ha.toggleEventFeed();

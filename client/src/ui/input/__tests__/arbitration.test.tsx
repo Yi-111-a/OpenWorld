@@ -98,11 +98,11 @@ describe("useGameShortcuts arbitration", () => {
     canvas.remove();
   });
 
-  it("Q opens quests and is NOT withheld from Phaser", () => {
-    const openQuestPanel = vi.fn();
-    renderArb(<Harness onInteract={() => {}} />, { legacy: { openQuestPanel } });
+  it("Q opens the redesigned quest journal and is NOT withheld from Phaser", () => {
+    renderArb(<Harness onInteract={() => {}} />);
     keydown(document.body, "q");
-    expect(openQuestPanel).toHaveBeenCalledTimes(1);
+    // Phase 6: Q enters the quest_journal interaction mode (not the legacy panel).
+    expect(state()).toBe("quest_journal:none");
     expect(windowSpy).toHaveBeenCalled(); // gameplay key path is not blocked
   });
 

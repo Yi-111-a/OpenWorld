@@ -26,7 +26,7 @@ const getCharacters = vi.fn(async () => CHARS);
 vi.mock("../../../services/api-client", () => ({ apiClient: { getCharacters: () => getCharacters() } }));
 
 const noopLegacy: HudLegacyActions = {
-  openWorldMap: () => {}, openQuestPanel: () => {}, openTimeline: () => {}, openGodMode: () => {},
+  openWorldMap: () => {}, openWorldLibrary: () => {}, openQuestPanel: () => {}, openTimeline: () => {}, openGodMode: () => {},
   openSandboxChat: () => {}, openDebugTools: () => {}, openCharacterDetail: () => {}, openShop: () => {},
 };
 

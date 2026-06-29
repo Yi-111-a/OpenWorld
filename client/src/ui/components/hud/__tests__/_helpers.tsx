@@ -10,6 +10,7 @@ import { GameTimeProvider } from "../../../hooks/useGameTime";
 import { SimulationStatusProvider } from "../../../hooks/useSimulationStatus";
 import { EventsProvider } from "../../../hooks/useUnreadEvents";
 import { HudUiProvider } from "../../../state/HudUiProvider";
+import { InteractionUiProvider } from "../../../state/InteractionUiProvider";
 import { ToastViewport } from "../../primitives";
 import type { HudLegacyActions } from "../../../layout/hud-legacy-actions";
 import type { SimulationEvent } from "../../../../types/api";
@@ -37,6 +38,7 @@ export class FakeBus {
 
 export const noopLegacyActions: HudLegacyActions = {
   openWorldMap: () => {},
+  openWorldLibrary: () => {},
   openQuestPanel: () => {},
   openTimeline: () => {},
   openGodMode: () => {},
@@ -71,7 +73,9 @@ export function renderHud(ui: ReactNode, opts: RenderOpts = {}) {
               <SimulationStatusProvider>
                 <EventsProvider events={opts.events ?? []}>
                   <HudUiProvider>
-                    <ToastViewport>{ui}</ToastViewport>
+                    <InteractionUiProvider>
+                      <ToastViewport>{ui}</ToastViewport>
+                    </InteractionUiProvider>
                   </HudUiProvider>
                 </EventsProvider>
               </SimulationStatusProvider>

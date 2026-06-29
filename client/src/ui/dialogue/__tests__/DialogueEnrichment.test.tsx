@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { ReactNode } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { CharacterInfo, SimulationEvent } from "../../../types/api";
+import type { CharacterInfo, SimulationEvent, QuestInfo } from "../../../types/api";
 import { EventBusProvider } from "../../hooks/useEventBus";
 import { ControlledCharacterProvider } from "../../hooks/useControlledCharacter";
 import { InteractionUiProvider } from "../../state/InteractionUiProvider";
@@ -18,7 +18,12 @@ const VENDOR = { npcId: "b", occupation: "茶商", goods: [{ goodId: "g1", name:
 
 const getCharacters = vi.fn(async () => CHARS);
 const getVendor = vi.fn(async () => VENDOR);
-const getQuests = vi.fn(async (id: string) => ({ characterId: id, quests: [] }));
+const getQuests = vi.fn(
+  async (id: string): Promise<{ characterId: string; quests: QuestInfo[] }> => ({
+    characterId: id,
+    quests: [],
+  }),
+);
 const getInventory = vi.fn(async (id: string) => ({
   characterId: id,
   gold: 0,

@@ -33,6 +33,7 @@ export class FakeBus {
 
 export const noopLegacyActions: HudLegacyActions = {
   openWorldMap: () => {},
+  openWorldLibrary: () => {},
   openQuestPanel: () => {},
   openTimeline: () => {},
   openGodMode: () => {},

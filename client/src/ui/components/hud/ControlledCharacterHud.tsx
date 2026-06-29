@@ -11,10 +11,12 @@ import {
 } from "../primitives";
 import { useControlledCharacterId } from "../../hooks/useControlledCharacter";
 import { useHudLegacyActions } from "../../hooks/useHudLegacyActions";
+import { useInteractionUiActions } from "../../state/InteractionUiProvider";
 import { useCharacterDetail } from "../../queries/character-queries";
 import { useNeeds } from "../../queries/needs-queries";
 import { useInventory } from "../../queries/inventory-queries";
 import { useQuests } from "../../queries/quest-queries";
+import { isRedesignedQuestJournalEnabled } from "../../config/ui-features";
 import "./hud.css";
 
 const FRAME = worldxWoodAssets.hud.controlledCharacterFrame;
@@ -46,7 +48,12 @@ function Inner({ id }: { id: string }) {
   const inv = useInventory(id);
   const quests = useQuests(id);
   const legacy = useHudLegacyActions();
+  const interaction = useInteractionUiActions();
   const { toast } = useToast();
+  const openJournal = () => {
+    if (isRedesignedQuestJournalEnabled()) interaction.openQuestJournal();
+    else legacy.openQuestPanel();
+  };
 
   const name = char.isLoading
     ? t("ui.common.loading")
@@ -134,7 +141,7 @@ function Inner({ id }: { id: string }) {
             aria-label={t("ui.hud.quests")}
             tooltip={t("ui.hud.quests")}
             icon={<UiIcon name="quest" decorative size="sm" />}
-            onClick={() => legacy.openQuestPanel()}
+            onClick={openJournal}
           />
           {hasOfferedQuest ? (
             <span className="wx-cch__dot" aria-hidden="true" />

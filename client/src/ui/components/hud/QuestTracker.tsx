@@ -1,24 +1,32 @@
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { worldxWoodAssets } from "../../theme/worldx-wood-assets";
 import { NineSliceFrame, UiIcon } from "../primitives";
 import type { SemanticIconName } from "../../theme/icon-semantic-map";
 import { useControlledCharacterId } from "../../hooks/useControlledCharacter";
 import { useHudLegacyActions } from "../../hooks/useHudLegacyActions";
-import { useQuests } from "../../queries/quest-queries";
-import type { QuestInfo } from "../../../types/api";
+import { useInteractionUiActions } from "../../state/InteractionUiProvider";
+import {
+  MAX_TRACKED,
+  useQuestsView,
+  useTrackedQuestIds,
+} from "../../quests";
+import type { QuestViewModel } from "../../quests";
+import { isRedesignedQuestJournalEnabled } from "../../config/ui-features";
 import "./hud.css";
 
 const FRAME = worldxWoodAssets.hud.questTrackerFrame;
-const MAX_TRACKED = 3;
 
-const QUEST_ICON: Record<QuestInfo["type"], SemanticIconName> = {
+const QUEST_ICON: Record<QuestViewModel["type"], SemanticIconName> = {
   fetch: "questCollect",
   deliver: "questDeliver",
   talk: "questTalk",
 };
 
-/** Left-side tracker showing up to 3 ACCEPTED quests. Hidden when none. */
+/** Left-side tracker showing up to 3 quests the player has explicitly tracked
+ * (Phase 6). Falls back to nothing when no quests are tracked — players who
+ * accept their first quest auto-track it via the dialogue mutation, so the
+ * tracker appears the moment the first commission is taken. */
 export const QuestTracker = memo(function QuestTracker() {
   const id = useControlledCharacterId();
   if (!id) return null;
@@ -27,19 +35,26 @@ export const QuestTracker = memo(function QuestTracker() {
 
 function Inner({ id }: { id: string }) {
   const { t } = useTranslation();
-  const { data } = useQuests(id);
+  const { snapshot } = useQuestsView(id);
+  const trackedIds = useTrackedQuestIds(id);
   const legacy = useHudLegacyActions();
+  const interaction = useInteractionUiActions();
 
-  const accepted = (data?.quests ?? [])
-    .filter((q) => q.status === "accepted")
-    .slice(0, MAX_TRACKED);
+  const tracked = useMemo<QuestViewModel[]>(() => {
+    const out: QuestViewModel[] = [];
+    for (const qid of trackedIds) {
+      const vm = snapshot.byId.get(qid);
+      if (vm && vm.serverStatus === "accepted") out.push(vm);
+      if (out.length >= MAX_TRACKED) break;
+    }
+    return out;
+  }, [trackedIds, snapshot]);
 
-  if (accepted.length === 0) return null;
+  if (tracked.length === 0) return null;
 
-  const objective = (q: QuestInfo): string => {
-    const type = t(`ui.quest.type.${q.type}`);
-    if (q.itemName) return `${type} · ${q.itemName}`;
-    return type;
+  const openJournal = () => {
+    if (isRedesignedQuestJournalEnabled()) interaction.openQuestJournal();
+    else legacy.openQuestPanel();
   };
 
   return (
@@ -49,18 +64,23 @@ function Inner({ id }: { id: string }) {
         <span>{t("ui.hud.questTracker")}</span>
       </div>
       <ul className="wx-qt__list">
-        {accepted.map((q) => (
+        {tracked.map((q) => (
           <li key={q.id}>
             <button
               type="button"
               className="wx-qt__item"
-              onClick={() => legacy.openQuestPanel()}
+              data-state={q.presentationState}
+              data-testid={`quest-tracker-row-${q.id}`}
+              onClick={openJournal}
             >
               <UiIcon name={QUEST_ICON[q.type]} decorative size="sm" />
               <span className="wx-qt__text">
                 <span className="wx-qt__name wx-truncate">{q.title}</span>
-                <span className="wx-qt__obj wx-truncate">{objective(q)}</span>
+                <span className="wx-qt__obj wx-truncate">{q.objectiveText}</span>
               </span>
+              {q.presentationState === "ready_to_complete" ? (
+                <UiIcon name="success" decorative size="sm" />
+              ) : null}
             </button>
           </li>
         ))}
