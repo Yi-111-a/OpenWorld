@@ -19,6 +19,14 @@ export interface DialogueReducerState {
 export const initialDialogueState: DialogueReducerState = { session: null };
 
 export type DialogueReducerAction =
+  | {
+      type: "openPending";
+      id: string;
+      participants: DialogueSession["participants"];
+      initiatorId: string | null;
+      targetId: string | null;
+      startedAt: number;
+    }
   | { type: "open"; normalized: NormalizedDialogue; startedAt: number }
   | { type: "extend"; normalized: NormalizedDialogue }
   | { type: "markAllReceived" }
@@ -69,6 +77,27 @@ export function dialogueReducer(
 ): DialogueReducerState {
   const s = state.session;
   switch (action.type) {
+    case "openPending":
+      // Placeholder session shown the instant the player presses F — before the
+      // server line arrives — so the world freezes immediately and the box pops
+      // up with a "starting a conversation…" state. Replaced by the real `open`.
+      return {
+        session: {
+          id: action.id,
+          kind: "player_active",
+          source: "player_dialogue_result",
+          initiatorId: action.initiatorId,
+          targetId: action.targetId,
+          participants: action.participants,
+          turns: [],
+          currentTurnIndex: 0,
+          status: "opening",
+          options: [],
+          startedAt: action.startedAt,
+          fingerprint: action.id,
+          allTurnsReceived: false,
+        },
+      };
     case "open":
       return { session: sessionFrom(action.normalized, action.startedAt) };
 

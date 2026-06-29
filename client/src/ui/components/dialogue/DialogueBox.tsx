@@ -65,9 +65,19 @@ export function DialogueBox({ onAction }: DialogueBoxProps) {
   );
   const speed = useMemo(() => readDialogueTextSpeed(), []);
 
+  // "opening" = the pending placeholder shown the instant F is pressed, before
+  // the server line streams in. Show the NPC name + a "starting…" line.
+  const opening = session?.status === "opening" && (session?.turns.length ?? 0) === 0;
   const turn = currentTurn(session);
-  const speaker = currentSpeaker(session);
-  const tw = useTypewriter(turn?.text ?? "", { speed, reducedMotion });
+  const fallbackSpeaker =
+    opening && session
+      ? session.participants.find((p) => p.characterId === session.targetId) ??
+        session.participants[0] ??
+        null
+      : null;
+  const speaker = currentSpeaker(session) ?? fallbackSpeaker;
+  const openingText = t("ui.dialogue.loading");
+  const tw = useTypewriter(turn?.text ?? (opening ? openingText : ""), { speed, reducedMotion });
 
   const options = useMemo<DialogueOption[]>(() => session?.options ?? [], [session]);
   const showOptions = session?.status === "awaiting_choice" && options.length > 0;

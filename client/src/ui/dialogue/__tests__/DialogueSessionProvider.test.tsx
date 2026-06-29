@@ -106,6 +106,44 @@ describe("DialogueSessionProvider", () => {
     }
   });
 
+  it("freezes the world + opens a pending box the instant F is requested (before any line)", async () => {
+    const bus = new FakeBus();
+    const freeze: boolean[] = [];
+    bus.on("dialogue_active", (v) => freeze.push(v as boolean));
+    setup(bus, "a");
+    act(() => bus.emit("request_player_dialogue", { initiatorId: "a", targetId: "b" }));
+    // World frozen immediately + box shown in the "opening" state — no dialogue
+    // event has arrived yet, so nearby NPCs stop the moment the player interacts.
+    expect(freeze).toEqual([true]);
+    expect(screen.getByTestId("status").textContent).toBe("opening");
+    expect(screen.getByTestId("mode").textContent).toBe("legacy_dialogue");
+    expect(screen.getByTestId("turns").textContent).toBe("0");
+  });
+
+  it("a real line replaces the pending box without resuming the world", async () => {
+    const bus = new FakeBus();
+    const freeze: boolean[] = [];
+    bus.on("dialogue_active", (v) => freeze.push(v as boolean));
+    setup(bus, "a");
+    act(() => bus.emit("request_player_dialogue", { initiatorId: "a", targetId: "b" }));
+    act(() => bus.emit("dialogue", dlg({ phase: "complete", tags: ["player_initiated"], turns: [{ speaker: "b", content: "Yo" }] })));
+    expect(screen.getByTestId("sid").textContent).toBe("c1");
+    expect(screen.getByTestId("turns").textContent).toBe("1");
+    expect(freeze).toEqual([true]); // still frozen — never resumed mid-handoff
+  });
+
+  it("a failed interaction closes the pending box and resumes the world", async () => {
+    const bus = new FakeBus();
+    const freeze: boolean[] = [];
+    bus.on("dialogue_active", (v) => freeze.push(v as boolean));
+    setup(bus, "a");
+    act(() => bus.emit("request_player_dialogue", { initiatorId: "a", targetId: "b" }));
+    expect(freeze).toEqual([true]);
+    act(() => bus.emit("player_dialogue_result", { ok: false, targetId: "b" }));
+    expect(screen.getByTestId("sid").textContent).toBe("none");
+    expect(freeze).toEqual([true, false]);
+  });
+
   it("ignores ambient NPC dialogue (no session, no mode change)", async () => {
     const bus = new FakeBus();
     setup(bus);

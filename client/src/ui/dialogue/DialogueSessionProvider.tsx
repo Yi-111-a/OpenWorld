@@ -43,6 +43,9 @@ import {
 // events (single source); React never calls the API or re-emits dialogue.
 
 const CLOSE_ANIM_MS = 220;
+// Safety net: if a player F-interaction never yields a line (network hang),
+// release the immediate freeze instead of leaving the world stuck.
+const PENDING_OPEN_TIMEOUT_MS = 20000;
 
 let tokenSeq = 0;
 function genToken(): string {
@@ -84,6 +87,7 @@ export function DialogueSessionProvider({ children }: { children: ReactNode }) {
   sessionRef.current = session;
   const modeActive = useRef(false);
   const finalizeTimer = useRef<number | null>(null);
+  const pendingOpenTimer = useRef<number | null>(null);
 
   const resolveName = useCallback<NameResolver>((id) => {
     const c = id ? charsRef.current.find((x) => x.id === id) : undefined;
@@ -116,6 +120,10 @@ export function DialogueSessionProvider({ children }: { children: ReactNode }) {
         window.clearTimeout(finalizeTimer.current);
         finalizeTimer.current = null;
       }
+      if (pendingOpenTimer.current != null) {
+        window.clearTimeout(pendingOpenTimer.current);
+        pendingOpenTimer.current = null;
+      }
       pending.current = null;
       dispatch({ type: "reset" });
       exitMode(reason);
@@ -126,8 +134,31 @@ export function DialogueSessionProvider({ children }: { children: ReactNode }) {
   // ── Bus subscriptions (single, stable) ───────────────────────────────────
   useEffect(() => {
     const onRequest = (p: { initiatorId?: string; targetId?: string }) => {
-      if (p?.initiatorId && p?.targetId) {
-        pending.current = { token: genToken(), initiatorId: p.initiatorId, targetId: p.targetId, at: now() };
+      if (!p?.initiatorId || !p?.targetId) return;
+      const token = genToken();
+      pending.current = { token, initiatorId: p.initiatorId, targetId: p.targetId, at: now() };
+      // Freeze the world + pop the box the INSTANT the player interacts, before
+      // the server line arrives — so nearby NPCs stop moving right away and the
+      // box shows a "starting a conversation…" state until the line streams in.
+      if (!sessionRef.current) {
+        const participants = [p.initiatorId, p.targetId].map((id) => {
+          const m = resolveName(id);
+          return { characterId: id, name: m.name, role: m.role ?? null, portraitUrl: null };
+        });
+        enterMode();
+        dispatch({
+          type: "openPending",
+          id: `pending:${token}`,
+          participants,
+          initiatorId: p.initiatorId,
+          targetId: p.targetId,
+          startedAt: now(),
+        });
+        if (pendingOpenTimer.current != null) window.clearTimeout(pendingOpenTimer.current);
+        pendingOpenTimer.current = window.setTimeout(() => {
+          pendingOpenTimer.current = null;
+          if (sessionRef.current && sessionRef.current.status === "opening") finalize("interrupt");
+        }, PENDING_OPEN_TIMEOUT_MS);
       }
     };
 
@@ -148,8 +179,15 @@ export function DialogueSessionProvider({ children }: { children: ReactNode }) {
         return;
       }
       // New conversation. Ignore a duplicate of an already-seen (closed) one.
+      // (A pending placeholder from the F-request counts as `cur`, so it is
+      // replaced here rather than tripping the dedupe.)
       if (!cur && dedupe.current.has(normalized.fingerprint, now())) return;
       dedupe.current.seenBefore(normalized.fingerprint, now());
+      // The real line arrived — cancel the pending-open safety timeout.
+      if (pendingOpenTimer.current != null) {
+        window.clearTimeout(pendingOpenTimer.current);
+        pendingOpenTimer.current = null;
+      }
       enterMode();
       dispatch({ type: "open", normalized, startedAt: now() });
     };
@@ -157,6 +195,10 @@ export function DialogueSessionProvider({ children }: { children: ReactNode }) {
     const onResult = (p: { ok?: boolean; targetId?: string }) => {
       if (p?.ok) {
         if (sessionRef.current) dispatch({ type: "markAllReceived" });
+      } else if (sessionRef.current && sessionRef.current.status === "opening") {
+        // The interaction failed before any line arrived — close the pending
+        // placeholder and resume the world (don't leave it frozen).
+        finalize("interrupt");
       }
       pending.current = null;
     };
@@ -202,6 +244,7 @@ export function DialogueSessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => () => {
     if (finalizeTimer.current != null) window.clearTimeout(finalizeTimer.current);
+    if (pendingOpenTimer.current != null) window.clearTimeout(pendingOpenTimer.current);
   }, []);
 
   const advance = useCallback(() => dispatch({ type: "advance" }), []);
