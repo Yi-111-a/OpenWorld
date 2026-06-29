@@ -546,6 +546,11 @@
       "reportBack": "想说说委托的事…",
       "unavailable": "暂不可用",
       "speakerUnknown": "？？？",
+      "placeholder": "说点什么…（Enter 发送，Shift+Enter 换行）",
+      "send": "发送",
+      "end": "结束对话",
+      "thinking": "对方在想…",
+      "expired": "对话已结束或失效",
       "speed": {
         "slow": "慢",
         "normal": "正常",

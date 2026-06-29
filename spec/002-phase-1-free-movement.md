@@ -59,3 +59,14 @@
 - WX-MOVE-AC-006：被控角色对一个邻近 AI 角色发起一次对话往返成功、对话记录入库；该写入经既有对话执行路径（非 LLM 直写）——以流程断言。
 **测试映射：** WX-MOVE-TEST-006
 **证据要求：** 对话往返测试 + 截图。
+
+### WX-MOVE-REQ-007 玩家自由多轮对话（NPC 先开口 + 输入框无限来回 + 结束收尾）
+**状态：** approved
+**描述：** 把玩家主动对话（WX-MOVE-REQ-006）从「AI 生成一句开场即收尾」升级为**真·多轮聊天**：被控角色走近任意 AI 角色按 F → 立即冻结世界并弹框、**目标 NPC 先招呼一句**（start 即生成 target 的开场轮）→ 框底 CSS 输入框打字发送 → 服务端用既有 `DialogueGenerator` 为该 NPC 生成回话 → **一来一回、无硬上限** → 玩家点「结束对话」（或二段 Esc：输入框聚焦时首次 Esc=失焦、再次 Esc=结束）才收尾、解冻世界。
+服务端持有内存活动会话（`Map<conversationId, DialogueSession>` + `lastTouchedAt` + 惰性 TTL 清理；换世界 `switchWorld` 清表）；运行三函数：`startPlayerDialogue`（建会话 + NPC 开场轮 + 落 `player_initiated` 对话事件，不收尾）、`sayInPlayerDialogue`（追加**玩家原文**轮 + NPC 回话轮、turn 索引连续递增、touch 会话）、`endPlayerDialogue`（`finalizeDialogueSession` 写双方记忆 + 落 complete 事件 + 删会话，幂等）。
+**红线：** LLM 输出永不直接改权威状态——内容仍经既有对话执行路径（事件 + 记忆 + schema 校验）落库（守 `WX-SEC-REQ-001`）；玩家文本**原文入库**不经 AI 改写（trim + 空串忽略 + 长度 ≤500 截断）；交互会话推进到末轮**不自动收尾**、仅 `player_dialogue_closed` 才 finalize；不新增第二个全局 keydown 监听（扩展既有仲裁）；离线无 key 可验证（注入 mock/deterministic `DialogueGenerator`，真实 LLM 路径 env 门控/可降级/不泄漏/不进字节断言）；不破坏 F→冻结→弹框、shop/quest、单一 DialogueSession、ref-count 暂停与既有测试。
+**验收：**
+- WX-MOVE-AC-007（服务端）：被控角色对邻近 AI 角色 `start` → 返回 `{conversationId, turns:[NPC 开场轮], done:false}` 且**对话事件入库**（`player_initiated` 标签、participants 含目标，满足 talk 任务），会话未收尾、双方记忆此时**未**写；`say` 以非空消息 → 返回 `[玩家原文轮, NPC 回话轮]`、turn 索引相对开场**连续递增**、会话 `lastTouchedAt` 被刷新；`end` → `finalizeDialogueSession` 写**双方对话记忆**、落 complete 事件、删会话，且对已删会话再次 `end` **幂等**返回 `{ok:true,done:true}`；过期/不存在会话的 `say`→`409 dialogue_expired`，空串/超长/非被控参与者→`400 bad_request`；TTL 到期会话被惰性清理；`switchWorld` 清空活动会话表；全程**零网络**（离线替身）。
+- WX-MOVE-AC-008（客户端）：`DialogueComposer` 在交互会话非 opening 态渲染（`dialogue-composer/-input/-send/-end`），发送中禁用输入并显示「对方在想…」；点发送/按 Enter → emit `player_dialogue_say`，回话 turns 追加到同一会话后清空输入并重新聚焦；点「结束对话」→ emit `player_dialogue_end`，收到 `player_dialogue_closed` 后会话收尾并 `dialogue_active=false` 解冻；输入聚焦时 WASD 不驱动角色、Enter 发送不推进对话、首次 Esc 失焦、再次 Esc 结束；交互（`player_active`）会话推进到末轮**不自动收尾**；`dialogue_expired` → toast 提示并关闭。背景纯 CSS（羊皮纸+木色，不引用任何图片帧）。
+**测试映射：** WX-MOVE-TEST-007（服务端：会话存活/TTL/switchWorld 清表 + start/say/end 多轮往返 + 索引连续 + 校验错误 + 离线零网络）、WX-MOVE-TEST-008（客户端：Composer 渲染/禁用、say/end 总线、解冻、Esc 二段、交互不自动收尾、dialogue_expired 关闭）。
+**证据要求：** 多轮往返 + 会话生命周期单测报告；客户端组件/仲裁测试；离线 `npm run verify` 全绿日志（对应当前 git commit）。Playwright 端到端截图 env 门控、不进 CI。

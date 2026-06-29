@@ -65,6 +65,20 @@ export function useGameShortcuts({ onInteract }: GameShortcutHandlers): void {
       const editable = isEditableTarget(e.target);
       const inDialogue = modeRef.current === "legacy_dialogue";
 
+      // (1a) Free-chat composer focused (WX-MOVE-REQ-007): two-stage Esc. The
+      //      FIRST Esc blurs the input (back to browse mode) — the arbiter owns
+      //      it because this capture-phase listener runs before the input's own
+      //      handlers. A SECOND (now-unfocused) Esc falls through to the dialogue
+      //      branch below → requestClose → end(). Typing/Enter are left alone so
+      //      the composer handles them; WASD stays withheld by the guard in (2).
+      if (inDialogue && editable && key === "escape") {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const el = e.target as HTMLElement | null;
+        if (el && typeof el.blur === "function") el.blur();
+        return;
+      }
+
       // (1) Dialogue mode owns its keys via the SAME arbiter (no second global
       //     listener, §18): arrows = option focus, Enter/Space = advance,
       //     digits = pick option, Esc = close. WASD and F/Q/E are swallowed so

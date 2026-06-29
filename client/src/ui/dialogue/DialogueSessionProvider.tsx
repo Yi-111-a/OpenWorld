@@ -8,11 +8,13 @@ import {
   useRef,
   type ReactNode,
 } from "react";
+import { useTranslation } from "react-i18next";
 import { useEventBus } from "../hooks/useEventBus";
 import { useControlledCharacterId } from "../hooks/useControlledCharacter";
 import { useCharactersList } from "../queries/character-queries";
 import { useInteractionUiActions } from "../state/InteractionUiProvider";
 import { useInteractionPause } from "../state/InteractionPauseProvider";
+import { useToast } from "../components/primitives";
 import type { SimulationEvent } from "../../types/api";
 import {
   dialogueReducer,
@@ -64,6 +66,14 @@ export interface DialogueSessionValue {
   /** Inject transitional options derived from REAL data (vendor/quest) into the
    * live session. Used by the dialogue enrichers — never fabricated choices. */
   setOptions: (options: DialogueOption[]) => void;
+  /** Free-chat (WX-MOVE-REQ-007): send the player's typed line in the active
+   * player_active session. WorldScene owns the API call; we only emit the bus
+   * intent. No-op unless a live server-backed player_active session exists. */
+  say: (message: string) => void;
+  /** Free-chat: end the active player conversation. For a live server-backed
+   * session this emits the end intent and waits for `player_dialogue_closed`
+   * to finalize + unfreeze; a pending/never-opened box is interrupted at once. */
+  end: () => void;
 }
 
 const Ctx = createContext<DialogueSessionValue | null>(null);
@@ -75,6 +85,8 @@ export function DialogueSessionProvider({ children }: { children: ReactNode }) {
   const { enterLegacyDialogue, exitLegacyDialogue, returnToExploring } =
     useInteractionUiActions();
   const pause = useInteractionPause();
+  const { toast } = useToast();
+  const { t } = useTranslation();
 
   const [state, dispatch] = useReducer(dialogueReducer, initialDialogueState);
   const session = state.session;
@@ -192,15 +204,36 @@ export function DialogueSessionProvider({ children }: { children: ReactNode }) {
       dispatch({ type: "open", normalized, startedAt: now() });
     };
 
-    const onResult = (p: { ok?: boolean; targetId?: string }) => {
+    const onResult = (p: { ok?: boolean; targetId?: string; code?: string }) => {
       if (p?.ok) {
-        if (sessionRef.current) dispatch({ type: "markAllReceived" });
-      } else if (sessionRef.current && sessionRef.current.status === "opening") {
-        // The interaction failed before any line arrived — close the pending
-        // placeholder and resume the world (don't leave it frozen).
+        // Free-chat (WX-MOVE-REQ-007): a successful start/say does NOT finalize.
+        // The conversation stays OPEN — the opening/reply line already opened or
+        // extended the session via the dialogue event. We only clear the pending
+        // correlation token; the session ends only on `player_dialogue_closed`.
+        pending.current = null;
+        return;
+      }
+      const cur = sessionRef.current;
+      if (cur && cur.status === "opening") {
+        // start failed before any line arrived — close the pending placeholder
+        // and resume the world (don't leave it frozen).
+        finalize("interrupt");
+      } else if (cur) {
+        // A `say` failed on a live session (e.g. the server session expired or
+        // the server restarted) — notify and gracefully close.
+        if (p?.code === "dialogue_expired") {
+          toast({ variant: "warning", title: t("ui.dialogue.expired") });
+        }
         finalize("interrupt");
       }
       pending.current = null;
+    };
+
+    // Free-chat: server confirmed the conversation is finalized. end()/close()
+    // already finalize locally at once, so this is normally a no-op — it only
+    // matters as a safety net if a session is somehow still open here.
+    const onClosed = () => {
+      if (sessionRef.current) finalize("normal");
     };
 
     const onMapChanged = () => {
@@ -210,25 +243,32 @@ export function DialogueSessionProvider({ children }: { children: ReactNode }) {
     bus.on("request_player_dialogue", onRequest);
     bus.on("dialogue", onDialogue);
     bus.on("player_dialogue_result", onResult);
+    bus.on("player_dialogue_closed", onClosed);
     bus.on("map_changed", onMapChanged);
     return () => {
       bus.off("request_player_dialogue", onRequest);
       bus.off("dialogue", onDialogue);
       bus.off("player_dialogue_result", onResult);
+      bus.off("player_dialogue_closed", onClosed);
       bus.off("map_changed", onMapChanged);
     };
-  }, [bus, resolveName, enterMode, finalize]);
+  }, [bus, resolveName, enterMode, finalize, toast, t]);
 
-  // Controlled character changed mid player-dialogue → interrupt.
+  // Controlled character changed mid player-dialogue → interrupt (and tell the
+  // server to finalize the live session so it doesn't linger until TTL).
   const lastControlled = useRef(controlledId);
   useEffect(() => {
     if (lastControlled.current !== controlledId) {
       lastControlled.current = controlledId;
-      if (sessionRef.current && sessionRef.current.kind === "player_active") {
+      const s = sessionRef.current;
+      if (s && s.kind === "player_active") {
+        if (!s.id.startsWith("pending:")) {
+          bus.emit("player_dialogue_end", { conversationId: s.id });
+        }
         finalize("interrupt");
       }
     }
-  }, [controlledId, finalize]);
+  }, [controlledId, finalize, bus]);
 
   // Terminal statuses → finalize after a short close window (box can animate).
   useEffect(() => {
@@ -248,9 +288,34 @@ export function DialogueSessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const advance = useCallback(() => dispatch({ type: "advance" }), []);
+
+  // Close an interactive (server-backed) player chat (WX-MOVE-REQ-007): tell the
+  // server to finalize it (write both memories + delete the session) AND finalize
+  // locally at once, so the box closes and the world resumes immediately — never
+  // hanging on the server round-trip. The later `player_dialogue_closed` is then
+  // a harmless idempotent safety net.
+  const endInteractive = useCallback(
+    (s: DialogueSession) => {
+      if (!s.id.startsWith("pending:")) {
+        bus.emit("player_dialogue_end", { conversationId: s.id });
+      }
+      finalize(s.status === "opening" ? "interrupt" : "normal");
+    },
+    [bus, finalize],
+  );
+
   const close = useCallback(() => {
-    if (sessionRef.current) dispatch({ type: "close" });
-  }, []);
+    const s = sessionRef.current;
+    if (!s) return;
+    // A player_active session is an interactive chat — closing it (leave option /
+    // open_shop handoff / close button) finalizes via the server-cleanup path.
+    if (s.kind === "player_active") {
+      endInteractive(s);
+      return;
+    }
+    dispatch({ type: "close" });
+  }, [endInteractive]);
+
   const chooseOption = useCallback((_optionId: string) => {
     // Option execution lands in DialogueActionAdapter. Here we only own the
     // session; the adapter calls close()/advance() as needed.
@@ -260,9 +325,37 @@ export function DialogueSessionProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  // Free-chat (WX-MOVE-REQ-007): send the player's typed line. WorldScene is the
+  // sole API executor; we only emit the bus intent (single dialogue data source).
+  const say = useCallback(
+    (message: string) => {
+      const s = sessionRef.current;
+      if (!s || s.kind !== "player_active" || !s.initiatorId) return;
+      if (s.id.startsWith("pending:")) return; // no server session yet
+      bus.emit("player_dialogue_say", {
+        conversationId: s.id,
+        characterId: s.initiatorId,
+        message,
+      });
+    },
+    [bus],
+  );
+
+  // Free-chat: explicit "end conversation" (composer button / two-stage Esc).
+  // Same server-cleanup-and-finalize path as closing an interactive chat.
+  const end = useCallback(() => {
+    const s = sessionRef.current;
+    if (!s) return;
+    if (s.kind === "player_active") {
+      endInteractive(s);
+      return;
+    }
+    finalize("interrupt");
+  }, [endInteractive, finalize]);
+
   const value = useMemo<DialogueSessionValue>(
-    () => ({ session, advance, chooseOption, close, setOptions }),
-    [session, advance, chooseOption, close, setOptions],
+    () => ({ session, advance, chooseOption, close, setOptions, say, end }),
+    [session, advance, chooseOption, close, setOptions, say, end],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

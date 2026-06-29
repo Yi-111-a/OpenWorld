@@ -546,6 +546,11 @@
       "reportBack": "About the commission…",
       "unavailable": "Unavailable",
       "speakerUnknown": "???",
+      "placeholder": "Say something… (Enter to send, Shift+Enter for newline)",
+      "send": "Send",
+      "end": "End conversation",
+      "thinking": "They're thinking…",
+      "expired": "This conversation has ended or expired",
       "speed": {
         "slow": "Slow",
         "normal": "Normal",

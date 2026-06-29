@@ -165,6 +165,24 @@ export class WorldScene extends Phaser.Scene {
       },
     );
 
+    // 自由多轮对话（WX-MOVE-REQ-007）：WorldScene 是唯一对话 API 执行者——React 只发总线意图。
+    // say → 续接一轮（玩家原文轮 + NPC 回话轮，作为 dialogue 事件流式追加到同一会话）；
+    // end → 收尾（写记忆 + 删会话），完成后回发 player_dialogue_closed 供 React 解冻收尾。
+    this.eventBus.on(
+      "player_dialogue_say",
+      (p: { conversationId: string; characterId: string; message: string }) => {
+        if (p?.conversationId && p?.characterId && typeof p.message === "string") {
+          void this.sayInPlayerDialogue(p.conversationId, p.characterId, p.message);
+        }
+      },
+    );
+    this.eventBus.on(
+      "player_dialogue_end",
+      (p: { conversationId: string }) => {
+        if (p?.conversationId) void this.endPlayerDialogue(p.conversationId);
+      },
+    );
+
     // 对话开始/结束冻结/恢复世界：暂停时间推进 + 环境游走，并立即停下所有人当前的走动。
     this.eventBus.on("dialogue_active", (active: boolean) => {
       this.dialogueFreeze = !!active;
@@ -743,7 +761,12 @@ export class WorldScene extends Phaser.Scene {
       }
       // 回发结果：React 解锁请求、进入对话态（成功）或提示失败。仍是单一对话数据源（经上面
       // handleSimEvent → emit dialogue），React 不直接调用 API，故不会重复打开对话。
-      this.eventBus.emit("player_dialogue_result", { ok: true, targetId });
+      // 自由多轮：会话保持开启等待玩家输入，直到 end → player_dialogue_closed 才收尾（见 provider）。
+      this.eventBus.emit("player_dialogue_result", {
+        ok: true,
+        targetId,
+        conversationId: result.conversationId,
+      });
     } catch (e) {
       console.warn("[WorldScene] player dialogue failed:", e);
       this.eventBus.emit("player_dialogue_result", {
@@ -751,6 +774,47 @@ export class WorldScene extends Phaser.Scene {
         targetId,
         error: e instanceof Error ? e.message : String(e),
       });
+    }
+  }
+
+  // 玩家在进行中的会话里说一句：续接玩家原文轮 + NPC 回话轮，作为 dialogue 事件流式追加。
+  // 失败（会话过期等）→ 发 player_dialogue_result {ok:false,code} 供 React 优雅关闭。
+  private async sayInPlayerDialogue(
+    conversationId: string,
+    characterId: string,
+    message: string,
+  ): Promise<void> {
+    try {
+      const res = await apiClient.playerDialogueSay(conversationId, characterId, message);
+      if (!res.ok) {
+        this.eventBus.emit("player_dialogue_result", {
+          ok: false,
+          conversationId,
+          code: res.code ?? "dialogue_expired",
+        });
+        return;
+      }
+      for (const ev of res.events ?? []) {
+        this.handleSimEvent(ev as SimulationEvent);
+      }
+    } catch (e) {
+      console.warn("[WorldScene] player dialogue say failed:", e);
+      this.eventBus.emit("player_dialogue_result", {
+        ok: false,
+        conversationId,
+        code: "network_error",
+      });
+    }
+  }
+
+  // 收尾一次玩家对话：服务端写记忆 + 删会话；无论成败都回发 player_dialogue_closed 解冻收尾。
+  private async endPlayerDialogue(conversationId: string): Promise<void> {
+    try {
+      await apiClient.playerDialogueEnd(conversationId);
+    } catch (e) {
+      console.warn("[WorldScene] player dialogue end failed:", e);
+    } finally {
+      this.eventBus.emit("player_dialogue_closed", { conversationId });
     }
   }
 

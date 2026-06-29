@@ -54,6 +54,7 @@ export interface OfflineWorld {
     controlManager: any;
     eventStore: any;
     playerDialogueRunner: any;
+    playerDialogueSessions: any;
   };
   dialogueGenerator: any;
   getFetchCalls: () => number;
@@ -153,6 +154,7 @@ export async function bootstrapOfflineWorld(opts?: {
     const { DialogueGenerator } = await imp("simulation/dialogue-generator.ts");
     const eventStore = await imp("store/event-store.ts");
     const playerDialogueRunner = await imp("api/player-dialogue-runner.ts");
+    const playerDialogueSessions = await imp("services/player-dialogue-sessions.ts");
 
     try {
       db.closeDb();
@@ -196,7 +198,7 @@ export async function bootstrapOfflineWorld(opts?: {
       promptBuilder,
       engine,
       dialogueGenerator,
-      modules: { actionExecutor, db, charStore, controlManager, eventStore, playerDialogueRunner },
+      modules: { actionExecutor, db, charStore, controlManager, eventStore, playerDialogueRunner, playerDialogueSessions },
       getFetchCalls: () => fetchCalls,
       teardown: () => {
         try {

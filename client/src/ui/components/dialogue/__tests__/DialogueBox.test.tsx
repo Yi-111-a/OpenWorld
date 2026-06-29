@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { ReactNode } from "react";
-import { act, render, screen, fireEvent, waitFor, waitForElementToBeRemoved } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { CharacterInfo, SimulationEvent } from "../../../../types/api";
 import { EventBusProvider } from "../../../hooks/useEventBus";
@@ -78,31 +78,33 @@ describe("DialogueBox", () => {
     expect(screen.queryByTestId("dialogue-box")).not.toBeInTheDocument();
   });
 
-  it("opens with the speaker name + first turn, advances, then auto-closes", async () => {
+  it("opens an interactive chat showing the latest line + composer (no auto-close)", async () => {
     const bus = new FakeBus();
     setup(bus);
     await ready();
 
     act(() => bus.emit("dialogue", dlg({})));
     expect(screen.getByTestId("dialogue-box")).toBeInTheDocument();
-    expect(screen.getByTestId("dialogue-name").textContent).toContain("Alice");
-    expect(screen.getByTestId("dialogue-text").textContent).toContain("Hi");
-
-    act(() => fireEvent.click(screen.getByTestId("dialogue-advance")));
+    // A player_active session is an interactive chat: it shows the LATEST line
+    // (Bob: "Yo") + the composer input, and does not auto-advance/auto-close.
+    expect(screen.getByTestId("dialogue-name").textContent).toContain("Bob");
     expect(screen.getByTestId("dialogue-text").textContent).toContain("Yo");
-
-    act(() => fireEvent.click(screen.getByTestId("dialogue-advance"))); // past last → completing
-    await waitForElementToBeRemoved(() => screen.queryByTestId("dialogue-box"));
-    expect(screen.getByTestId("mode").textContent).toBe("exploring");
+    expect(screen.getByTestId("dialogue-composer")).toBeInTheDocument();
+    expect(screen.getByTestId("dialogue-input")).toBeInTheDocument();
+    expect(screen.queryByTestId("dialogue-close")).not.toBeInTheDocument();
+    expect(screen.getByTestId("mode").textContent).toBe("legacy_dialogue");
   });
 
-  it("the close button ends the dialogue", async () => {
+  it("the composer's end button ends the dialogue", async () => {
     const bus = new FakeBus();
+    const ended: unknown[] = [];
+    bus.on("player_dialogue_end", (p) => ended.push(p));
     setup(bus);
     await ready();
     act(() => bus.emit("dialogue", dlg({})));
-    act(() => fireEvent.click(screen.getByTestId("dialogue-close")));
-    await waitForElementToBeRemoved(() => screen.queryByTestId("dialogue-box"));
+    act(() => fireEvent.click(screen.getByTestId("dialogue-end")));
+    expect(ended).toEqual([{ conversationId: "c1" }]);
+    expect(screen.queryByTestId("dialogue-box")).not.toBeInTheDocument();
   });
 
   it("does not open for ambient NPC dialogue", async () => {
@@ -113,7 +115,7 @@ describe("DialogueBox", () => {
     expect(screen.queryByTestId("dialogue-box")).not.toBeInTheDocument();
   });
 
-  it("an ordinary dialogue has no options row and no web-style X close", async () => {
+  it("an interactive chat has no options row and no web-style X close", async () => {
     const bus = new FakeBus();
     setup(bus);
     await ready();
@@ -121,10 +123,10 @@ describe("DialogueBox", () => {
     expect(screen.getByTestId("dialogue-box")).toBeInTheDocument();
     // No options → the options list is entirely absent from the DOM.
     expect(screen.queryByTestId("dialogue-options")).not.toBeInTheDocument();
-    // The only close affordance is a text button — never a "×" glyph.
-    const close = screen.getByTestId("dialogue-close");
-    expect(close.tagName).toBe("BUTTON");
-    expect(close.textContent ?? "").not.toContain("×");
+    // The end affordance is the composer's text button — never a "×" glyph.
+    const end = screen.getByTestId("dialogue-end");
+    expect(end.tagName).toBe("BUTTON");
+    expect(end.textContent ?? "").not.toContain("×");
     expect(screen.getByTestId("dialogue-box").textContent ?? "").not.toContain("×");
   });
 

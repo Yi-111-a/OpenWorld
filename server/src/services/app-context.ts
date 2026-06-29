@@ -11,6 +11,7 @@ import { reloadConfigs } from "../utils/config-loader.js";
 import { TimelineManager } from "./timeline-manager.js";
 import { seedEconomy } from "./economy-seed.js";
 import { seedQuests } from "./quest-seed.js";
+import { clearAllSessions as clearPlayerDialogueSessions } from "./player-dialogue-sessions.js";
 import { getMemoriesByCharacter } from "../store/memory-store.js";
 import { absoluteTick } from "../utils/time-helpers.js";
 import type { SceneConfig } from "../types/index.js";
@@ -62,6 +63,9 @@ export class AppContext {
   switchWorld(worldDirPath: string): void {
     this.timelineManager.stopRecording();
     closeDb();
+
+    // 换世界不残留进行中的玩家对话会话（WX-MOVE-REQ-007）。
+    clearPlayerDialogueSessions();
 
     this.worldDirPath = worldDirPath;
     reloadConfigs();

@@ -69,3 +69,31 @@ tasks:
     evidence: [playwright-screenshot, test-report]
     dependsOn: [TASK-P1-004]
     failurePolicy: stop-and-record
+
+  - id: TASK-P1-006
+    title: 服务端自由多轮对话（活动会话 + TTL + NPC 先开口 + start/say/end + switchWorld 清表）
+    status: done
+    requirements: [WX-MOVE-REQ-007, WX-SEC-REQ-001]
+    acceptanceCriteria: [WX-MOVE-AC-007, WX-SEC-AC-001]
+    allowedPaths: ["server/src/api/**", "server/src/services/**", "test/**"]
+    forbiddenPaths: ["generators/**", "orchestrator/**", "client/src/**"]
+    inputs: [spec/002-phase-1-free-movement.md]
+    outputs: [server/src/services/player-dialogue-sessions.ts, server/src/api/player-dialogue-runner.ts, server/src/api/routes/player-dialogue.ts, test/player-dialogue-sessions.test.ts, test/player-dialogue-multiturn.test.ts]
+    commands: [npm test]
+    evidence: [test-report]
+    dependsOn: [TASK-P1-005]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P1-007
+    title: 客户端自由对话（CSS 输入框 + WorldScene 总线执行 + 交互会话不自动收尾 + 二段 Esc）
+    status: done
+    requirements: [WX-MOVE-REQ-007]
+    acceptanceCriteria: [WX-MOVE-AC-008]
+    allowedPaths: ["client/src/**", "e2e/**", "**/*.spec.ts"]
+    forbiddenPaths: ["server/src/store/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/002-phase-1-free-movement.md]
+    outputs: [client/src/ui/components/dialogue/DialogueComposer.tsx, client/src/ui/components/dialogue/DialogueComposer.css, client/src/scenes/WorldScene.ts, client/src/ui/dialogue/DialogueSessionProvider.tsx, client/src/ui/input/useGameShortcuts.ts]
+    commands: [npm test]
+    evidence: [test-report]
+    dependsOn: [TASK-P1-006]
+    failurePolicy: stop-and-record

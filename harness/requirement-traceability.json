@@ -201,6 +201,23 @@
       ]
     },
     {
+      "id": "WX-MOVE-REQ-007",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-MOVE-AC-007",
+        "WX-MOVE-AC-008"
+      ],
+      "tasks": [
+        "TASK-P1-006",
+        "TASK-P1-007"
+      ],
+      "tests": [
+        "WX-MOVE-TEST-007",
+        "WX-MOVE-TEST-008"
+      ],
+      "evidence": []
+    },
+    {
       "id": "WX-MAP-REQ-001",
       "status": "verified",
       "acceptanceCriteria": [

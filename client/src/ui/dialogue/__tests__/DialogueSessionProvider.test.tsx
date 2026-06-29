@@ -24,17 +24,17 @@ class FakeBus {
   emit(e: string, ...a: unknown[]) { this.m.get(e)?.forEach((f) => f(...a)); return true; }
 }
 
-function dlg(opts: { cid?: string; phase?: "turn" | "complete"; turns?: { speaker: string; content: string }[]; participants?: string[]; tags?: string[]; gameTick?: number }): SimulationEvent {
+function dlg(opts: { cid?: string; phase?: "turn" | "complete"; turns?: { speaker: string; content: string }[]; participants?: string[]; tags?: string[]; gameTick?: number; turnIndexStart?: number }): SimulationEvent {
   return {
     id: "ev_" + Math.random(), type: "dialogue", gameDay: 1, gameTick: opts.gameTick ?? 3,
     actorId: (opts.participants ?? ["a", "b"])[0], targetId: (opts.participants ?? ["a", "b"])[1], createdAt: "t",
-    data: { conversationId: opts.cid ?? "c1", phase: opts.phase ?? "turn", turns: opts.turns ?? [{ speaker: "a", content: "Hi" }], turnIndexStart: 0, isFinal: opts.phase === "complete", participants: opts.participants ?? ["a", "b"] },
+    data: { conversationId: opts.cid ?? "c1", phase: opts.phase ?? "turn", turns: opts.turns ?? [{ speaker: "a", content: "Hi" }], turnIndexStart: opts.turnIndexStart ?? 0, isFinal: opts.phase === "complete", participants: opts.participants ?? ["a", "b"] },
     ...(opts.tags ? { tags: opts.tags } : {}),
   } as unknown as SimulationEvent;
 }
 
 function Harness() {
-  const { session, advance } = useDialogueSession();
+  const { session, advance, say, end } = useDialogueSession();
   const { mode } = useInteractionUiState();
   return (
     <div>
@@ -45,6 +45,8 @@ function Harness() {
       <div data-testid="allrx">{String(session?.allTurnsReceived ?? false)}</div>
       <div data-testid="mode">{mode}</div>
       <button data-testid="adv" onClick={advance}>adv</button>
+      <button data-testid="say" onClick={() => say("你好啊")}>say</button>
+      <button data-testid="end" onClick={() => end()}>end</button>
     </div>
   );
 }
@@ -196,5 +198,90 @@ describe("DialogueSessionProvider", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+// WX-MOVE-REQ-007 / WX-MOVE-TEST-008 — 自由多轮对话：交互会话不自动收尾 + say/end 总线 + 解冻。
+function open(bus: FakeBus) {
+  setup(bus, "a");
+  act(() => bus.emit("request_player_dialogue", { initiatorId: "a", targetId: "b" }));
+  // 目标 NPC 先开口（单轮，非 final）。
+  act(() =>
+    bus.emit("dialogue", dlg({ phase: "turn", tags: ["player_initiated"], turns: [{ speaker: "b", content: "客官里边请" }] })),
+  );
+}
+
+describe("DialogueSessionProvider — 自由多轮聊天（WX-MOVE-REQ-007）", () => {
+  it("start 成功后交互会话保持开启（不自动收尾），推进末轮仍不收尾", () => {
+    const bus = new FakeBus();
+    const freeze: boolean[] = [];
+    bus.on("dialogue_active", (v) => freeze.push(v as boolean));
+    open(bus);
+    act(() => bus.emit("player_dialogue_result", { ok: true, targetId: "b", conversationId: "c1" }));
+
+    expect(screen.getByTestId("sid").textContent).toBe("c1");
+    expect(screen.getByTestId("status").textContent).toBe("active");
+    expect(screen.getByTestId("allrx").textContent).toBe("false");
+    expect(freeze).toEqual([true]); // 仍冻结，未被 ok 结果收尾
+
+    // 推进到（仅有的）末轮也不 finalize —— 等玩家输入。
+    act(() => fireEvent.click(screen.getByTestId("adv")));
+    expect(screen.getByTestId("sid").textContent).toBe("c1");
+    expect(freeze).toEqual([true]);
+  });
+
+  it("say() 发 player_dialogue_say（带会话 id + 发起者 + 原文）", () => {
+    const bus = new FakeBus();
+    const said: unknown[] = [];
+    bus.on("player_dialogue_say", (p) => said.push(p));
+    open(bus);
+    act(() => fireEvent.click(screen.getByTestId("say")));
+    expect(said).toEqual([{ conversationId: "c1", characterId: "a", message: "你好啊" }]);
+  });
+
+  it("NPC 回话轮（同会话）流式追加到现有会话", () => {
+    const bus = new FakeBus();
+    open(bus);
+    expect(screen.getByTestId("turns").textContent).toBe("1");
+    // say 往返返回 [玩家轮, NPC 轮]，turnIndexStart=1。
+    act(() =>
+      bus.emit(
+        "dialogue",
+        dlg({ phase: "turn", tags: ["player_initiated"], turnIndexStart: 1, turns: [{ speaker: "a", content: "你好啊" }, { speaker: "b", content: "你也好" }] }),
+      ),
+    );
+    expect(screen.getByTestId("turns").textContent).toBe("3");
+    expect(screen.getByTestId("status").textContent).toBe("active"); // 依旧开启
+  });
+
+  it("end() 发 player_dialogue_end 并立即收尾解冻；player_dialogue_closed 幂等安全网", () => {
+    const bus = new FakeBus();
+    const freeze: boolean[] = [];
+    const ended: unknown[] = [];
+    bus.on("dialogue_active", (v) => freeze.push(v as boolean));
+    bus.on("player_dialogue_end", (p) => ended.push(p));
+    open(bus);
+    expect(freeze).toEqual([true]);
+
+    act(() => fireEvent.click(screen.getByTestId("end")));
+    // 服务端收尾（写记忆 + 删会话）+ 本地立即收尾解冻，不依赖往返。
+    expect(ended).toEqual([{ conversationId: "c1" }]);
+    expect(screen.getByTestId("sid").textContent).toBe("none");
+    expect(freeze).toEqual([true, false]);
+
+    // 服务端确认到来：会话已收尾 → 幂等无副作用。
+    act(() => bus.emit("player_dialogue_closed", { conversationId: "c1" }));
+    expect(freeze).toEqual([true, false]);
+  });
+
+  it("say 失败 dialogue_expired → 优雅关闭并解冻", () => {
+    const bus = new FakeBus();
+    const freeze: boolean[] = [];
+    bus.on("dialogue_active", (v) => freeze.push(v as boolean));
+    open(bus);
+    expect(freeze).toEqual([true]);
+    act(() => bus.emit("player_dialogue_result", { ok: false, code: "dialogue_expired", conversationId: "c1" }));
+    expect(screen.getByTestId("sid").textContent).toBe("none");
+    expect(freeze).toEqual([true, false]);
   });
 });

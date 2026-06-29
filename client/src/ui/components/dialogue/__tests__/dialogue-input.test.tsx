@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { ReactNode } from "react";
-import { act, render, screen, waitFor, waitForElementToBeRemoved } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { CharacterInfo, SimulationEvent } from "../../../../types/api";
 import { EventBusProvider } from "../../../hooks/useEventBus";
@@ -17,6 +17,12 @@ import { useGameShortcuts } from "../../../input/useGameShortcuts";
 import { ToastViewport } from "../../primitives";
 import type { HudLegacyActions } from "../../../layout/hud-legacy-actions";
 import { DialogueBox } from "../DialogueBox";
+
+// WX-MOVE-REQ-007 / WX-MOVE-TEST-008 — free-chat arbitration through the ONE
+// keyboard arbiter: WASD/F withheld from Phaser, two-stage Esc (focused input
+// blurs first, then ends), Enter (unfocused) does not advance an interactive
+// chat. A player_active session is now an interactive chat (composer + latest
+// line), not a stepped VN box.
 
 const CHARS: CharacterInfo[] = [
   { id: "a", name: "Alice", role: "knight", nickname: "", location: "sq", emotion: "neutral", currentAction: null },
@@ -37,10 +43,11 @@ class FakeBus {
   emit(e: string, ...a: unknown[]) { this.m.get(e)?.forEach((f) => f(...a)); return true; }
 }
 
-function dlg(): SimulationEvent {
+/** An NPC-opens turn event (interactive player chat, not final). */
+function opening(): SimulationEvent {
   return {
     id: "ev1", type: "dialogue", gameDay: 1, gameTick: 3, actorId: "a", targetId: "b", createdAt: "t",
-    data: { conversationId: "c1", phase: "complete", turns: [{ speaker: "a", content: "Hi" }, { speaker: "b", content: "Yo" }], turnIndexStart: 0, isFinal: true, participants: ["a", "b"] },
+    data: { conversationId: "c1", phase: "turn", turns: [{ speaker: "b", content: "客官里边请" }], turnIndexStart: 0, isFinal: false, participants: ["a", "b"] },
     tags: ["player_initiated"],
   } as unknown as SimulationEvent;
 }
@@ -53,6 +60,7 @@ function ArbiterHarness() {
 }
 
 function setup(bus: FakeBus) {
+  (window as unknown as { __WX_CONTROL__?: unknown }).__WX_CONTROL__ = { id: "a" };
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   const wrap = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={qc}>
@@ -78,9 +86,9 @@ function setup(bus: FakeBus) {
   return render(<><DialogueBox /><ArbiterHarness /></>, { wrapper: wrap });
 }
 
-function keydown(key: string) {
+function keydown(key: string, target: EventTarget = document.body) {
   act(() => {
-    document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
   });
 }
 
@@ -96,29 +104,49 @@ afterEach(() => {
   window.removeEventListener("keydown", phaserSpy as unknown as EventListener);
 });
 
-describe("dialogue input arbitration (one arbiter)", () => {
-  it("blocks WASD and F from Phaser, advances on Enter, closes on Esc", async () => {
+describe("free-chat dialogue arbitration (one arbiter)", () => {
+  it("withholds WASD + F from Phaser; Enter does not advance an interactive chat", async () => {
     const bus = new FakeBus();
     setup(bus);
     await waitFor(() => expect(screen.getByTestId("count").textContent).toBe("2"));
-    act(() => bus.emit("dialogue", dlg()));
+    act(() => bus.emit("dialogue", opening()));
     expect(screen.getByTestId("dialogue-box")).toBeInTheDocument();
+    // The box shows the NPC's latest line.
+    expect(screen.getByTestId("dialogue-text").textContent).toContain("客官里边请");
 
-    // WASD withheld from Phaser.
+    // WASD is withheld from Phaser (target body = browse mode, not the input).
     keydown("w");
     expect(phaserSpy).not.toHaveBeenCalled();
 
-    // F does not start a new interaction nor reach Phaser.
+    // F neither starts a new interaction nor reaches Phaser.
     keydown("f");
     expect(onInteract).not.toHaveBeenCalled();
     expect(phaserSpy).not.toHaveBeenCalled();
 
-    // Enter advances to the next turn.
+    // Enter in browse mode does NOT close/advance the chat (composer drives it).
     keydown("Enter");
-    expect(screen.getByTestId("dialogue-text").textContent).toContain("Yo");
+    expect(screen.getByTestId("dialogue-box")).toBeInTheDocument();
+  });
 
-    // Esc closes the dialogue (does not release possession — no control_release).
+  it("two-stage Esc: focused input blurs first, a second (browse) Esc ends the chat", async () => {
+    const bus = new FakeBus();
+    const ended: unknown[] = [];
+    bus.on("player_dialogue_end", (p) => ended.push(p));
+    setup(bus);
+    await waitFor(() => expect(screen.getByTestId("count").textContent).toBe("2"));
+    act(() => bus.emit("dialogue", opening()));
+
+    const input = screen.getByTestId("dialogue-input") as HTMLTextAreaElement;
+    // The composer auto-focuses; first Esc (on the focused input) just blurs.
+    expect(document.activeElement).toBe(input);
+    keydown("Escape", input);
+    expect(document.activeElement).not.toBe(input);
+    expect(screen.getByTestId("dialogue-box")).toBeInTheDocument(); // not ended yet
+    expect(ended).toEqual([]);
+
+    // Second Esc in browse mode ends the conversation (immediate close).
     keydown("Escape");
-    await waitForElementToBeRemoved(() => screen.queryByTestId("dialogue-box"));
+    expect(ended).toEqual([{ conversationId: "c1" }]);
+    expect(screen.queryByTestId("dialogue-box")).not.toBeInTheDocument();
   });
 });

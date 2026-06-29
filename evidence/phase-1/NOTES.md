@@ -94,6 +94,56 @@
 - **AC-006 满足**：被控角色对邻近角色一次对话往返成功、记录入库、经既有对话执行路径（非 LLM 直写）。✓
   （AC-006 的「非 LLM 直写」要求以流程断言验证，已离线覆盖；Playwright 气泡截图为补充证据，见 e2e/player-dialogue.spec.ts，env 门控。）
 
+## TASK-P1-006 / P1-007 — 玩家自由多轮对话（NPC 先开口 + 输入框无限来回 + 结束收尾，WX-MOVE-REQ-007）
+
+把玩家主动对话从「AI 生成一句开场即收尾」升级为**真·多轮聊天**。状态 `implemented`（离线全绿，
+浏览器实跑截图 env 门控、见未决项）。
+
+- **服务端（TASK-P1-006，WX-MOVE-AC-007）**：
+  - `server/src/services/player-dialogue-sessions.ts`（新）：进程内 `Map<conversationId, DialogueSession>`
+    + `lastTouchedAt` + 惰性 TTL（10 分钟）。`create/get/touch/delete/clearAll/sweepExpired/activeSessionCount`，
+    所有 TTL 函数接受显式 `now`（确定性、不依赖真实挂钟，守领域计时红线）。
+  - `server/src/api/player-dialogue-runner.ts`：重构为 `startPlayerDialogue`（建会话 + 目标 NPC 开场轮，
+    `nextSpeaker=target`，不收尾）/ `sayInPlayerDialogue`（追加**玩家原文轮** + NPC 回话轮，turn 索引相对
+    开场连续递增，`touch` 会话；过期→`dialogue_expired`、空串/非参与者→`bad_request`）/ `endPlayerDialogue`
+    （既有 `finalizeDialogueSession` 写双方记忆 + 落 complete 事件 + 删会话，**幂等**）。保留 `runPlayerDialogue`
+    兼容旧单次往返（start→end）。对话事件 `actorId` 固定为发起者、逐轮真正说话者在 `data.turns[].speaker`，
+    带 `player_initiated` 标签满足 talk 任务。
+  - `server/src/api/routes/player-dialogue.ts`：`POST /api/player-dialogue`（start）、`/say`、`/end`，
+    被控守门（WX-SEC-REQ-001）；`/say` 校验失败回 `409 dialogue_expired` / `400 bad_request`，`/end` 幂等。
+  - `server/src/services/app-context.ts`：`switchWorld` 调 `clearAllSessions()`（换世界不残留）。
+  - **测试**：`test/player-dialogue-sessions.test.ts`（8 例：create/get/TTL/touch/delete/clearAll/sweep）、
+    `test/player-dialogue-multiturn.test.ts`（6 例：start 不写记忆 + 事件入库 + player_initiated；say 原文轮 +
+    NPC 轮 + 索引连续 + touch；玩家原文逐字入库；end finalize 写双方记忆 + complete 事件 + 删会话 + 幂等；
+    过期/空串/非参与者/clearAll 报错；runPlayerDialogue 兼容）。全程**零网络**（离线替身）。
+  - **WX-SEC-REQ-001**：LLM 只产台词候选；权威写入仍走事件 + 记忆 + schema 校验路径。✓
+
+- **客户端（TASK-P1-007，WX-MOVE-AC-008）**：
+  - `client/src/ui/components/dialogue/DialogueComposer.tsx` + `.css`（新）：羊皮纸+木色**纯 CSS**输入框
+    （不引用任何图片帧）；Enter 发送 / Shift+Enter 换行；发送中禁用 + 「对方在想…」；回话到达后清空 + 重新聚焦。
+    `data-testid`：`dialogue-composer/-input/-send/-end`。
+  - `client/src/scenes/WorldScene.ts`：WorldScene 为唯一对话 API 执行者——订阅 `player_dialogue_say/-_end`
+    → 调 api-client → 把返回 turns 转 dialogue 事件流式追加；end 后回发 `player_dialogue_closed`，say 失败回
+    `player_dialogue_result{ok:false,code}`。
+  - `client/src/ui/services/api-client.ts`：`playerDialogueSay/playerDialogueEnd`（buy/sell 风格，不抛、结构化 code）。
+  - `client/src/ui/dialogue/DialogueSessionProvider.tsx`：`player_active` 视为**交互会话**——成功 start/say 结果**不**自动收尾
+    （去掉 `markAllReceived` 自动收束）；暴露 `say()/end()`；`end/close` 经 `endInteractive`（发 `player_dialogue_end`
+    + 本地立即收尾解冻，`player_dialogue_closed` 为幂等安全网）；`dialogue_expired` → toast + 关闭；控角色变更/换图 → 收尾。
+  - `client/src/ui/components/dialogue/DialogueBox.tsx`：交互会话显示**最新一轮** + 托管 Composer（隐藏 VN 关闭按钮），
+    `primaryAction` 对交互不推进。
+  - `client/src/ui/input/useGameShortcuts.ts`：扩展既有唯一仲裁——**输入框聚焦时首次 Esc=失焦**（capture 阶段拦下），
+    再次（浏览态）Esc → `requestClose` → `end()`；不新增第二个全局监听。
+  - i18n：`ui.dialogue.placeholder/send/end/thinking/expired`（zh/en）。
+  - **测试**：`DialogueComposer.test.tsx`（4 例：渲染/Enter 发送+禁用+回话清空/Shift+Enter 不发/空串忽略）、
+    `DialogueSessionProvider.test.tsx`（+5 例：start 不自动收尾、say 总线、回话追加、end 解冻、dialogue_expired 关闭）、
+    `dialogue-input.test.tsx`（重写：WASD/F 拦截、二段 Esc、Enter 不推进）、`DialogueBox.test.tsx`（重写为交互态）。
+  - 客户端 335 测试全绿；`tsc --noEmit`（prod）+ `tsc -p tsconfig.test.json` 通过。
+
+- **离线证据**：`WX_PHASE=phase-1 npm run verify` 全绿——`evidence/phase-1/latest/`（56 文件 / 353 根测试，
+  structure/trace-links/typecheck-server/typecheck-client/tests 五步 exitCode 0）。当前工作树 `gitDirty=true`
+  （改动尚未提交）；按 DoD「证据对应当前 commit」，提交后重跑 verify 即可把 WX-MOVE-REQ-007 由 `implemented`
+  晋级 `verified`。Playwright 实跑（走到 NPC 按 F → 打字 → 回话 → 结束）env 门控、不进 CI（见未决项）。
+
 ## 未决项（env-blocked，已 spawn 后续任务）
 
 P1-004/P1-005 的 **Playwright 实跑截图** 需要：可玩世界（AI 生成的 `map/06-final.tmj` 碰撞层 + 背景 +

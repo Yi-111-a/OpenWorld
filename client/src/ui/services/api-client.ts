@@ -333,6 +333,7 @@ export const apiClient = {
     return postJSON("/move-self", { characterId, x, y });
   },
 
+  // 发起：被控角色对邻近 AI 角色开聊，目标 NPC 先开口（返回开场轮 + 对话事件）。
   playerDialogue(
     characterId: string,
     targetId: string,
@@ -340,10 +341,43 @@ export const apiClient = {
     ok: boolean;
     conversationId: string;
     turns: { speaker: string; content: string }[];
-    memoriesGenerated: Record<string, string>;
     events: SimulationEvent[];
+    done?: boolean;
   }> {
     return postJSON("/player-dialogue", { characterId, targetId });
+  },
+
+  // 续接一轮（玩家说一句 → 玩家原文轮 + NPC 回话轮）。4xx 时返回结构化 { ok:false, code }，不抛。
+  async playerDialogueSay(
+    conversationId: string,
+    characterId: string,
+    message: string,
+  ): Promise<{
+    ok: boolean;
+    code?: string;
+    conversationId?: string;
+    turns?: { speaker: string; content: string }[];
+    events?: SimulationEvent[];
+    done?: boolean;
+  }> {
+    const res = await fetch(`${API_BASE}/player-dialogue/say`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ conversationId, characterId, message }),
+    });
+    return res.json().catch(() => ({ ok: false, code: "parse_error" }));
+  },
+
+  // 收尾（写记忆 + 删会话，幂等）。不抛；网络/解析失败返回 { ok:false }。
+  async playerDialogueEnd(
+    conversationId: string,
+  ): Promise<{ ok: boolean; done?: boolean; code?: string }> {
+    const res = await fetch(`${API_BASE}/player-dialogue/end`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ conversationId }),
+    });
+    return res.json().catch(() => ({ ok: false, code: "parse_error" }));
   },
 
   // 多地图（WX-MAP-REQ-005）

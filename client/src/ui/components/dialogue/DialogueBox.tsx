@@ -22,6 +22,7 @@ import { DialogueText } from "./DialogueText";
 import { DialogueOptions } from "./DialogueOptions";
 import { DialogueContinueIndicator } from "./DialogueContinueIndicator";
 import { DialogueParticipantStrip } from "./DialogueParticipantStrip";
+import { DialogueComposer } from "./DialogueComposer";
 import "./DialogueBox.css";
 
 // A plain large wood panel — NOT the composite dialogue-frame, whose baked-in
@@ -49,8 +50,12 @@ export interface DialogueBoxProps {
 /** The one wood DialogueBox for active player/story/quest/merchant dialogue. */
 export function DialogueBox({ onAction }: DialogueBoxProps) {
   const { t } = useTranslation();
-  const { session, advance, close } = useDialogueSession();
+  const { session, advance, close, end } = useDialogueSession();
   const { mode } = useInteractionUiState();
+  // Free-chat (WX-MOVE-REQ-007): a player_active session is an interactive chat —
+  // it shows the LATEST line (not a stepped transcript), hosts the composer, and
+  // ends via end()/the composer rather than the VN-style advance/close.
+  const interactive = session?.kind === "player_active";
   // Never render the box behind a shop / quest-journal overlay: the dialogue
   // session may still be finalising (close animation) when we hand off to the
   // shop, and the two must never be on screen together.
@@ -68,14 +73,28 @@ export function DialogueBox({ onAction }: DialogueBoxProps) {
   // "opening" = the pending placeholder shown the instant F is pressed, before
   // the server line streams in. Show the NPC name + a "starting…" line.
   const opening = session?.status === "opening" && (session?.turns.length ?? 0) === 0;
-  const turn = currentTurn(session);
+  // Interactive chat shows the most recent turn (the NPC's latest line); VN-style
+  // dialogue steps through turns via currentTurnIndex.
+  const turn =
+    interactive && session && session.turns.length > 0
+      ? session.turns[session.turns.length - 1]
+      : currentTurn(session);
   const fallbackSpeaker =
     opening && session
       ? session.participants.find((p) => p.characterId === session.targetId) ??
         session.participants[0] ??
         null
       : null;
-  const speaker = currentSpeaker(session) ?? fallbackSpeaker;
+  const interactiveSpeaker =
+    interactive && turn
+      ? session?.participants.find((p) => p.characterId === turn.speakerId) ?? {
+          characterId: turn.speakerId,
+          name: turn.speakerName,
+          portraitUrl: turn.portraitUrl ?? null,
+          role: null,
+        }
+      : null;
+  const speaker = interactiveSpeaker ?? currentSpeaker(session) ?? fallbackSpeaker;
   const openingText = t("ui.dialogue.loading");
   const tw = useTypewriter(turn?.text ?? (opening ? openingText : ""), { speed, reducedMotion });
 
@@ -118,13 +137,16 @@ export function DialogueBox({ onAction }: DialogueBoxProps) {
       tw.complete();
       return;
     }
+    // Interactive chat is driven by the composer (type + send), not by
+    // advancing — Enter/click only completes the typewriter on the latest line.
+    if (interactive) return;
     if (showOptions) {
       const opt = options[focusIndex];
       if (opt) void executeOption(opt);
       return;
     }
     advance();
-  }, [session, tw, showOptions, options, focusIndex, executeOption, advance]);
+  }, [session, tw, interactive, showOptions, options, focusIndex, executeOption, advance]);
 
   const chooseDigit = useCallback(
     (n: number) => {
@@ -147,8 +169,12 @@ export function DialogueBox({ onAction }: DialogueBoxProps) {
   );
 
   const requestClose = useCallback(() => {
-    close();
-  }, [close]);
+    // For an interactive chat, Esc (when the input is NOT focused — the arbiter
+    // blurs first) ends the conversation via the server round-trip; otherwise it
+    // closes the VN-style box directly.
+    if (interactive) end();
+    else close();
+  }, [interactive, end, close]);
 
   // Register stable handlers that read the latest closures via a ref.
   const latest = useRef({ primaryAction, chooseDigit, move, requestClose });
@@ -169,7 +195,8 @@ export function DialogueBox({ onAction }: DialogueBoxProps) {
   const backdrop = BACKDROP[session.kind] ?? "subtle";
   const closing = session.status === "completing" || session.status === "closed" || session.status === "error";
   const speakerName = speaker?.name?.trim() || t("ui.dialogue.speakerUnknown");
-  const continueVisible = tw.isComplete && !showOptions && turn != null;
+  // No "click to continue" hint for interactive chat — the composer is the affordance.
+  const continueVisible = tw.isComplete && !showOptions && turn != null && !interactive;
 
   return (
     <div
@@ -221,18 +248,23 @@ export function DialogueBox({ onAction }: DialogueBoxProps) {
               />
             )}
 
-            {/* No web-style top-right ×. A low-key text button is the only mouse
-                close for ordinary dialogue (Enter/Space/click/Esc also work). */}
-            <div className="wx-dlg-footer">
-              <button
-                type="button"
-                className="wx-dlg-end"
-                data-testid="dialogue-close"
-                onClick={() => close()}
-              >
-                {t("ui.dialogue.close")}
-              </button>
-            </div>
+            {/* Interactive free-chat hosts the composer (type + send + end);
+                ordinary VN dialogue gets a low-key text close button instead
+                (Enter/Space/click/Esc also work). The two are never both shown. */}
+            {interactive ? (
+              !opening && <DialogueComposer />
+            ) : (
+              <div className="wx-dlg-footer">
+                <button
+                  type="button"
+                  className="wx-dlg-end"
+                  data-testid="dialogue-close"
+                  onClick={() => close()}
+                >
+                  {t("ui.dialogue.close")}
+                </button>
+              </div>
+            )}
           </div>
         </NineSliceFrame>
       </div>
