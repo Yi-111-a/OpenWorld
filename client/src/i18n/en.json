@@ -447,10 +447,54 @@
       "developerTools": "Developer Tools"
     },
     "quest": {
+      "journal": "Quest Journal",
+      "tabs": {
+        "inProgress": "In Progress",
+        "readyToComplete": "Report Back",
+        "completed": "Completed"
+      },
+      "inProgress": "In progress",
+      "readyToComplete": "Ready to report",
+      "completed": "Completed",
+      "available": "Available",
+      "accept": "Accept",
+      "decline": "Not now",
+      "complete": "Report back",
+      "track": "Track",
+      "untrack": "Untrack",
+      "trackingLimit": "You can track at most 3 quests — untrack one first.",
+      "noActive": "No active quests. Talk to nearby characters to find work.",
+      "noReady": "No quests look ready to deliver yet.",
+      "noCompleted": "No completed quests yet.",
+      "objective": "Objective",
+      "reward": "Reward",
+      "giver": "From",
+      "noGiver": "Unknown",
       "type": {
         "fetch": "Fetch",
         "deliver": "Deliver",
         "talk": "Talk"
+      },
+      "status": "Status",
+      "newQuest": "New Quest",
+      "questCompleted": "Quest Completed",
+      "rewardGold": "Reward: {{gold}} gold",
+      "possiblyReady": "Looks like the objective is done — return to the giver.",
+      "returnToGiver": "Return to {{name}}",
+      "selectQuest": "Select a quest",
+      "backToList": "Back to list",
+      "needController": "Possess a character first (double-click).",
+      "errors": {
+        "notFound": "That commission is no longer available.",
+        "notAccepted": "This commission isn't active for you.",
+        "alreadyCompleted": "This commission is already completed.",
+        "missingItems": "You haven't met the conditions to complete this yet.",
+        "lowReputation": "They aren't willing to give you this commission yet.",
+        "wrongCharacter": "This commission doesn't belong to your character.",
+        "differentMap": "The other party isn't here.",
+        "notControlled": "Only the possessed character can act on a commission.",
+        "network": "Network problem — please try again.",
+        "generic": "The commission didn't go through."
       }
     },
     "character": {
@@ -496,9 +540,10 @@
       "awaitingResponse": "Awaiting response…",
       "optionNumber": "Option {{n}}",
       "openShop": "Show me your wares",
-      "acceptQuest": "Accept",
+      "acceptQuest": "Accept commission",
       "declineQuest": "Not now",
       "completeQuest": "Report back",
+      "reportBack": "About the commission…",
       "unavailable": "Unavailable",
       "speakerUnknown": "???",
       "speed": {

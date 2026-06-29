@@ -447,10 +447,54 @@
       "developerTools": "开发者工具"
     },
     "quest": {
+      "journal": "任务委托",
+      "tabs": {
+        "inProgress": "进行中",
+        "readyToComplete": "可复命",
+        "completed": "已完成"
+      },
+      "inProgress": "进行中",
+      "readyToComplete": "可复命",
+      "completed": "已完成",
+      "available": "可接取",
+      "accept": "接受",
+      "decline": "暂时不了",
+      "complete": "复命",
+      "track": "追踪",
+      "untrack": "取消追踪",
+      "trackingLimit": "最多同时追踪 3 个委托，请先取消一个。",
+      "noActive": "尚无进行中的委托。靠近 NPC 看看是否有差事。",
+      "noReady": "还没有看起来可以复命的委托。",
+      "noCompleted": "尚无已完成的委托。",
+      "objective": "目标",
+      "reward": "酬劳",
+      "giver": "委托人",
+      "noGiver": "无名氏",
       "type": {
         "fetch": "采办",
         "deliver": "送物",
         "talk": "捎话"
+      },
+      "status": "状态",
+      "newQuest": "新委托",
+      "questCompleted": "委托完成",
+      "rewardGold": "获得 {{gold}} 金",
+      "possiblyReady": "看似已满足条件，回去复命试试。",
+      "returnToGiver": "回去找 {{name}}",
+      "selectQuest": "选择一项委托",
+      "backToList": "返回列表",
+      "needController": "请先双击一名角色进行附身。",
+      "errors": {
+        "notFound": "这项委托已经不在了。",
+        "notAccepted": "你尚未接下这项委托。",
+        "alreadyCompleted": "这项委托已经完成了。",
+        "missingItems": "你还没有准备齐完成委托所需的物品或条件。",
+        "lowReputation": "对方目前不愿意把这项委托交给你。",
+        "wrongCharacter": "这项委托并不属于当前控制的角色。",
+        "differentMap": "对方目前不在此处。",
+        "notControlled": "只有附身的角色才能处理委托。",
+        "network": "网络出了点问题，请稍后再试。",
+        "generic": "委托未能完成。"
       }
     },
     "character": {
@@ -499,6 +543,7 @@
       "acceptQuest": "接受委托",
       "declineQuest": "暂时不了",
       "completeQuest": "复命",
+      "reportBack": "想说说委托的事…",
       "unavailable": "暂不可用",
       "speakerUnknown": "？？？",
       "speed": {
