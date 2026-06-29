@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { resolveDialogueNpcId, buildShopDialogueOptions } from "../dialogue-enrichment";
+import {
+  buildShopDialogueOptions,
+  mergeEnrichedOptions,
+  questSliceSignature,
+  resolveDialogueNpcId,
+} from "../dialogue-enrichment";
+import type { DialogueOption } from "../dialogue-types";
 
 describe("resolveDialogueNpcId", () => {
   it("returns the non-controlled participant (the NPC)", () => {
@@ -29,5 +35,59 @@ describe("buildShopDialogueOptions", () => {
     const opts = buildShopDialogueOptions("npc1", t, false);
     expect(opts[0].enabled).toBe(false);
     expect(opts[1].enabled).toBe(true); // leave always available
+  });
+});
+
+describe("mergeEnrichedOptions", () => {
+  const t = (k: string) => k;
+  const shop: DialogueOption[] = [
+    { id: "open_shop", label: "open_shop", enabled: true, action: { type: "open_shop", npcId: "n" } },
+    { id: "leave", label: "leave", enabled: true, action: { type: "close" } },
+  ];
+  const quest: DialogueOption[] = [
+    {
+      id: "accept_quest_q1",
+      label: "accept",
+      enabled: true,
+      action: { type: "accept_quest", questId: "q1" },
+    },
+    { id: "leave", label: "leave", enabled: true, action: { type: "close" } },
+  ];
+
+  it("returns [] when both sides are empty (lets ordinary continue/close apply)", () => {
+    expect(mergeEnrichedOptions([], [], t)).toEqual([]);
+  });
+
+  it("emits shop first, quests second, single trailing leave", () => {
+    const merged = mergeEnrichedOptions(shop, quest, t);
+    expect(merged.map((o) => o.id)).toEqual(["open_shop", "accept_quest_q1", "leave"]);
+    expect(merged[merged.length - 1].action).toEqual({ type: "close" });
+  });
+
+  it("preserves quest-only enrichment", () => {
+    expect(mergeEnrichedOptions([], quest, t).map((o) => o.id)).toEqual([
+      "accept_quest_q1",
+      "leave",
+    ]);
+  });
+
+  it("preserves shop-only enrichment", () => {
+    expect(mergeEnrichedOptions(shop, [], t).map((o) => o.id)).toEqual([
+      "open_shop",
+      "leave",
+    ]);
+  });
+});
+
+describe("questSliceSignature", () => {
+  it("is stable regardless of input order", () => {
+    expect(questSliceSignature(["q2", "q1"], ["q3"])).toBe(
+      questSliceSignature(["q1", "q2"], ["q3"]),
+    );
+  });
+  it("differs when offered vs accepted changes", () => {
+    const a = questSliceSignature(["q1"], []);
+    const b = questSliceSignature([], ["q1"]);
+    expect(a).not.toBe(b);
   });
 });

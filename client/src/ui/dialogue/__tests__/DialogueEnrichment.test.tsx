@@ -18,10 +18,19 @@ const VENDOR = { npcId: "b", occupation: "茶商", goods: [{ goodId: "g1", name:
 
 const getCharacters = vi.fn(async () => CHARS);
 const getVendor = vi.fn(async () => VENDOR);
+const getQuests = vi.fn(async (id: string) => ({ characterId: id, quests: [] }));
+const getInventory = vi.fn(async (id: string) => ({
+  characterId: id,
+  gold: 0,
+  slots: 12,
+  items: [],
+}));
 vi.mock("../../services/api-client", () => ({
   apiClient: {
     getCharacters: (...a: unknown[]) => getCharacters(...(a as [])),
     getVendor: (...a: unknown[]) => getVendor(...(a as [])),
+    getQuests: (...a: unknown[]) => getQuests(...(a as [string])),
+    getInventory: (...a: unknown[]) => getInventory(...(a as [string])),
   },
 }));
 
@@ -68,6 +77,15 @@ beforeEach(() => {
   getCharacters.mockClear();
   getVendor.mockReset();
   getVendor.mockResolvedValue(VENDOR);
+  getQuests.mockReset();
+  getQuests.mockImplementation(async (id) => ({ characterId: id, quests: [] }));
+  getInventory.mockReset();
+  getInventory.mockImplementation(async (id) => ({
+    characterId: id,
+    gold: 0,
+    slots: 12,
+    items: [],
+  }));
 });
 
 describe("DialogueEnrichment", () => {
@@ -91,4 +109,58 @@ describe("DialogueEnrichment", () => {
     await new Promise((r) => setTimeout(r, 10));
     expect(screen.getByTestId("opts").textContent).toBe("");
   });
+
+  it("emits accept_quest option for a non-vendor NPC who has an offered quest", async () => {
+    getVendor.mockReset();
+    getVendor.mockRejectedValue(new Error("no vendor: b"));
+    getQuests.mockReset();
+    getQuests.mockResolvedValue({
+      characterId: "a",
+      quests: [
+        {
+          id: "qx",
+          giverId: "b",
+          type: "fetch",
+          itemName: "茶饼",
+          title: "送一份茶饼",
+          description: "Bo wants tea.",
+          rewardGold: 5,
+          status: "offered",
+        },
+      ],
+    });
+    const bus = new FakeBus();
+    setup(bus);
+    act(() => bus.emit("dialogue", dlg()));
+    await waitFor(() =>
+      expect(screen.getByTestId("opts").textContent).toBe("accept_quest_qx,leave"),
+    );
+  });
+
+  it("merges shop and quest options when the NPC is both a vendor AND has a quest", async () => {
+    getQuests.mockReset();
+    getQuests.mockResolvedValue({
+      characterId: "a",
+      quests: [
+        {
+          id: "qy",
+          giverId: "b",
+          type: "talk",
+          title: "捎话",
+          description: "Talk to Bo.",
+          rewardGold: 3,
+          status: "offered",
+        },
+      ],
+    });
+    const bus = new FakeBus();
+    setup(bus);
+    act(() => bus.emit("dialogue", dlg()));
+    await waitFor(() =>
+      expect(screen.getByTestId("opts").textContent).toBe(
+        "open_shop,accept_quest_qy,leave",
+      ),
+    );
+  });
+
 });
