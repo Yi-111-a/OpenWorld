@@ -1,0 +1,2056 @@
+{
+  "worldName": "北宋汴京",
+  "worldDescription": "",
+  "worldSocialContext": "",
+  "contentLanguage": "zh",
+  "scene": {
+    "sceneType": "open",
+    "startTime": "08:00",
+    "tickDurationMinutes": 15,
+    "maxTicks": null,
+    "displayFormat": "modern",
+    "description": "",
+    "multiDay": {
+      "enabled": false,
+      "endOfDayText": "",
+      "newDayText": "",
+      "nextDayStartTime": "08:00"
+    }
+  },
+  "worldActions": [],
+  "maps": [
+    {
+      "id": "cell_0_0",
+      "name": "金水门",
+      "locations": [
+        {
+          "id": "main_area",
+          "name": "金水门",
+          "description": "城门内的官署院落与排屋",
+          "adjacentLocations": [
+            "cell_0_0_b0",
+            "cell_0_0_b1"
+          ],
+          "objects": []
+        },
+        {
+          "id": "cell_0_0_b0",
+          "name": "金水门·屋1",
+          "description": "",
+          "adjacentLocations": [
+            "main_area"
+          ],
+          "objects": []
+        },
+        {
+          "id": "cell_0_0_b1",
+          "name": "金水门·屋2",
+          "description": "",
+          "adjacentLocations": [
+            "main_area"
+          ],
+          "objects": []
+        }
+      ],
+      "mainAreaPoints": [
+        {
+          "id": "point_0",
+          "name": "point_0",
+          "x": 296,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_1",
+          "name": "point_1",
+          "x": 456,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_2",
+          "name": "point_2",
+          "x": 616,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_3",
+          "name": "point_3",
+          "x": 776,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_4",
+          "name": "point_4",
+          "x": 136,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_5",
+          "name": "point_5",
+          "x": 296,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_6",
+          "name": "point_6",
+          "x": 456,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_7",
+          "name": "point_7",
+          "x": 616,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_8",
+          "name": "point_8",
+          "x": 776,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_9",
+          "name": "point_9",
+          "x": 136,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_10",
+          "name": "point_10",
+          "x": 296,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_11",
+          "name": "point_11",
+          "x": 456,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_12",
+          "name": "point_12",
+          "x": 616,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_13",
+          "name": "point_13",
+          "x": 776,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_14",
+          "name": "point_14",
+          "x": 136,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_15",
+          "name": "point_15",
+          "x": 296,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_16",
+          "name": "point_16",
+          "x": 456,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_17",
+          "name": "point_17",
+          "x": 616,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_18",
+          "name": "point_18",
+          "x": 776,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_19",
+          "name": "point_19",
+          "x": 136,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_20",
+          "name": "point_20",
+          "x": 296,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_21",
+          "name": "point_21",
+          "x": 456,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_22",
+          "name": "point_22",
+          "x": 616,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_23",
+          "name": "point_23",
+          "x": 776,
+          "y": 776,
+          "adjacentPointIds": []
+        }
+      ],
+      "worldSize": {
+        "width": 1024,
+        "height": 1024,
+        "tileSize": 16,
+        "gridWidth": 64,
+        "gridHeight": 64
+      },
+      "assets": {
+        "tmj": "map/cell_0_0/06-final.tmj",
+        "background": "map/cell_0_0/06-background.png",
+        "walkableGrid": "map/cell_0_0/05-walkable-grid.json"
+      }
+    },
+    {
+      "id": "cell_0_1",
+      "name": "御街市集",
+      "locations": [
+        {
+          "id": "main_area",
+          "name": "御街市集",
+          "description": "御街中心广场，牌坊、酒楼、密集摊位与货车",
+          "adjacentLocations": [],
+          "objects": []
+        }
+      ],
+      "mainAreaPoints": [
+        {
+          "id": "point_0",
+          "name": "point_0",
+          "x": 136,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_1",
+          "name": "point_1",
+          "x": 296,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_2",
+          "name": "point_2",
+          "x": 456,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_3",
+          "name": "point_3",
+          "x": 616,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_4",
+          "name": "point_4",
+          "x": 776,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_5",
+          "name": "point_5",
+          "x": 136,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_6",
+          "name": "point_6",
+          "x": 296,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_7",
+          "name": "point_7",
+          "x": 456,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_8",
+          "name": "point_8",
+          "x": 616,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_9",
+          "name": "point_9",
+          "x": 776,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_10",
+          "name": "point_10",
+          "x": 136,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_11",
+          "name": "point_11",
+          "x": 296,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_12",
+          "name": "point_12",
+          "x": 456,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_13",
+          "name": "point_13",
+          "x": 616,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_14",
+          "name": "point_14",
+          "x": 776,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_15",
+          "name": "point_15",
+          "x": 136,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_16",
+          "name": "point_16",
+          "x": 296,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_17",
+          "name": "point_17",
+          "x": 456,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_18",
+          "name": "point_18",
+          "x": 616,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_19",
+          "name": "point_19",
+          "x": 776,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_20",
+          "name": "point_20",
+          "x": 136,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_21",
+          "name": "point_21",
+          "x": 296,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_22",
+          "name": "point_22",
+          "x": 456,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_23",
+          "name": "point_23",
+          "x": 616,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_24",
+          "name": "point_24",
+          "x": 776,
+          "y": 776,
+          "adjacentPointIds": []
+        }
+      ],
+      "worldSize": {
+        "width": 1024,
+        "height": 1024,
+        "tileSize": 16,
+        "gridWidth": 64,
+        "gridHeight": 64
+      },
+      "assets": {
+        "tmj": "map/cell_0_1/06-final.tmj",
+        "background": "map/cell_0_1/06-background.png",
+        "walkableGrid": "map/cell_0_1/05-walkable-grid.json"
+      }
+    },
+    {
+      "id": "cell_0_2",
+      "name": "樊楼酒肆",
+      "locations": [
+        {
+          "id": "main_area",
+          "name": "樊楼酒肆",
+          "description": "多进酒楼与茶肆院落",
+          "adjacentLocations": [
+            "cell_0_2_b0",
+            "cell_0_2_b1",
+            "cell_0_2_b2"
+          ],
+          "objects": []
+        },
+        {
+          "id": "cell_0_2_b0",
+          "name": "樊楼酒肆·屋1",
+          "description": "",
+          "adjacentLocations": [
+            "main_area"
+          ],
+          "objects": []
+        },
+        {
+          "id": "cell_0_2_b1",
+          "name": "樊楼酒肆·屋2",
+          "description": "",
+          "adjacentLocations": [
+            "main_area"
+          ],
+          "objects": []
+        },
+        {
+          "id": "cell_0_2_b2",
+          "name": "樊楼酒肆·屋3",
+          "description": "",
+          "adjacentLocations": [
+            "main_area"
+          ],
+          "objects": []
+        }
+      ],
+      "mainAreaPoints": [
+        {
+          "id": "point_0",
+          "name": "point_0",
+          "x": 136,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_1",
+          "name": "point_1",
+          "x": 296,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_2",
+          "name": "point_2",
+          "x": 456,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_3",
+          "name": "point_3",
+          "x": 616,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_4",
+          "name": "point_4",
+          "x": 776,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_5",
+          "name": "point_5",
+          "x": 136,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_6",
+          "name": "point_6",
+          "x": 296,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_7",
+          "name": "point_7",
+          "x": 456,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_8",
+          "name": "point_8",
+          "x": 616,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_9",
+          "name": "point_9",
+          "x": 776,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_10",
+          "name": "point_10",
+          "x": 136,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_11",
+          "name": "point_11",
+          "x": 296,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_12",
+          "name": "point_12",
+          "x": 456,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_13",
+          "name": "point_13",
+          "x": 616,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_14",
+          "name": "point_14",
+          "x": 776,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_15",
+          "name": "point_15",
+          "x": 136,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_16",
+          "name": "point_16",
+          "x": 296,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_17",
+          "name": "point_17",
+          "x": 456,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_18",
+          "name": "point_18",
+          "x": 616,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_19",
+          "name": "point_19",
+          "x": 456,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_20",
+          "name": "point_20",
+          "x": 776,
+          "y": 776,
+          "adjacentPointIds": []
+        }
+      ],
+      "worldSize": {
+        "width": 1024,
+        "height": 1024,
+        "tileSize": 16,
+        "gridWidth": 64,
+        "gridHeight": 64
+      },
+      "assets": {
+        "tmj": "map/cell_0_2/06-final.tmj",
+        "background": "map/cell_0_2/06-background.png",
+        "walkableGrid": "map/cell_0_2/05-walkable-grid.json"
+      }
+    },
+    {
+      "id": "cell_1_0",
+      "name": "金明池",
+      "locations": [
+        {
+          "id": "main_area",
+          "name": "金明池",
+          "description": "皇家水景，水榭与画舫",
+          "adjacentLocations": [],
+          "objects": []
+        }
+      ],
+      "mainAreaPoints": [
+        {
+          "id": "point_0",
+          "name": "point_0",
+          "x": 136,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_1",
+          "name": "point_1",
+          "x": 296,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_2",
+          "name": "point_2",
+          "x": 456,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_3",
+          "name": "point_3",
+          "x": 616,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_4",
+          "name": "point_4",
+          "x": 776,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_5",
+          "name": "point_5",
+          "x": 136,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_6",
+          "name": "point_6",
+          "x": 136,
+          "y": 776,
+          "adjacentPointIds": []
+        }
+      ],
+      "worldSize": {
+        "width": 1024,
+        "height": 1024,
+        "tileSize": 16,
+        "gridWidth": 64,
+        "gridHeight": 64
+      },
+      "assets": {
+        "tmj": "map/cell_1_0/06-final.tmj",
+        "background": "map/cell_1_0/06-background.png",
+        "walkableGrid": "map/cell_1_0/05-walkable-grid.json"
+      }
+    },
+    {
+      "id": "cell_1_1",
+      "name": "州桥夜市",
+      "locations": [
+        {
+          "id": "main_area",
+          "name": "州桥夜市",
+          "description": "州桥畔夜市，食摊灯笼与瓦肆",
+          "adjacentLocations": [
+            "cell_1_1_b0"
+          ],
+          "objects": []
+        },
+        {
+          "id": "cell_1_1_b0",
+          "name": "州桥夜市·屋1",
+          "description": "",
+          "adjacentLocations": [
+            "main_area"
+          ],
+          "objects": []
+        }
+      ],
+      "mainAreaPoints": [
+        {
+          "id": "point_0",
+          "name": "point_0",
+          "x": 136,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_1",
+          "name": "point_1",
+          "x": 296,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_2",
+          "name": "point_2",
+          "x": 456,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_3",
+          "name": "point_3",
+          "x": 616,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_4",
+          "name": "point_4",
+          "x": 776,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_5",
+          "name": "point_5",
+          "x": 136,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_6",
+          "name": "point_6",
+          "x": 296,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_7",
+          "name": "point_7",
+          "x": 456,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_8",
+          "name": "point_8",
+          "x": 616,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_9",
+          "name": "point_9",
+          "x": 776,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_10",
+          "name": "point_10",
+          "x": 136,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_11",
+          "name": "point_11",
+          "x": 296,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_12",
+          "name": "point_12",
+          "x": 456,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_13",
+          "name": "point_13",
+          "x": 616,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_14",
+          "name": "point_14",
+          "x": 776,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_15",
+          "name": "point_15",
+          "x": 136,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_16",
+          "name": "point_16",
+          "x": 296,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_17",
+          "name": "point_17",
+          "x": 456,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_18",
+          "name": "point_18",
+          "x": 616,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_19",
+          "name": "point_19",
+          "x": 776,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_20",
+          "name": "point_20",
+          "x": 136,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_21",
+          "name": "point_21",
+          "x": 296,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_22",
+          "name": "point_22",
+          "x": 456,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_23",
+          "name": "point_23",
+          "x": 616,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_24",
+          "name": "point_24",
+          "x": 776,
+          "y": 776,
+          "adjacentPointIds": []
+        }
+      ],
+      "worldSize": {
+        "width": 1024,
+        "height": 1024,
+        "tileSize": 16,
+        "gridWidth": 64,
+        "gridHeight": 64
+      },
+      "assets": {
+        "tmj": "map/cell_1_1/06-final.tmj",
+        "background": "map/cell_1_1/06-background.png",
+        "walkableGrid": "map/cell_1_1/05-walkable-grid.json"
+      }
+    },
+    {
+      "id": "cell_1_2",
+      "name": "相国寺",
+      "locations": [
+        {
+          "id": "main_area",
+          "name": "相国寺",
+          "description": "大相国寺殿宇与庙会摊",
+          "adjacentLocations": [
+            "cell_1_2_b0",
+            "cell_1_2_b1",
+            "cell_1_2_b2"
+          ],
+          "objects": []
+        },
+        {
+          "id": "cell_1_2_b0",
+          "name": "相国寺·屋1",
+          "description": "",
+          "adjacentLocations": [
+            "main_area"
+          ],
+          "objects": []
+        },
+        {
+          "id": "cell_1_2_b1",
+          "name": "相国寺·屋2",
+          "description": "",
+          "adjacentLocations": [
+            "main_area"
+          ],
+          "objects": []
+        },
+        {
+          "id": "cell_1_2_b2",
+          "name": "相国寺·屋3",
+          "description": "",
+          "adjacentLocations": [
+            "main_area"
+          ],
+          "objects": []
+        }
+      ],
+      "mainAreaPoints": [
+        {
+          "id": "point_0",
+          "name": "point_0",
+          "x": 136,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_1",
+          "name": "point_1",
+          "x": 296,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_2",
+          "name": "point_2",
+          "x": 456,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_3",
+          "name": "point_3",
+          "x": 776,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_4",
+          "name": "point_4",
+          "x": 136,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_5",
+          "name": "point_5",
+          "x": 456,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_6",
+          "name": "point_6",
+          "x": 776,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_7",
+          "name": "point_7",
+          "x": 296,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_8",
+          "name": "point_8",
+          "x": 456,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_9",
+          "name": "point_9",
+          "x": 616,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_10",
+          "name": "point_10",
+          "x": 776,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_11",
+          "name": "point_11",
+          "x": 136,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_12",
+          "name": "point_12",
+          "x": 296,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_13",
+          "name": "point_13",
+          "x": 456,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_14",
+          "name": "point_14",
+          "x": 616,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_15",
+          "name": "point_15",
+          "x": 776,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_16",
+          "name": "point_16",
+          "x": 296,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_17",
+          "name": "point_17",
+          "x": 456,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_18",
+          "name": "point_18",
+          "x": 616,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_19",
+          "name": "point_19",
+          "x": 776,
+          "y": 776,
+          "adjacentPointIds": []
+        }
+      ],
+      "worldSize": {
+        "width": 1024,
+        "height": 1024,
+        "tileSize": 16,
+        "gridWidth": 64,
+        "gridHeight": 64
+      },
+      "assets": {
+        "tmj": "map/cell_1_2/06-final.tmj",
+        "background": "map/cell_1_2/06-background.png",
+        "walkableGrid": "map/cell_1_2/05-walkable-grid.json"
+      }
+    },
+    {
+      "id": "cell_2_0",
+      "name": "汴河码头",
+      "locations": [
+        {
+          "id": "main_area",
+          "name": "汴河码头",
+          "description": "汴河沿岸货栈步道与货箱",
+          "adjacentLocations": [],
+          "objects": []
+        }
+      ],
+      "mainAreaPoints": [
+        {
+          "id": "point_0",
+          "name": "point_0",
+          "x": 296,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_1",
+          "name": "point_1",
+          "x": 456,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_2",
+          "name": "point_2",
+          "x": 616,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_3",
+          "name": "point_3",
+          "x": 776,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_4",
+          "name": "point_4",
+          "x": 136,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_5",
+          "name": "point_5",
+          "x": 296,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_6",
+          "name": "point_6",
+          "x": 456,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_7",
+          "name": "point_7",
+          "x": 776,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_8",
+          "name": "point_8",
+          "x": 136,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_9",
+          "name": "point_9",
+          "x": 296,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_10",
+          "name": "point_10",
+          "x": 456,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_11",
+          "name": "point_11",
+          "x": 616,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_12",
+          "name": "point_12",
+          "x": 776,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_13",
+          "name": "point_13",
+          "x": 136,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_14",
+          "name": "point_14",
+          "x": 456,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_15",
+          "name": "point_15",
+          "x": 616,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_16",
+          "name": "point_16",
+          "x": 136,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_17",
+          "name": "point_17",
+          "x": 296,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_18",
+          "name": "point_18",
+          "x": 456,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_19",
+          "name": "point_19",
+          "x": 616,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_20",
+          "name": "point_20",
+          "x": 776,
+          "y": 776,
+          "adjacentPointIds": []
+        }
+      ],
+      "worldSize": {
+        "width": 1024,
+        "height": 1024,
+        "tileSize": 16,
+        "gridWidth": 64,
+        "gridHeight": 64
+      },
+      "assets": {
+        "tmj": "map/cell_2_0/06-final.tmj",
+        "background": "map/cell_2_0/06-background.png",
+        "walkableGrid": "map/cell_2_0/05-walkable-grid.json"
+      }
+    },
+    {
+      "id": "cell_2_1",
+      "name": "勾栏瓦舍",
+      "locations": [
+        {
+          "id": "main_area",
+          "name": "勾栏瓦舍",
+          "description": "勾栏瓦舍娱乐区，戏台与摊贩",
+          "adjacentLocations": [],
+          "objects": []
+        }
+      ],
+      "mainAreaPoints": [
+        {
+          "id": "point_0",
+          "name": "point_0",
+          "x": 136,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_1",
+          "name": "point_1",
+          "x": 296,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_2",
+          "name": "point_2",
+          "x": 456,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_3",
+          "name": "point_3",
+          "x": 616,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_4",
+          "name": "point_4",
+          "x": 776,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_5",
+          "name": "point_5",
+          "x": 136,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_6",
+          "name": "point_6",
+          "x": 296,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_7",
+          "name": "point_7",
+          "x": 456,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_8",
+          "name": "point_8",
+          "x": 616,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_9",
+          "name": "point_9",
+          "x": 776,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_10",
+          "name": "point_10",
+          "x": 136,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_11",
+          "name": "point_11",
+          "x": 296,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_12",
+          "name": "point_12",
+          "x": 456,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_13",
+          "name": "point_13",
+          "x": 616,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_14",
+          "name": "point_14",
+          "x": 776,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_15",
+          "name": "point_15",
+          "x": 136,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_16",
+          "name": "point_16",
+          "x": 296,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_17",
+          "name": "point_17",
+          "x": 456,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_18",
+          "name": "point_18",
+          "x": 616,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_19",
+          "name": "point_19",
+          "x": 776,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_20",
+          "name": "point_20",
+          "x": 136,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_21",
+          "name": "point_21",
+          "x": 296,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_22",
+          "name": "point_22",
+          "x": 456,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_23",
+          "name": "point_23",
+          "x": 616,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_24",
+          "name": "point_24",
+          "x": 776,
+          "y": 776,
+          "adjacentPointIds": []
+        }
+      ],
+      "worldSize": {
+        "width": 1024,
+        "height": 1024,
+        "tileSize": 16,
+        "gridWidth": 64,
+        "gridHeight": 64
+      },
+      "assets": {
+        "tmj": "map/cell_2_1/06-final.tmj",
+        "background": "map/cell_2_1/06-background.png",
+        "walkableGrid": "map/cell_2_1/05-walkable-grid.json"
+      }
+    },
+    {
+      "id": "cell_2_2",
+      "name": "艮岳园林",
+      "locations": [
+        {
+          "id": "main_area",
+          "name": "艮岳园林",
+          "description": "皇家花苑，花圃太湖石",
+          "adjacentLocations": [],
+          "objects": []
+        }
+      ],
+      "mainAreaPoints": [
+        {
+          "id": "point_0",
+          "name": "point_0",
+          "x": 136,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_1",
+          "name": "point_1",
+          "x": 296,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_2",
+          "name": "point_2",
+          "x": 456,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_3",
+          "name": "point_3",
+          "x": 616,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_4",
+          "name": "point_4",
+          "x": 776,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_5",
+          "name": "point_5",
+          "x": 136,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_6",
+          "name": "point_6",
+          "x": 296,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_7",
+          "name": "point_7",
+          "x": 456,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_8",
+          "name": "point_8",
+          "x": 616,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_9",
+          "name": "point_9",
+          "x": 776,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_10",
+          "name": "point_10",
+          "x": 136,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_11",
+          "name": "point_11",
+          "x": 296,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_12",
+          "name": "point_12",
+          "x": 456,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_13",
+          "name": "point_13",
+          "x": 616,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_14",
+          "name": "point_14",
+          "x": 776,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_15",
+          "name": "point_15",
+          "x": 136,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_16",
+          "name": "point_16",
+          "x": 296,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_17",
+          "name": "point_17",
+          "x": 456,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_18",
+          "name": "point_18",
+          "x": 616,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_19",
+          "name": "point_19",
+          "x": 776,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_20",
+          "name": "point_20",
+          "x": 136,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_21",
+          "name": "point_21",
+          "x": 296,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_22",
+          "name": "point_22",
+          "x": 456,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_23",
+          "name": "point_23",
+          "x": 616,
+          "y": 776,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_24",
+          "name": "point_24",
+          "x": 776,
+          "y": 776,
+          "adjacentPointIds": []
+        }
+      ],
+      "worldSize": {
+        "width": 1024,
+        "height": 1024,
+        "tileSize": 16,
+        "gridWidth": 64,
+        "gridHeight": 64
+      },
+      "assets": {
+        "tmj": "map/cell_2_2/06-final.tmj",
+        "background": "map/cell_2_2/06-background.png",
+        "walkableGrid": "map/cell_2_2/05-walkable-grid.json"
+      }
+    }
+  ],
+  "mapGraph": [
+    {
+      "fromMapId": "cell_0_0",
+      "toMapId": "cell_0_1",
+      "fromSide": "east",
+      "toSide": "west",
+      "fromPortal": {
+        "x": 1000,
+        "y": 520
+      },
+      "toPortal": {
+        "x": 24,
+        "y": 520
+      }
+    },
+    {
+      "fromMapId": "cell_0_0",
+      "toMapId": "cell_1_0",
+      "fromSide": "south",
+      "toSide": "north",
+      "fromPortal": {
+        "x": 520,
+        "y": 1000
+      },
+      "toPortal": {
+        "x": 520,
+        "y": 24
+      }
+    },
+    {
+      "fromMapId": "cell_0_1",
+      "toMapId": "cell_0_0",
+      "fromSide": "west",
+      "toSide": "east",
+      "fromPortal": {
+        "x": 24,
+        "y": 520
+      },
+      "toPortal": {
+        "x": 1000,
+        "y": 520
+      }
+    },
+    {
+      "fromMapId": "cell_0_1",
+      "toMapId": "cell_0_2",
+      "fromSide": "east",
+      "toSide": "west",
+      "fromPortal": {
+        "x": 1000,
+        "y": 520
+      },
+      "toPortal": {
+        "x": 24,
+        "y": 520
+      }
+    },
+    {
+      "fromMapId": "cell_0_1",
+      "toMapId": "cell_1_1",
+      "fromSide": "south",
+      "toSide": "north",
+      "fromPortal": {
+        "x": 520,
+        "y": 1000
+      },
+      "toPortal": {
+        "x": 520,
+        "y": 24
+      }
+    },
+    {
+      "fromMapId": "cell_0_2",
+      "toMapId": "cell_0_1",
+      "fromSide": "west",
+      "toSide": "east",
+      "fromPortal": {
+        "x": 24,
+        "y": 520
+      },
+      "toPortal": {
+        "x": 1000,
+        "y": 520
+      }
+    },
+    {
+      "fromMapId": "cell_0_2",
+      "toMapId": "cell_1_2",
+      "fromSide": "south",
+      "toSide": "north",
+      "fromPortal": {
+        "x": 520,
+        "y": 1000
+      },
+      "toPortal": {
+        "x": 520,
+        "y": 24
+      }
+    },
+    {
+      "fromMapId": "cell_1_0",
+      "toMapId": "cell_0_0",
+      "fromSide": "north",
+      "toSide": "south",
+      "fromPortal": {
+        "x": 520,
+        "y": 24
+      },
+      "toPortal": {
+        "x": 520,
+        "y": 1000
+      }
+    },
+    {
+      "fromMapId": "cell_1_0",
+      "toMapId": "cell_1_1",
+      "fromSide": "east",
+      "toSide": "west",
+      "fromPortal": {
+        "x": 1000,
+        "y": 520
+      },
+      "toPortal": {
+        "x": 24,
+        "y": 520
+      }
+    },
+    {
+      "fromMapId": "cell_1_0",
+      "toMapId": "cell_2_0",
+      "fromSide": "south",
+      "toSide": "north",
+      "fromPortal": {
+        "x": 520,
+        "y": 1000
+      },
+      "toPortal": {
+        "x": 520,
+        "y": 24
+      }
+    },
+    {
+      "fromMapId": "cell_1_1",
+      "toMapId": "cell_0_1",
+      "fromSide": "north",
+      "toSide": "south",
+      "fromPortal": {
+        "x": 520,
+        "y": 24
+      },
+      "toPortal": {
+        "x": 520,
+        "y": 1000
+      }
+    },
+    {
+      "fromMapId": "cell_1_1",
+      "toMapId": "cell_2_1",
+      "fromSide": "south",
+      "toSide": "north",
+      "fromPortal": {
+        "x": 520,
+        "y": 1000
+      },
+      "toPortal": {
+        "x": 520,
+        "y": 24
+      }
+    },
+    {
+      "fromMapId": "cell_1_1",
+      "toMapId": "cell_1_2",
+      "fromSide": "east",
+      "toSide": "west",
+      "fromPortal": {
+        "x": 1000,
+        "y": 520
+      },
+      "toPortal": {
+        "x": 24,
+        "y": 520
+      }
+    },
+    {
+      "fromMapId": "cell_1_1",
+      "toMapId": "cell_1_0",
+      "fromSide": "west",
+      "toSide": "east",
+      "fromPortal": {
+        "x": 24,
+        "y": 520
+      },
+      "toPortal": {
+        "x": 1000,
+        "y": 520
+      }
+    },
+    {
+      "fromMapId": "cell_1_2",
+      "toMapId": "cell_0_2",
+      "fromSide": "north",
+      "toSide": "south",
+      "fromPortal": {
+        "x": 520,
+        "y": 24
+      },
+      "toPortal": {
+        "x": 520,
+        "y": 1000
+      }
+    },
+    {
+      "fromMapId": "cell_1_2",
+      "toMapId": "cell_1_1",
+      "fromSide": "west",
+      "toSide": "east",
+      "fromPortal": {
+        "x": 24,
+        "y": 520
+      },
+      "toPortal": {
+        "x": 1000,
+        "y": 520
+      }
+    },
+    {
+      "fromMapId": "cell_1_2",
+      "toMapId": "cell_2_2",
+      "fromSide": "south",
+      "toSide": "north",
+      "fromPortal": {
+        "x": 520,
+        "y": 1000
+      },
+      "toPortal": {
+        "x": 520,
+        "y": 24
+      }
+    },
+    {
+      "fromMapId": "cell_2_0",
+      "toMapId": "cell_1_0",
+      "fromSide": "north",
+      "toSide": "south",
+      "fromPortal": {
+        "x": 520,
+        "y": 24
+      },
+      "toPortal": {
+        "x": 520,
+        "y": 1000
+      }
+    },
+    {
+      "fromMapId": "cell_2_0",
+      "toMapId": "cell_2_1",
+      "fromSide": "east",
+      "toSide": "west",
+      "fromPortal": {
+        "x": 1000,
+        "y": 520
+      },
+      "toPortal": {
+        "x": 24,
+        "y": 520
+      }
+    },
+    {
+      "fromMapId": "cell_2_1",
+      "toMapId": "cell_1_1",
+      "fromSide": "north",
+      "toSide": "south",
+      "fromPortal": {
+        "x": 520,
+        "y": 24
+      },
+      "toPortal": {
+        "x": 520,
+        "y": 1000
+      }
+    },
+    {
+      "fromMapId": "cell_2_1",
+      "toMapId": "cell_2_0",
+      "fromSide": "west",
+      "toSide": "east",
+      "fromPortal": {
+        "x": 24,
+        "y": 520
+      },
+      "toPortal": {
+        "x": 1000,
+        "y": 520
+      }
+    },
+    {
+      "fromMapId": "cell_2_1",
+      "toMapId": "cell_2_2",
+      "fromSide": "east",
+      "toSide": "west",
+      "fromPortal": {
+        "x": 1000,
+        "y": 520
+      },
+      "toPortal": {
+        "x": 24,
+        "y": 520
+      }
+    },
+    {
+      "fromMapId": "cell_2_2",
+      "toMapId": "cell_1_2",
+      "fromSide": "north",
+      "toSide": "south",
+      "fromPortal": {
+        "x": 520,
+        "y": 24
+      },
+      "toPortal": {
+        "x": 520,
+        "y": 1000
+      }
+    },
+    {
+      "fromMapId": "cell_2_2",
+      "toMapId": "cell_2_1",
+      "fromSide": "west",
+      "toSide": "east",
+      "fromPortal": {
+        "x": 24,
+        "y": 520
+      },
+      "toPortal": {
+        "x": 1000,
+        "y": 520
+      }
+    }
+  ],
+  "metadata": {
+    "offline": true,
+    "multiMap": true,
+    "grid": true,
+    "paletteHint": "精致国风手绘、完全正俯视、工笔重彩淡雅、宣纸底、统一光照"
+  },
+  "originalPrompt": ""
+}

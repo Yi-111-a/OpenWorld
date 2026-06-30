@@ -1,0 +1,28 @@
+{
+  "phase": "phase-13",
+  "command": "node generators/map/src/grid-world-pipeline.mjs --global-layout --output output/song-riverbank-global (deterministic) + npx vitest run test/grid-{slice,global-blueprint,terrain,clusters}.test.ts + npm run verify",
+  "cwd": "WorldX",
+  "utc": "2026-06-30T10:22:50.363Z",
+  "gitCommit": "0dfb09d2354ebff6af0c3726c84a727674784e82",
+  "gitShort": "0dfb09d",
+  "gitDirty": true,
+  "node": "v24.14.1",
+  "exitCode": 0,
+  "steps": [
+    {
+      "name": "global-layout-bundle(9maps/24edges/checkerboard0.117/comps1)",
+      "exitCode": 0
+    },
+    {
+      "name": "phase13-tests(4 files/43)",
+      "exitCode": 0
+    },
+    {
+      "name": "verify-offline(structure+trace+typecheck+460 tests)",
+      "exitCode": 0
+    }
+  ],
+  "artifacts": [
+    "verify-log.txt"
+  ]
+}

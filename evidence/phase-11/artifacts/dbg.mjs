@@ -1,0 +1,13 @@
+import { chromium } from "@playwright/test";
+const b = await chromium.launch({ headless:true, args:["--use-gl=swiftshader","--enable-unsafe-swiftshader"] });
+const p = await b.newPage({ viewport:{width:1280,height:800} });
+await p.goto("http://localhost:3200/",{waitUntil:"domcontentloaded",timeout:30000});
+await p.waitForSelector("canvas",{timeout:30000});
+await p.waitForTimeout(3500);
+const tids = await p.evaluate(()=>[...document.querySelectorAll("[data-testid]")].map(e=>e.getAttribute("data-testid")).filter(t=>/world-map|system|menu|travel/.test(t)));
+console.log("testids:", JSON.stringify(tids));
+const api = await p.evaluate(async ()=>{ try{ const r=await fetch("/api/map"); return {status:r.status, body:(await r.text()).slice(0,300)}; }catch(e){return {err:e.message};} });
+console.log("/api/map:", JSON.stringify(api));
+const api2 = await p.evaluate(async ()=>{ try{ const r=await fetch("/api/maps"); return {status:r.status, body:(await r.text()).slice(0,300)}; }catch(e){return {err:e.message};} });
+console.log("/api/maps:", JSON.stringify(api2));
+await b.close();

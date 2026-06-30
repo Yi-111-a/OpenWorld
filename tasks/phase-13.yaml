@@ -1,0 +1,99 @@
+phase: phase-13
+tasks:
+  - id: TASK-P13-001
+    title: 全局 Blueprint（连续世界坐标 + POI/MST+回环道路/Catmull-Rom 分级/偏心广场）+ world↔tile + 确定性切片
+    status: done
+    requirements: [WX-GEN-REQ-012]
+    acceptanceCriteria: [WX-GEN-AC-012]
+    allowedPaths: ["generators/map/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**", "orchestrator/**"]
+    inputs: [spec/013-phase-global-blueprint.md, docs/adr/ADR-0013-global-blueprint.md]
+    outputs: [generators/map/src/grid-global-blueprint.mjs, generators/map/src/grid-slice.mjs, test/grid-global-blueprint.test.ts, test/grid-slice.test.ts]
+    commands: [npm test]
+    evidence: [grid-global-blueprint-test, grid-slice-test]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P13-002
+    title: portal 由道路穿越边界派生 + 选择性邻接 + 显式多门可玩 bundle（buildGlobalMapDesign/writeGlobalWorld）
+    status: done
+    requirements: [WX-MAP-REQ-016]
+    acceptanceCriteria: [WX-MAP-AC-016]
+    allowedPaths: ["generators/map/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**", "orchestrator/**"]
+    inputs: [spec/013-phase-global-blueprint.md, docs/adr/ADR-0013-global-blueprint.md]
+    outputs: [generators/map/src/grid-slice.mjs, generators/map/src/grid-world-bundle.mjs, test/grid-slice.test.ts, test/grid-global-blueprint.test.ts]
+    commands: [npm test]
+    evidence: [grid-slice-test, grid-global-blueprint-test]
+    dependsOn: [TASK-P13-001]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P13-003
+    title: 全局地形 mask（value-noise/fbm 画 河/湖/林/花田，跨 tile、不规则、clearAroundRoads 不堵路）
+    status: done
+    requirements: [WX-GEN-REQ-013]
+    acceptanceCriteria: [WX-GEN-AC-013]
+    allowedPaths: ["generators/map/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**", "orchestrator/**"]
+    inputs: [spec/013-phase-global-blueprint.md]
+    outputs: [generators/map/src/grid-terrain.mjs, test/grid-terrain.test.ts]
+    commands: [npm test]
+    evidence: [grid-terrain-test]
+    dependsOn: [TASK-P13-001]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P13-004
+    title: 全局布局评分 reviewGlobalLayout（checkerboardScore/centeredPortalRatio/roadAxisDominance/tileBoundaryRoadRatio/enabledAdjacencyRatio/loopCount，量化去棋盘门）
+    status: done
+    requirements: [WX-GEN-REQ-014]
+    acceptanceCriteria: [WX-GEN-AC-014]
+    allowedPaths: ["generators/map/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**", "orchestrator/**"]
+    inputs: [spec/013-phase-global-blueprint.md]
+    outputs: [generators/map/src/grid-layout-review.mjs, test/grid-global-blueprint.test.ts]
+    commands: [npm test]
+    evidence: [grid-global-blueprint-test]
+    dependsOn: [TASK-P13-001]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P13-005
+    title: 建筑聚落 cluster（沿道路/水岸 frontage 成簇，复用 grid-rich scale bible + 内饰，单栋不跨 tile）
+    status: done
+    requirements: [WX-GEN-REQ-015]
+    acceptanceCriteria: [WX-GEN-AC-015]
+    allowedPaths: ["generators/map/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**", "orchestrator/**"]
+    inputs: [spec/013-phase-global-blueprint.md]
+    outputs: [generators/map/src/grid-clusters.mjs, test/grid-clusters.test.ts]
+    commands: [npm test]
+    evidence: [grid-clusters-test]
+    dependsOn: [TASK-P13-001, TASK-P13-003]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P13-006
+    title: 全局 blueprint 无缝上皮接线（grid-global-seamless-skin 复用 seam-core/overlap-template + CLI --global-layout，env 门控、可降级、不进 CI）
+    status: done
+    requirements: [WX-MAP-REQ-017]
+    acceptanceCriteria: [WX-MAP-AC-017]
+    allowedPaths: ["generators/map/src/**", "package.json", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**", "orchestrator/**"]
+    inputs: [spec/013-phase-global-blueprint.md, docs/adr/ADR-0013-global-blueprint.md]
+    outputs: [generators/map/src/grid-global-seamless-skin.mjs, generators/map/src/grid-world-pipeline.mjs]
+    commands: [npm run verify]
+    evidence: [grid-world-pipeline-global-offline]
+    dependsOn: [TASK-P13-001, TASK-P13-002]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P13-007
+    title: 生成并校验 evidence/phase-13 manifest → 把 5 个确定性 Requirement 升 verified（WX-MAP-REQ-017 实拍 env 门控维持 implemented）
+    status: done
+    requirements: [WX-GEN-REQ-012, WX-MAP-REQ-016, WX-GEN-REQ-013, WX-GEN-REQ-014, WX-GEN-REQ-015]
+    acceptanceCriteria: [WX-GEN-AC-012, WX-MAP-AC-016, WX-GEN-AC-013, WX-GEN-AC-014, WX-GEN-AC-015]
+    allowedPaths: ["evidence/phase-13/**", "harness/**"]
+    forbiddenPaths: ["generators/map/src/**", "client/src/**", "server/src/**", "orchestrator/**"]
+    inputs: [spec/013-phase-global-blueprint.md]
+    outputs: [evidence/phase-13]
+    commands: [npm run verify]
+    evidence: [phase-13-manifest]
+    dependsOn: [TASK-P13-001, TASK-P13-002, TASK-P13-003, TASK-P13-004, TASK-P13-006]
+    failurePolicy: stop-and-record

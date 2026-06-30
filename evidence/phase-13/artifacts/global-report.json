@@ -1,0 +1,487 @@
+{
+  "seed": 271828,
+  "n": 3,
+  "blk": 64,
+  "review": {
+    "connectivity": true,
+    "enabledAdjacencyRatio": 0.833,
+    "centeredPortalRatio": 0,
+    "roadAxisDominance": 0.083,
+    "tileBoundaryRoadRatio": 0.044,
+    "majorRoadCount": 4,
+    "secondaryRoadCount": 0,
+    "footpathCount": 8,
+    "loopCount": 2,
+    "crossTileRoad": 10,
+    "landmarkCount": 11,
+    "clusterCount": 13,
+    "portalCount": 12,
+    "checkerboardScore": 0.117,
+    "playabilityScore": 0.953,
+    "pass": true,
+    "issues": []
+  },
+  "connectivity": {
+    "walkableComponents": 1,
+    "walkableLargestFraction": 0.9188368055555556,
+    "tileTravelAllReachable": true,
+    "tileTravelUnreachable": [],
+    "portalCount": 12,
+    "contentTiles": [
+      "0,0",
+      "0,1",
+      "0,2",
+      "1,0",
+      "1,1",
+      "1,2",
+      "2,0",
+      "2,1",
+      "2,2"
+    ],
+    "sealedPockets": 1,
+    "linkedCells": 16
+  },
+  "pois": [
+    {
+      "id": "poi0",
+      "x": 75,
+      "y": 129,
+      "kind": "commercial",
+      "priority": 3
+    },
+    {
+      "id": "poi1",
+      "x": 147,
+      "y": 20,
+      "kind": "residential",
+      "priority": 2
+    },
+    {
+      "id": "poi2",
+      "x": 77,
+      "y": 8,
+      "kind": "workshop",
+      "priority": 1
+    },
+    {
+      "id": "poi3",
+      "x": 176,
+      "y": 137,
+      "kind": "garden",
+      "priority": 1
+    },
+    {
+      "id": "poi4",
+      "x": 141,
+      "y": 165,
+      "kind": "market",
+      "priority": 1
+    },
+    {
+      "id": "poi5",
+      "x": 163,
+      "y": 52,
+      "kind": "commercial",
+      "priority": 1
+    },
+    {
+      "id": "poi6",
+      "x": 28,
+      "y": 27,
+      "kind": "garden",
+      "priority": 1
+    },
+    {
+      "id": "poi7",
+      "x": 43,
+      "y": 91,
+      "kind": "garden",
+      "priority": 1
+    },
+    {
+      "id": "poi8",
+      "x": 91,
+      "y": 100,
+      "kind": "garden",
+      "priority": 1
+    },
+    {
+      "id": "poi9",
+      "x": 175,
+      "y": 96,
+      "kind": "village",
+      "priority": 1
+    },
+    {
+      "id": "poi10",
+      "x": 38,
+      "y": 172,
+      "kind": "residential",
+      "priority": 1
+    }
+  ],
+  "roads": [
+    {
+      "a": 0,
+      "b": 8,
+      "cls": "main",
+      "half": 3,
+      "points": 49
+    },
+    {
+      "a": 8,
+      "b": 7,
+      "cls": "footpath",
+      "half": 1,
+      "points": 73
+    },
+    {
+      "a": 0,
+      "b": 10,
+      "cls": "main",
+      "half": 3,
+      "points": 85
+    },
+    {
+      "a": 7,
+      "b": 6,
+      "cls": "footpath",
+      "half": 1,
+      "points": 97
+    },
+    {
+      "a": 6,
+      "b": 2,
+      "cls": "footpath",
+      "half": 1,
+      "points": 79
+    },
+    {
+      "a": 2,
+      "b": 1,
+      "cls": "footpath",
+      "half": 1,
+      "points": 106
+    },
+    {
+      "a": 1,
+      "b": 5,
+      "cls": "footpath",
+      "half": 1,
+      "points": 52
+    },
+    {
+      "a": 5,
+      "b": 9,
+      "cls": "footpath",
+      "half": 1,
+      "points": 67
+    },
+    {
+      "a": 9,
+      "b": 3,
+      "cls": "footpath",
+      "half": 1,
+      "points": 61
+    },
+    {
+      "a": 3,
+      "b": 4,
+      "cls": "footpath",
+      "half": 1,
+      "points": 67
+    },
+    {
+      "a": 0,
+      "b": 7,
+      "cls": "main",
+      "half": 3,
+      "points": 73
+    },
+    {
+      "a": 0,
+      "b": 4,
+      "cls": "main",
+      "half": 3,
+      "points": 112
+    }
+  ],
+  "portals": [
+    {
+      "aRow": 0,
+      "aCol": 0,
+      "bRow": 0,
+      "bCol": 1,
+      "aDir": "E",
+      "aLocal": {
+        "x": 63,
+        "y": 13
+      },
+      "bLocal": {
+        "x": 0,
+        "y": 13
+      },
+      "world": {
+        "x": 64,
+        "y": 13
+      },
+      "width": 3,
+      "aSide": "east",
+      "bSide": "west",
+      "bDir": "W"
+    },
+    {
+      "aRow": 1,
+      "aCol": 0,
+      "bRow": 1,
+      "bCol": 1,
+      "aDir": "E",
+      "aLocal": {
+        "x": 63,
+        "y": 25
+      },
+      "bLocal": {
+        "x": 0,
+        "y": 25
+      },
+      "world": {
+        "x": 64,
+        "y": 89
+      },
+      "width": 3,
+      "aSide": "east",
+      "bSide": "west",
+      "bDir": "W"
+    },
+    {
+      "aRow": 1,
+      "aCol": 0,
+      "bRow": 1,
+      "bCol": 1,
+      "aDir": "E",
+      "aLocal": {
+        "x": 63,
+        "y": 62
+      },
+      "bLocal": {
+        "x": 0,
+        "y": 62
+      },
+      "world": {
+        "x": 64,
+        "y": 126
+      },
+      "width": 3,
+      "aSide": "east",
+      "bSide": "west",
+      "bDir": "W"
+    },
+    {
+      "aRow": 2,
+      "aCol": 0,
+      "bRow": 2,
+      "bCol": 1,
+      "aDir": "E",
+      "aLocal": {
+        "x": 63,
+        "y": 1
+      },
+      "bLocal": {
+        "x": 0,
+        "y": 1
+      },
+      "world": {
+        "x": 64,
+        "y": 129
+      },
+      "width": 4,
+      "aSide": "east",
+      "bSide": "west",
+      "bDir": "W"
+    },
+    {
+      "aRow": 2,
+      "aCol": 0,
+      "bRow": 2,
+      "bCol": 1,
+      "aDir": "E",
+      "aLocal": {
+        "x": 63,
+        "y": 21
+      },
+      "bLocal": {
+        "x": 0,
+        "y": 21
+      },
+      "world": {
+        "x": 64,
+        "y": 149
+      },
+      "width": 7,
+      "aSide": "east",
+      "bSide": "west",
+      "bDir": "W"
+    },
+    {
+      "aRow": 0,
+      "aCol": 1,
+      "bRow": 0,
+      "bCol": 2,
+      "aDir": "E",
+      "aLocal": {
+        "x": 63,
+        "y": 0
+      },
+      "bLocal": {
+        "x": 0,
+        "y": 0
+      },
+      "world": {
+        "x": 128,
+        "y": 0
+      },
+      "width": 2,
+      "aSide": "east",
+      "bSide": "west",
+      "bDir": "W"
+    },
+    {
+      "aRow": 2,
+      "aCol": 1,
+      "bRow": 2,
+      "bCol": 2,
+      "aDir": "E",
+      "aLocal": {
+        "x": 63,
+        "y": 16
+      },
+      "bLocal": {
+        "x": 0,
+        "y": 16
+      },
+      "world": {
+        "x": 128,
+        "y": 144
+      },
+      "width": 7,
+      "aSide": "east",
+      "bSide": "west",
+      "bDir": "W"
+    },
+    {
+      "aRow": 0,
+      "aCol": 0,
+      "bRow": 1,
+      "bCol": 0,
+      "aDir": "S",
+      "aLocal": {
+        "x": 27,
+        "y": 63
+      },
+      "bLocal": {
+        "x": 27,
+        "y": 0
+      },
+      "world": {
+        "x": 27,
+        "y": 64
+      },
+      "width": 3,
+      "aSide": "south",
+      "bSide": "north",
+      "bDir": "N"
+    },
+    {
+      "aRow": 0,
+      "aCol": 2,
+      "bRow": 1,
+      "bCol": 2,
+      "aDir": "S",
+      "aLocal": {
+        "x": 47,
+        "y": 63
+      },
+      "bLocal": {
+        "x": 47,
+        "y": 0
+      },
+      "world": {
+        "x": 175,
+        "y": 64
+      },
+      "width": 3,
+      "aSide": "south",
+      "bSide": "north",
+      "bDir": "N"
+    },
+    {
+      "aRow": 1,
+      "aCol": 0,
+      "bRow": 2,
+      "bCol": 0,
+      "aDir": "S",
+      "aLocal": {
+        "x": 59,
+        "y": 63
+      },
+      "bLocal": {
+        "x": 59,
+        "y": 0
+      },
+      "world": {
+        "x": 59,
+        "y": 128
+      },
+      "width": 8,
+      "aSide": "south",
+      "bSide": "north",
+      "bDir": "N"
+    },
+    {
+      "aRow": 1,
+      "aCol": 1,
+      "bRow": 2,
+      "bCol": 1,
+      "aDir": "S",
+      "aLocal": {
+        "x": 7,
+        "y": 63
+      },
+      "bLocal": {
+        "x": 7,
+        "y": 0
+      },
+      "world": {
+        "x": 71,
+        "y": 128
+      },
+      "width": 15,
+      "aSide": "south",
+      "bSide": "north",
+      "bDir": "N"
+    },
+    {
+      "aRow": 1,
+      "aCol": 2,
+      "bRow": 2,
+      "bCol": 2,
+      "aDir": "S",
+      "aLocal": {
+        "x": 52,
+        "y": 63
+      },
+      "bLocal": {
+        "x": 52,
+        "y": 0
+      },
+      "world": {
+        "x": 180,
+        "y": 128
+      },
+      "width": 2,
+      "aSide": "south",
+      "bSide": "north",
+      "bDir": "N"
+    }
+  ]
+}

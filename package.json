@@ -14,6 +14,7 @@
     "compare:models": "node scripts/compare-models.mjs",
     "demo:region-overlay": "node generators/map/src/demo-region-overlay.mjs",
     "generate:map": "node generators/map/src/index.mjs",
+    "map:grid-world": "node generators/map/src/grid-world-pipeline.mjs",
     "generate:character": "node generators/character/src/index.mjs",
     "test": "vitest run",
     "test:watch": "vitest",

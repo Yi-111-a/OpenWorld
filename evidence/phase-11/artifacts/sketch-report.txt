@@ -1,0 +1,16 @@
+[grid-world] 北宋汴京 — 3×3 格:
+  (0,0) 金水门 [courtyard_building] ⇿ ES
+  (0,1) 御街市集 [plaza_pavilion] ⇿ WES
+  (0,2) 樊楼酒肆 [courtyard_building] ⇿ WS
+  (1,0) 金明池 [water_feature] ⇿ NES
+  (1,1) 州桥夜市 [plaza_pavilion] ⇿ NSEW
+  (1,2) 相国寺 [courtyard_building] ⇿ NWS
+  (2,0) 汴河码头 [path_garden] ⇿ NE
+  (2,1) 勾栏瓦舍 [plaza_pavilion] ⇿ NWE
+  (2,2) 艮岳园林 [flower_garden] ⇿ NW
+[grid-world] 传送口 24; 阻挡 9%
+[grid-world] 传送口图: 9 格 / 12 边 → ✓ 全连通(每格可达)
+[grid-world] -> evidence/phase-11/artifacts (grid-sketch.png + 9 块)
+世界: 北宋汴京 | 图数: 9 | mapGraph 有向边: 24
+图: cell_0_0(金水门), cell_0_1(御街市集), cell_0_2(樊楼酒肆), cell_1_0(金明池), cell_1_1(州桥夜市), cell_1_2(相国寺), cell_2_0(汴河码头), cell_2_1(勾栏瓦舍), cell_2_2(艮岳园林)
+样例边: {"fromMapId":"cell_0_0","toMapId":"cell_0_1","fromSide":"east","toSide":"west","fromPortal":{"x":1000,"y":520},"toPortal":{"x":24,"y":520}}

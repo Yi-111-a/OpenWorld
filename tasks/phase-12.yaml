@@ -1,0 +1,57 @@
+phase: phase-12
+tasks:
+  - id: TASK-P12-001
+    title: 富集内容 schema + CONTENT_BUDGETS_V2(12 kind) + 确定性补全（向后兼容旧 design）
+    status: done
+    requirements: [WX-GEN-REQ-009]
+    acceptanceCriteria: [WX-GEN-AC-009]
+    allowedPaths: ["generators/map/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**", "orchestrator/**"]
+    inputs: [spec/012-phase-grid-rich-pixel.md, docs/adr/ADR-0012-grid-rich-pixel-seamless.md]
+    outputs: [generators/map/src/grid-rich.mjs, generators/map/src/grid-content.mjs, test/grid-world-content.test.ts]
+    commands: [npm test]
+    evidence: [grid-world-content-test]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P12-002
+    title: 确定性 14 步布局 + 切顶内饰 preset×12 + 可玩性评分（建筑≥12×10、入口/互动/portal 可达、硬门）
+    status: done
+    requirements: [WX-GEN-REQ-010]
+    acceptanceCriteria: [WX-GEN-AC-010]
+    allowedPaths: ["generators/map/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**", "orchestrator/**"]
+    inputs: [spec/012-phase-grid-rich-pixel.md]
+    outputs: [generators/map/src/grid-rich.mjs, generators/map/src/grid-world.mjs, test/grid-world-layout.test.ts]
+    commands: [npm test]
+    evidence: [grid-world-layout-test]
+    dependsOn: [TASK-P12-001]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P12-003
+    title: FrameRonin 共享无缝核（seam-core 纯几何/掩码 + overlap-template sharp + 受保护像素恢复，2×2 零回归）
+    status: done
+    requirements: [WX-MAP-REQ-015]
+    acceptanceCriteria: [WX-MAP-AC-015]
+    allowedPaths: ["generators/map/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**", "orchestrator/**"]
+    inputs: [spec/012-phase-grid-rich-pixel.md, docs/adr/ADR-0012-grid-rich-pixel-seamless.md]
+    outputs: [generators/map/src/seam-core.mjs, generators/map/src/overlap-template.mjs, test/overlap-template.test.ts, test/protected-pixels.test.ts]
+    commands: [npm test]
+    evidence: [overlap-template-test, protected-pixels-test]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P12-004
+    title: 像素 Style Bible + 像素出皮提示词 + 无缝出皮编排 + 一体化 CLI（真实出图 env 门控、可降级）
+    status: done
+    requirements: [WX-GEN-REQ-011]
+    acceptanceCriteria: [WX-GEN-AC-011]
+    allowedPaths: ["generators/map/src/**", "generators/map/prompts/**", "package.json", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**", "orchestrator/**"]
+    inputs: [spec/012-phase-grid-rich-pixel.md]
+    outputs: [generators/map/src/grid-style.mjs, generators/map/prompts/grid-world-skin.md, generators/map/src/grid-world-seamless-skin.mjs, generators/map/src/grid-world-pipeline.mjs, test/grid-style.test.ts]
+    commands: [npm run verify]
+    evidence: [grid-style-test, grid-world-pipeline-offline]
+    dependsOn: [TASK-P12-001, TASK-P12-002, TASK-P12-003]
+    failurePolicy: stop-and-record

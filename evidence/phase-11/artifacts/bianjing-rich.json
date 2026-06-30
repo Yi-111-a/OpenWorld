@@ -1,0 +1,12 @@
+{ "worldName":"北宋汴京", "seed":271828, "paletteHint":"高清正俯视像素风、切顶内饰、统一光照",
+  "cells":[
+    {"row":0,"col":0,"area":"官署前街","kind":"temple","connects":["E","S"]},
+    {"row":0,"col":1,"area":"御街市集","kind":"market","connects":["W","E","S"]},
+    {"row":0,"col":2,"area":"樊楼酒肆","kind":"commercial","connects":["W","S"]},
+    {"row":1,"col":0,"area":"金明池","kind":"garden","connects":["N","E","S"]},
+    {"row":1,"col":1,"area":"州桥夜市","kind":"market","connects":["N","S","E","W"]},
+    {"row":1,"col":2,"area":"铁匠工坊","kind":"workshop","connects":["N","W","S"]},
+    {"row":2,"col":0,"area":"汴河码头","kind":"port","connects":["N","E"]},
+    {"row":2,"col":1,"area":"居民坊","kind":"residential","connects":["N","W","E"]},
+    {"row":2,"col":2,"area":"艮岳园林","kind":"palace","connects":["N","W"]}
+  ] }

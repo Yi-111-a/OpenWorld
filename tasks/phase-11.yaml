@@ -1,0 +1,43 @@
+phase: phase-11
+tasks:
+  - id: TASK-P11-001
+    title: 区域内容预算 + 富集确定性布局（建筑/亭榭/摊位/装饰，新 tile STALL/PROP，确定性、主路不被堵）
+    status: done
+    requirements: [WX-GEN-REQ-007]
+    acceptanceCriteria: [WX-GEN-AC-007]
+    allowedPaths: ["generators/map/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**", "orchestrator/**"]
+    inputs: [spec/011-phase-grid-content-bundle.md, docs/grid-world-content-and-bundle.md, docs/adr/ADR-0011-grid-content-and-bundle.md]
+    outputs: [generators/map/src/grid-content.mjs, generators/map/src/grid-world.mjs, test/grid-content.test.ts]
+    commands: [npm test]
+    evidence: [grid-content-test]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P11-002
+    title: 内容密度校验（覆盖率 / 子区填充 / 格内可走连通，量化、正负向、可进 CI）
+    status: done
+    requirements: [WX-GEN-REQ-008]
+    acceptanceCriteria: [WX-GEN-AC-008]
+    allowedPaths: ["generators/map/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**", "orchestrator/**"]
+    inputs: [spec/011-phase-grid-content-bundle.md]
+    outputs: [generators/map/src/grid-content.mjs, test/grid-content.test.ts]
+    commands: [npm test]
+    evidence: [grid-content-test]
+    dependsOn: [TASK-P11-001]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P11-003
+    title: grid → 可玩多图 bundle 桥（每格一图 + connects→mapGraph 双向边 + 传送口落可走中点，同形可加载）
+    status: done
+    requirements: [WX-MAP-REQ-014]
+    acceptanceCriteria: [WX-MAP-AC-014]
+    allowedPaths: ["generators/map/src/**", "**/*.test.ts"]
+    forbiddenPaths: ["client/src/**", "server/src/**", "orchestrator/**"]
+    inputs: [spec/011-phase-grid-content-bundle.md, docs/adr/ADR-0011-grid-content-and-bundle.md]
+    outputs: [generators/map/src/grid-world-bundle.mjs, test/grid-world-bundle.test.ts]
+    commands: [npm run verify]
+    evidence: [grid-world-bundle-test]
+    dependsOn: [TASK-P11-001]
+    failurePolicy: stop-and-record

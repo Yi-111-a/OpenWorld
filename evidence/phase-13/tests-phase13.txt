@@ -1,0 +1,9 @@
+
+ RUN  v4.1.9 C:/Users/yiyin/Desktop/openworld/WorldX
+
+
+ Test Files  4 passed (4)
+      Tests  43 passed (43)
+   Start at  18:21:40
+   Duration  1.29s (transform 160ms, setup 0ms, import 326ms, tests 242ms, environment 0ms)
+

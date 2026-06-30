@@ -1,0 +1,1124 @@
+{
+  "worldName": "宋代风格的河岸城镇：主商业街沿河",
+  "worldDescription": "宋代风格的河岸城镇：主商业街沿河弯曲延伸，中心市场位于河湾附近，北侧居民院落，东北铁匠工坊，西侧森林小径通往水榭，南侧花园和仓储院",
+  "worldSocialContext": "",
+  "contentLanguage": "zh",
+  "scene": {
+    "sceneType": "open",
+    "startTime": "08:00",
+    "tickDurationMinutes": 15,
+    "maxTicks": null,
+    "displayFormat": "modern",
+    "description": "宋代风格的河岸城镇：主商业街沿河弯曲延伸，中心市场位于河湾附近，北侧居民院落，东北铁匠工坊，西侧森林小径通往水榭，南侧花园和仓储院",
+    "multiDay": {
+      "enabled": false,
+      "endOfDayText": "",
+      "newDayText": "",
+      "nextDayStartTime": "08:00"
+    }
+  },
+  "worldActions": [],
+  "maps": [
+    {
+      "id": "cell_0_0",
+      "name": "园林",
+      "locations": [
+        {
+          "id": "main_area",
+          "name": "园林",
+          "description": "",
+          "adjacentLocations": [
+            "cell_0_0_b0"
+          ],
+          "objects": []
+        },
+        {
+          "id": "cell_0_0_b0",
+          "name": "园林·屋1",
+          "description": "",
+          "adjacentLocations": [
+            "main_area"
+          ],
+          "objects": []
+        }
+      ],
+      "mainAreaPoints": [
+        {
+          "id": "point_0",
+          "name": "point_0",
+          "x": 616,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_1",
+          "name": "point_1",
+          "x": 456,
+          "y": 456,
+          "adjacentPointIds": []
+        }
+      ],
+      "worldSize": {
+        "width": 1024,
+        "height": 1024,
+        "tileSize": 16,
+        "gridWidth": 64,
+        "gridHeight": 64
+      },
+      "assets": {
+        "tmj": "map/cell_0_0/06-final.tmj",
+        "background": "map/cell_0_0/06-background.png",
+        "walkableGrid": "map/cell_0_0/05-walkable-grid.json"
+      },
+      "interactionAnchors": [
+        {
+          "id": "poi6-b1",
+          "type": "shop",
+          "x": 360,
+          "y": 344
+        }
+      ]
+    },
+    {
+      "id": "cell_0_1",
+      "name": "工坊",
+      "locations": [
+        {
+          "id": "main_area",
+          "name": "工坊",
+          "description": "",
+          "adjacentLocations": [
+            "cell_0_1_b0"
+          ],
+          "objects": []
+        },
+        {
+          "id": "cell_0_1_b0",
+          "name": "工坊·屋1",
+          "description": "",
+          "adjacentLocations": [
+            "main_area"
+          ],
+          "objects": []
+        }
+      ],
+      "mainAreaPoints": [
+        {
+          "id": "point_0",
+          "name": "point_0",
+          "x": 296,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_1",
+          "name": "point_1",
+          "x": 456,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_2",
+          "name": "point_2",
+          "x": 616,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_3",
+          "name": "point_3",
+          "x": 296,
+          "y": 296,
+          "adjacentPointIds": []
+        }
+      ],
+      "worldSize": {
+        "width": 1024,
+        "height": 1024,
+        "tileSize": 16,
+        "gridWidth": 64,
+        "gridHeight": 64
+      },
+      "assets": {
+        "tmj": "map/cell_0_1/06-final.tmj",
+        "background": "map/cell_0_1/06-background.png",
+        "walkableGrid": "map/cell_0_1/05-walkable-grid.json"
+      },
+      "interactionAnchors": [
+        {
+          "id": "poi2-b1",
+          "type": "shop",
+          "x": 360,
+          "y": 200
+        }
+      ]
+    },
+    {
+      "id": "cell_0_2",
+      "name": "商街",
+      "locations": [
+        {
+          "id": "main_area",
+          "name": "商街",
+          "description": "",
+          "adjacentLocations": [
+            "cell_0_2_b0",
+            "cell_0_2_b1",
+            "cell_0_2_b2",
+            "cell_0_2_b3"
+          ],
+          "objects": []
+        },
+        {
+          "id": "cell_0_2_b0",
+          "name": "商街·屋1",
+          "description": "",
+          "adjacentLocations": [
+            "main_area"
+          ],
+          "objects": []
+        },
+        {
+          "id": "cell_0_2_b1",
+          "name": "商街·屋2",
+          "description": "",
+          "adjacentLocations": [
+            "main_area"
+          ],
+          "objects": []
+        },
+        {
+          "id": "cell_0_2_b2",
+          "name": "商街·屋3",
+          "description": "",
+          "adjacentLocations": [
+            "main_area"
+          ],
+          "objects": []
+        },
+        {
+          "id": "cell_0_2_b3",
+          "name": "商街·屋4",
+          "description": "",
+          "adjacentLocations": [
+            "main_area"
+          ],
+          "objects": []
+        }
+      ],
+      "mainAreaPoints": [
+        {
+          "id": "point_0",
+          "name": "point_0",
+          "x": 136,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_1",
+          "name": "point_1",
+          "x": 296,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_2",
+          "name": "point_2",
+          "x": 136,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_3",
+          "name": "point_3",
+          "x": 456,
+          "y": 776,
+          "adjacentPointIds": []
+        }
+      ],
+      "worldSize": {
+        "width": 1024,
+        "height": 1024,
+        "tileSize": 16,
+        "gridWidth": 64,
+        "gridHeight": 64
+      },
+      "assets": {
+        "tmj": "map/cell_0_2/06-final.tmj",
+        "background": "map/cell_0_2/06-background.png",
+        "walkableGrid": "map/cell_0_2/05-walkable-grid.json"
+      },
+      "interactionAnchors": [
+        {
+          "id": "poi1-b1",
+          "type": "shop",
+          "x": 168,
+          "y": 376
+        },
+        {
+          "id": "poi1-b2",
+          "type": "enter",
+          "x": 440,
+          "y": 296
+        },
+        {
+          "id": "poi1-lm3",
+          "type": "inspect",
+          "x": 312,
+          "y": 456
+        },
+        {
+          "id": "poi5-b6",
+          "type": "shop",
+          "x": 648,
+          "y": 664
+        },
+        {
+          "id": "poi5-st7",
+          "type": "shop",
+          "x": 440,
+          "y": 952
+        },
+        {
+          "id": "poi5-st8",
+          "type": "shop",
+          "x": 472,
+          "y": 728
+        },
+        {
+          "id": "poi5-b9",
+          "type": "shop",
+          "x": 504,
+          "y": 808
+        }
+      ]
+    },
+    {
+      "id": "cell_1_0",
+      "name": "园林",
+      "locations": [
+        {
+          "id": "main_area",
+          "name": "园林",
+          "description": "",
+          "adjacentLocations": [
+            "cell_1_0_b0"
+          ],
+          "objects": []
+        },
+        {
+          "id": "cell_1_0_b0",
+          "name": "园林·屋1",
+          "description": "",
+          "adjacentLocations": [
+            "main_area"
+          ],
+          "objects": []
+        }
+      ],
+      "mainAreaPoints": [
+        {
+          "id": "point_0",
+          "name": "point_0",
+          "x": 456,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_1",
+          "name": "point_1",
+          "x": 776,
+          "y": 456,
+          "adjacentPointIds": []
+        }
+      ],
+      "worldSize": {
+        "width": 1024,
+        "height": 1024,
+        "tileSize": 16,
+        "gridWidth": 64,
+        "gridHeight": 64
+      },
+      "assets": {
+        "tmj": "map/cell_1_0/06-final.tmj",
+        "background": "map/cell_1_0/06-background.png",
+        "walkableGrid": "map/cell_1_0/05-walkable-grid.json"
+      },
+      "interactionAnchors": [
+        {
+          "id": "poi7-b1",
+          "type": "shop",
+          "x": 600,
+          "y": 472
+        }
+      ]
+    },
+    {
+      "id": "cell_1_1",
+      "name": "园林",
+      "locations": [
+        {
+          "id": "main_area",
+          "name": "园林",
+          "description": "",
+          "adjacentLocations": [
+            "cell_1_1_b0"
+          ],
+          "objects": []
+        },
+        {
+          "id": "cell_1_1_b0",
+          "name": "园林·屋1",
+          "description": "",
+          "adjacentLocations": [
+            "main_area"
+          ],
+          "objects": []
+        }
+      ],
+      "mainAreaPoints": [
+        {
+          "id": "point_0",
+          "name": "point_0",
+          "x": 136,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_1",
+          "name": "point_1",
+          "x": 296,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_2",
+          "name": "point_2",
+          "x": 456,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_3",
+          "name": "point_3",
+          "x": 296,
+          "y": 776,
+          "adjacentPointIds": []
+        }
+      ],
+      "worldSize": {
+        "width": 1024,
+        "height": 1024,
+        "tileSize": 16,
+        "gridWidth": 64,
+        "gridHeight": 64
+      },
+      "assets": {
+        "tmj": "map/cell_1_1/06-final.tmj",
+        "background": "map/cell_1_1/06-background.png",
+        "walkableGrid": "map/cell_1_1/05-walkable-grid.json"
+      },
+      "interactionAnchors": [
+        {
+          "id": "poi8-b1",
+          "type": "shop",
+          "x": 248,
+          "y": 552
+        }
+      ]
+    },
+    {
+      "id": "cell_1_2",
+      "name": "村落",
+      "locations": [
+        {
+          "id": "main_area",
+          "name": "村落",
+          "description": "",
+          "adjacentLocations": [],
+          "objects": []
+        }
+      ],
+      "mainAreaPoints": [
+        {
+          "id": "point_0",
+          "name": "point_0",
+          "x": 776,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_1",
+          "name": "point_1",
+          "x": 776,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_2",
+          "name": "point_2",
+          "x": 776,
+          "y": 776,
+          "adjacentPointIds": []
+        }
+      ],
+      "worldSize": {
+        "width": 1024,
+        "height": 1024,
+        "tileSize": 16,
+        "gridWidth": 64,
+        "gridHeight": 64
+      },
+      "assets": {
+        "tmj": "map/cell_1_2/06-final.tmj",
+        "background": "map/cell_1_2/06-background.png",
+        "walkableGrid": "map/cell_1_2/05-walkable-grid.json"
+      },
+      "interactionAnchors": [
+        {
+          "id": "poi9-lm1",
+          "type": "inspect",
+          "x": 632,
+          "y": 424
+        }
+      ]
+    },
+    {
+      "id": "cell_2_0",
+      "name": "居坊",
+      "locations": [
+        {
+          "id": "main_area",
+          "name": "居坊",
+          "description": "",
+          "adjacentLocations": [
+            "cell_2_0_b0",
+            "cell_2_0_b1",
+            "cell_2_0_b2"
+          ],
+          "objects": []
+        },
+        {
+          "id": "cell_2_0_b0",
+          "name": "居坊·屋1",
+          "description": "",
+          "adjacentLocations": [
+            "main_area"
+          ],
+          "objects": []
+        },
+        {
+          "id": "cell_2_0_b1",
+          "name": "居坊·屋2",
+          "description": "",
+          "adjacentLocations": [
+            "main_area"
+          ],
+          "objects": []
+        },
+        {
+          "id": "cell_2_0_b2",
+          "name": "居坊·屋3",
+          "description": "",
+          "adjacentLocations": [
+            "main_area"
+          ],
+          "objects": []
+        }
+      ],
+      "mainAreaPoints": [
+        {
+          "id": "point_0",
+          "name": "point_0",
+          "x": 776,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_1",
+          "name": "point_1",
+          "x": 616,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_2",
+          "name": "point_2",
+          "x": 616,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_3",
+          "name": "point_3",
+          "x": 776,
+          "y": 616,
+          "adjacentPointIds": []
+        }
+      ],
+      "worldSize": {
+        "width": 1024,
+        "height": 1024,
+        "tileSize": 16,
+        "gridWidth": 64,
+        "gridHeight": 64
+      },
+      "assets": {
+        "tmj": "map/cell_2_0/06-final.tmj",
+        "background": "map/cell_2_0/06-background.png",
+        "walkableGrid": "map/cell_2_0/05-walkable-grid.json"
+      },
+      "interactionAnchors": [
+        {
+          "id": "poi10-b1",
+          "type": "shop",
+          "x": 520,
+          "y": 696
+        },
+        {
+          "id": "poi10-b2",
+          "type": "enter",
+          "x": 712,
+          "y": 792
+        },
+        {
+          "id": "poi10-b3",
+          "type": "enter",
+          "x": 696,
+          "y": 648
+        },
+        {
+          "id": "poi10-lm4",
+          "type": "inspect",
+          "x": 488,
+          "y": 616
+        }
+      ]
+    },
+    {
+      "id": "cell_2_1",
+      "name": "商街",
+      "locations": [
+        {
+          "id": "main_area",
+          "name": "商街",
+          "description": "",
+          "adjacentLocations": [],
+          "objects": []
+        }
+      ],
+      "mainAreaPoints": [
+        {
+          "id": "point_0",
+          "name": "point_0",
+          "x": 136,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_1",
+          "name": "point_1",
+          "x": 136,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_2",
+          "name": "point_2",
+          "x": 296,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_3",
+          "name": "point_3",
+          "x": 776,
+          "y": 296,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_4",
+          "name": "point_4",
+          "x": 456,
+          "y": 456,
+          "adjacentPointIds": []
+        }
+      ],
+      "worldSize": {
+        "width": 1024,
+        "height": 1024,
+        "tileSize": 16,
+        "gridWidth": 64,
+        "gridHeight": 64
+      },
+      "assets": {
+        "tmj": "map/cell_2_1/06-final.tmj",
+        "background": "map/cell_2_1/06-background.png",
+        "walkableGrid": "map/cell_2_1/05-walkable-grid.json"
+      },
+      "interactionAnchors": [
+        {
+          "id": "fill-2-1",
+          "type": "inspect",
+          "x": 520,
+          "y": 552
+        }
+      ]
+    },
+    {
+      "id": "cell_2_2",
+      "name": "市集",
+      "locations": [
+        {
+          "id": "main_area",
+          "name": "市集",
+          "description": "",
+          "adjacentLocations": [
+            "cell_2_2_b0",
+            "cell_2_2_b1"
+          ],
+          "objects": []
+        },
+        {
+          "id": "cell_2_2_b0",
+          "name": "市集·屋1",
+          "description": "",
+          "adjacentLocations": [
+            "main_area"
+          ],
+          "objects": []
+        },
+        {
+          "id": "cell_2_2_b1",
+          "name": "市集·屋2",
+          "description": "",
+          "adjacentLocations": [
+            "main_area"
+          ],
+          "objects": []
+        }
+      ],
+      "mainAreaPoints": [
+        {
+          "id": "point_0",
+          "name": "point_0",
+          "x": 776,
+          "y": 136,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_1",
+          "name": "point_1",
+          "x": 136,
+          "y": 456,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_2",
+          "name": "point_2",
+          "x": 296,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_3",
+          "name": "point_3",
+          "x": 456,
+          "y": 616,
+          "adjacentPointIds": []
+        },
+        {
+          "id": "point_4",
+          "name": "point_4",
+          "x": 296,
+          "y": 776,
+          "adjacentPointIds": []
+        }
+      ],
+      "worldSize": {
+        "width": 1024,
+        "height": 1024,
+        "tileSize": 16,
+        "gridWidth": 64,
+        "gridHeight": 64
+      },
+      "assets": {
+        "tmj": "map/cell_2_2/06-final.tmj",
+        "background": "map/cell_2_2/06-background.png",
+        "walkableGrid": "map/cell_2_2/05-walkable-grid.json"
+      },
+      "interactionAnchors": [
+        {
+          "id": "poi3-b1",
+          "type": "shop",
+          "x": 824,
+          "y": 280
+        },
+        {
+          "id": "poi4-b6",
+          "type": "shop",
+          "x": 296,
+          "y": 680
+        },
+        {
+          "id": "poi4-st7",
+          "type": "shop",
+          "x": 280,
+          "y": 488
+        },
+        {
+          "id": "poi4-st8",
+          "type": "shop",
+          "x": 88,
+          "y": 680
+        }
+      ]
+    }
+  ],
+  "mapGraph": [
+    {
+      "fromMapId": "cell_0_0",
+      "toMapId": "cell_0_1",
+      "fromSide": "east",
+      "toSide": "west",
+      "fromPortal": {
+        "x": 1016,
+        "y": 216
+      },
+      "toPortal": {
+        "x": 8,
+        "y": 216
+      }
+    },
+    {
+      "fromMapId": "cell_0_1",
+      "toMapId": "cell_0_0",
+      "fromSide": "west",
+      "toSide": "east",
+      "fromPortal": {
+        "x": 8,
+        "y": 216
+      },
+      "toPortal": {
+        "x": 1016,
+        "y": 216
+      }
+    },
+    {
+      "fromMapId": "cell_1_0",
+      "toMapId": "cell_1_1",
+      "fromSide": "east",
+      "toSide": "west",
+      "fromPortal": {
+        "x": 1016,
+        "y": 408
+      },
+      "toPortal": {
+        "x": 8,
+        "y": 408
+      }
+    },
+    {
+      "fromMapId": "cell_1_1",
+      "toMapId": "cell_1_0",
+      "fromSide": "west",
+      "toSide": "east",
+      "fromPortal": {
+        "x": 8,
+        "y": 408
+      },
+      "toPortal": {
+        "x": 1016,
+        "y": 408
+      }
+    },
+    {
+      "fromMapId": "cell_1_0",
+      "toMapId": "cell_1_1",
+      "fromSide": "east",
+      "toSide": "west",
+      "fromPortal": {
+        "x": 1016,
+        "y": 1000
+      },
+      "toPortal": {
+        "x": 8,
+        "y": 1000
+      }
+    },
+    {
+      "fromMapId": "cell_1_1",
+      "toMapId": "cell_1_0",
+      "fromSide": "west",
+      "toSide": "east",
+      "fromPortal": {
+        "x": 8,
+        "y": 1000
+      },
+      "toPortal": {
+        "x": 1016,
+        "y": 1000
+      }
+    },
+    {
+      "fromMapId": "cell_2_0",
+      "toMapId": "cell_2_1",
+      "fromSide": "east",
+      "toSide": "west",
+      "fromPortal": {
+        "x": 1016,
+        "y": 24
+      },
+      "toPortal": {
+        "x": 8,
+        "y": 24
+      }
+    },
+    {
+      "fromMapId": "cell_2_1",
+      "toMapId": "cell_2_0",
+      "fromSide": "west",
+      "toSide": "east",
+      "fromPortal": {
+        "x": 8,
+        "y": 24
+      },
+      "toPortal": {
+        "x": 1016,
+        "y": 24
+      }
+    },
+    {
+      "fromMapId": "cell_2_0",
+      "toMapId": "cell_2_1",
+      "fromSide": "east",
+      "toSide": "west",
+      "fromPortal": {
+        "x": 1016,
+        "y": 344
+      },
+      "toPortal": {
+        "x": 8,
+        "y": 344
+      }
+    },
+    {
+      "fromMapId": "cell_2_1",
+      "toMapId": "cell_2_0",
+      "fromSide": "west",
+      "toSide": "east",
+      "fromPortal": {
+        "x": 8,
+        "y": 344
+      },
+      "toPortal": {
+        "x": 1016,
+        "y": 344
+      }
+    },
+    {
+      "fromMapId": "cell_0_1",
+      "toMapId": "cell_0_2",
+      "fromSide": "east",
+      "toSide": "west",
+      "fromPortal": {
+        "x": 1016,
+        "y": 8
+      },
+      "toPortal": {
+        "x": 8,
+        "y": 8
+      }
+    },
+    {
+      "fromMapId": "cell_0_2",
+      "toMapId": "cell_0_1",
+      "fromSide": "west",
+      "toSide": "east",
+      "fromPortal": {
+        "x": 8,
+        "y": 8
+      },
+      "toPortal": {
+        "x": 1016,
+        "y": 8
+      }
+    },
+    {
+      "fromMapId": "cell_2_1",
+      "toMapId": "cell_2_2",
+      "fromSide": "east",
+      "toSide": "west",
+      "fromPortal": {
+        "x": 1016,
+        "y": 264
+      },
+      "toPortal": {
+        "x": 8,
+        "y": 264
+      }
+    },
+    {
+      "fromMapId": "cell_2_2",
+      "toMapId": "cell_2_1",
+      "fromSide": "west",
+      "toSide": "east",
+      "fromPortal": {
+        "x": 8,
+        "y": 264
+      },
+      "toPortal": {
+        "x": 1016,
+        "y": 264
+      }
+    },
+    {
+      "fromMapId": "cell_0_0",
+      "toMapId": "cell_1_0",
+      "fromSide": "south",
+      "toSide": "north",
+      "fromPortal": {
+        "x": 440,
+        "y": 1016
+      },
+      "toPortal": {
+        "x": 440,
+        "y": 8
+      }
+    },
+    {
+      "fromMapId": "cell_1_0",
+      "toMapId": "cell_0_0",
+      "fromSide": "north",
+      "toSide": "south",
+      "fromPortal": {
+        "x": 440,
+        "y": 8
+      },
+      "toPortal": {
+        "x": 440,
+        "y": 1016
+      }
+    },
+    {
+      "fromMapId": "cell_0_2",
+      "toMapId": "cell_1_2",
+      "fromSide": "south",
+      "toSide": "north",
+      "fromPortal": {
+        "x": 760,
+        "y": 1016
+      },
+      "toPortal": {
+        "x": 760,
+        "y": 8
+      }
+    },
+    {
+      "fromMapId": "cell_1_2",
+      "toMapId": "cell_0_2",
+      "fromSide": "north",
+      "toSide": "south",
+      "fromPortal": {
+        "x": 760,
+        "y": 8
+      },
+      "toPortal": {
+        "x": 760,
+        "y": 1016
+      }
+    },
+    {
+      "fromMapId": "cell_1_0",
+      "toMapId": "cell_2_0",
+      "fromSide": "south",
+      "toSide": "north",
+      "fromPortal": {
+        "x": 952,
+        "y": 1016
+      },
+      "toPortal": {
+        "x": 952,
+        "y": 8
+      }
+    },
+    {
+      "fromMapId": "cell_2_0",
+      "toMapId": "cell_1_0",
+      "fromSide": "north",
+      "toSide": "south",
+      "fromPortal": {
+        "x": 952,
+        "y": 8
+      },
+      "toPortal": {
+        "x": 952,
+        "y": 1016
+      }
+    },
+    {
+      "fromMapId": "cell_1_1",
+      "toMapId": "cell_2_1",
+      "fromSide": "south",
+      "toSide": "north",
+      "fromPortal": {
+        "x": 120,
+        "y": 1016
+      },
+      "toPortal": {
+        "x": 120,
+        "y": 8
+      }
+    },
+    {
+      "fromMapId": "cell_2_1",
+      "toMapId": "cell_1_1",
+      "fromSide": "north",
+      "toSide": "south",
+      "fromPortal": {
+        "x": 120,
+        "y": 8
+      },
+      "toPortal": {
+        "x": 120,
+        "y": 1016
+      }
+    },
+    {
+      "fromMapId": "cell_1_2",
+      "toMapId": "cell_2_2",
+      "fromSide": "south",
+      "toSide": "north",
+      "fromPortal": {
+        "x": 840,
+        "y": 1016
+      },
+      "toPortal": {
+        "x": 840,
+        "y": 8
+      }
+    },
+    {
+      "fromMapId": "cell_2_2",
+      "toMapId": "cell_1_2",
+      "fromSide": "north",
+      "toSide": "south",
+      "fromPortal": {
+        "x": 840,
+        "y": 8
+      },
+      "toPortal": {
+        "x": 840,
+        "y": 1016
+      }
+    }
+  ],
+  "metadata": {
+    "offline": true,
+    "multiMap": true,
+    "grid": true,
+    "paletteHint": "宋代风格的河岸城镇：主商业街沿河弯曲延伸，中心市场位于河湾附近，北侧居民院落，东北铁匠工坊，西侧森林小径通往水榭，南侧花园和仓储院",
+    "global": true
+  },
+  "originalPrompt": "宋代风格的河岸城镇：主商业街沿河弯曲延伸，中心市场位于河湾附近，北侧居民院落，东北铁匠工坊，西侧森林小径通往水榭，南侧花园和仓储院"
+}

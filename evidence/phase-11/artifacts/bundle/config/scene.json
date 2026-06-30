@@ -1,0 +1,17 @@
+{
+  "sceneType": "open",
+  "startTime": "08:00",
+  "tickDurationMinutes": 15,
+  "maxTicks": null,
+  "displayFormat": "modern",
+  "description": "",
+  "multiDay": {
+    "enabled": false,
+    "endOfDayText": "",
+    "newDayText": "",
+    "nextDayStartTime": "08:00"
+  },
+  "worldName": "北宋汴京",
+  "worldDescription": "",
+  "characterCount": 0
+}

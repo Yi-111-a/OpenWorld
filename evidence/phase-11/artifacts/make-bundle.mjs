@@ -1,0 +1,11 @@
+import { readFileSync } from "fs";
+import { fileURLToPath } from "url";
+import { dirname, join } from "path";
+import { writeGridWorld } from "file:///C:/Users/yiyin/Desktop/openworld/WorldX/generators/map/src/grid-world-bundle.mjs";
+const here = dirname(fileURLToPath(import.meta.url));
+const design = JSON.parse(readFileSync(join(here, "design.json"), "utf8"));
+const out = join(here, "bundle");
+const { worldConfig, maps, mapGraph } = writeGridWorld(design, out);
+console.log("世界:", worldConfig.worldName, "| 图数:", maps.length, "| mapGraph 有向边:", mapGraph.length);
+console.log("图:", maps.map(m => `${m.id}(${m.name})`).join(", "));
+console.log("样例边:", JSON.stringify(mapGraph[0]));

@@ -1,0 +1,15 @@
+{
+  "worldName": "北宋汴京",
+  "paletteHint": "精致国风手绘、完全正俯视、工笔重彩淡雅、宣纸底、统一光照",
+  "cells": [
+    { "row": 0, "col": 0, "area": "金水门", "kind": "courtyard_building", "summary": "城门内的官署院落与排屋", "connects": ["E", "S"] },
+    { "row": 0, "col": 1, "area": "御街市集", "kind": "plaza_pavilion", "summary": "御街中心广场，牌坊、酒楼、密集摊位与货车", "connects": ["W", "E", "S"] },
+    { "row": 0, "col": 2, "area": "樊楼酒肆", "kind": "courtyard_building", "summary": "多进酒楼与茶肆院落", "connects": ["W", "S"] },
+    { "row": 1, "col": 0, "area": "金明池", "kind": "water_feature", "summary": "皇家水景，水榭与画舫", "connects": ["N", "E", "S"] },
+    { "row": 1, "col": 1, "area": "州桥夜市", "kind": "plaza_pavilion", "summary": "州桥畔夜市，食摊灯笼与瓦肆", "connects": ["N", "S", "E", "W"] },
+    { "row": 1, "col": 2, "area": "相国寺", "kind": "courtyard_building", "summary": "大相国寺殿宇与庙会摊", "connects": ["N", "W", "S"] },
+    { "row": 2, "col": 0, "area": "汴河码头", "kind": "path_garden", "summary": "汴河沿岸货栈步道与货箱", "connects": ["N", "E"] },
+    { "row": 2, "col": 1, "area": "勾栏瓦舍", "kind": "plaza_pavilion", "summary": "勾栏瓦舍娱乐区，戏台与摊贩", "connects": ["N", "W", "E"] },
+    { "row": 2, "col": 2, "area": "艮岳园林", "kind": "flower_garden", "summary": "皇家花苑，花圃太湖石", "connects": ["N", "W"] }
+  ]
+}

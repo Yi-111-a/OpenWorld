@@ -1,0 +1,3 @@
+phase-13 deterministic tests: 4 files / 43 passed.
+npm run verify: OK exit 0 (69 files / 460 tests, structure+trace-links+server/client typecheck green).
+sample output/song-riverbank-global: checkerboard 0.117, walkable components 1, 9 maps / 24 edges, 24/24 toPortal walkable.
