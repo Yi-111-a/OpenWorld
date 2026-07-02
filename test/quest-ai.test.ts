@@ -56,15 +56,22 @@ afterAll(() => {
   try { fs.rmSync(worldDir, { recursive: true, force: true }); } catch { /* best effort */ }
 });
 
-describe("resolveAiQuestPick（纯函数）", () => {
-  it("确定性选 id 字典序首个、排除自身委托、空则 null", () => {
+describe("resolveAiQuestPick（纯函数，WX-QUEST-REQ-009 分散接取）", () => {
+  it("按 fnv1a(aiId|questId) 升序分散选取：不同 AI 偏好互异、同一 AI 两次一致", () => {
+    // 构造哈希可分的 id：ai_2 → quest_a、ai_0 → quest_b（预先计算的确定性哈希序）。
     const offered = [
-      { id: "quest_b", giverId: "g1" },
-      { id: "quest_a", giverId: "g2" },
-      { id: "quest_c", giverId: "ai" },
+      { id: "quest_a", giverId: "g1" },
+      { id: "quest_b", giverId: "g2" },
     ];
-    expect(resolveAiQuestPick("ai", offered)).toBe("quest_a");
-    expect(resolveAiQuestPick("ai", offered)).toBe("quest_a"); // 两次一致
+    // 不同 AI 对同一 offered 列表产生分散偏好（非全员抢字典序首个）。
+    expect(resolveAiQuestPick("ai_2", offered)).toBe("quest_a");
+    expect(resolveAiQuestPick("ai_0", offered)).toBe("quest_b");
+    expect(resolveAiQuestPick("ai_2", offered)).not.toBe(resolveAiQuestPick("ai_0", offered));
+    // 同一 AI 两次调用结果一致（纯函数、确定性）。
+    expect(resolveAiQuestPick("ai_2", offered)).toBe(resolveAiQuestPick("ai_2", offered));
+  });
+
+  it("排除自身委托、空列表返回 null", () => {
     expect(resolveAiQuestPick("ai", [{ id: "quest_x", giverId: "ai" }])).toBeNull(); // 只有自身委托
     expect(resolveAiQuestPick("ai", [])).toBeNull();
   });

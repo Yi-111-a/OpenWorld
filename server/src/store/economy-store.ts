@@ -5,6 +5,27 @@
 
 import { getDb } from "./db.js";
 
+// WX-ECON-REQ-009 — vendor_stock 附加列 seed_qty（商贩每种货的**初始存量**，回补上限）。
+// 用 ALTER TABLE ADD COLUMN 兼容旧库；旧行 seed_qty 为 NULL → 首次 ensure 时回填为当前 qty
+// （把运行期存量当作初始存量，避免旧库突然大量回补）。幂等：列已存在 / 已回填即不动。
+let seedQtyEnsured = false;
+function ensureSeedQtyColumn(): void {
+  if (seedQtyEnsured) return;
+  const db = getDb();
+  const cols = db.prepare(`PRAGMA table_info(vendor_stock)`).all() as { name: string }[];
+  if (!cols.some((c) => c.name === "seed_qty")) {
+    db.exec(`ALTER TABLE vendor_stock ADD COLUMN seed_qty INTEGER DEFAULT NULL`);
+    // 旧库回填：NULL → 当前 qty（视当前存量为初始存量）。
+    db.exec(`UPDATE vendor_stock SET seed_qty = qty WHERE seed_qty IS NULL`);
+  }
+  seedQtyEnsured = true;
+}
+
+/** 供测试在关库/重开后复位列缓存（与 character-state-store 的 reset 惯例一致）。 */
+export function __resetSeedQtyCacheForTests(): void {
+  seedQtyEnsured = false;
+}
+
 export interface InventoryItemRow {
   id: string;
   ownerId: string;
@@ -106,19 +127,46 @@ export function removeInventoryItem(ownerId: string, name: string, kind: string,
 
 // ---- 商贩存量（vendor_stock）----
 
-/** 仅在该 npc 尚无任何货时播种（已存在则不动 → 重启恢复运行期存量）。 */
+/** 仅在该 npc 尚无任何货时播种（已存在则不动 → 重启恢复运行期存量）。seed_qty 写入初始 qty。 */
 export function seedVendor(npcId: string, occupation: string, goods: VendorGoodRow[]): void {
+  ensureSeedQtyColumn();
   const db = getDb();
   const has = db.prepare(`SELECT 1 FROM vendor_stock WHERE npc_id = ? LIMIT 1`).get(npcId);
   if (has) return;
   const insert = db.prepare(
-    `INSERT OR IGNORE INTO vendor_stock (npc_id, good_id, name, kind, unit_price, qty, occupation)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT OR IGNORE INTO vendor_stock (npc_id, good_id, name, kind, unit_price, qty, occupation, seed_qty)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const tx = db.transaction((rows: VendorGoodRow[]) => {
-    for (const g of rows) insert.run(npcId, g.goodId, g.name, g.kind, g.unitPrice, g.qty, occupation);
+    for (const g of rows) insert.run(npcId, g.goodId, g.name, g.kind, g.unitPrice, g.qty, occupation, g.qty);
   });
   tx(goods);
+}
+
+export interface VendorRestockRow {
+  npcId: string;
+  goodId: string;
+  qty: number;
+  seedQty: number | null;
+}
+
+/** WX-ECON-REQ-009 — 所有商贩每种货的 (npcId, goodId, qty, seedQty)（供补货服务遍历）。 */
+export function getAllVendorStock(): VendorRestockRow[] {
+  ensureSeedQtyColumn();
+  return (
+    getDb()
+      .prepare(`SELECT npc_id, good_id, qty, seed_qty FROM vendor_stock ORDER BY npc_id, rowid`)
+      .all() as Array<{ npc_id: string; good_id: string; qty: number; seed_qty: number | null }>
+  ).map((r) => ({ npcId: r.npc_id, goodId: r.good_id, qty: r.qty, seedQty: r.seed_qty }));
+}
+
+/** 读取单个商贩某货的初始存量（seed_qty）；无行返回 null。 */
+export function getVendorSeedQty(npcId: string, goodId: string): number | null {
+  ensureSeedQtyColumn();
+  const row = getDb()
+    .prepare(`SELECT seed_qty FROM vendor_stock WHERE npc_id = ? AND good_id = ?`)
+    .get(npcId, goodId) as { seed_qty: number | null } | undefined;
+  return row ? row.seed_qty : null;
 }
 
 export function hasVendor(npcId: string): boolean {

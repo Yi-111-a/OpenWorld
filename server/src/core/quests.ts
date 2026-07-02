@@ -175,12 +175,29 @@ export function resolveCompleteQuest(p: CompleteParams): CompleteResult {
 }
 
 /**
- * WX-QUEST-REQ-007 — AI 确定性选一个可接的同图任务（排除自身委托/已满额）。
+ * WX-QUEST-REQ-009 — AI 确定性选一个可接的同图任务（排除自身委托/已满额）。
+ * 分散接取：按 fnv1aHex(aiId + "|" + questId) 升序取第一（不同 AI 对同一列表产生分散偏好）。
+ * 纯函数、无随机、同输入同输出；giverId===aiId 排除；空列表返回 null。
  * @param aiId AI 角色 id
  * @param offered 同图、status='offered' 且该 AI 尚未接取的任务草案
- * @returns 选中的任务 id 或 null（确定性：按 id 字典序取第一个）
+ * @returns 选中的任务 id 或 null
  */
 export function resolveAiQuestPick(aiId: string, offered: Array<Pick<QuestRecord, "id" | "giverId">>): string | null {
-  const pickable = offered.filter((q) => q.giverId !== aiId).map((q) => q.id).sort((a, b) => a.localeCompare(b));
-  return pickable[0] ?? null;
+  const pickable = offered
+    .filter((q) => q.giverId !== aiId)
+    .map((q) => ({ id: q.id, key: fnv1aHex(`${aiId}|${q.id}`) }))
+    // 主序按哈希升序（分散）；哈希相同则按 id 字典序兜底（确定性稳定）。
+    .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.id.localeCompare(b.id)));
+  return pickable[0]?.id ?? null;
+}
+
+/** WX-QUEST-REQ-008 — AI 已接任务是否超时放弃（纯规则，无 IO 无随机）。
+ *  规则：当前游戏日 - 接取游戏日 >= 阈值（默认 2）→ 放弃；acceptedDay 为 null（旧行）→ 永不超时。 */
+export function resolveAiQuestAbandon(
+  acceptedDay: number | null,
+  currentDay: number,
+  thresholdDays = 2,
+): boolean {
+  if (acceptedDay == null) return false; // 旧行 / 未记录接取日 → 不超时。
+  return currentDay - acceptedDay >= thresholdDays;
 }

@@ -1,0 +1,71 @@
+phase: phase-15
+tasks:
+  - id: TASK-P15-001
+    title: 大脑记忆闭环（自主对话注入检索记忆 + 反思接入 tick，均门控 WX_AGENT_BRAIN）
+    status: done
+    requirements: [WX-BRAIN-REQ-007, WX-BRAIN-REQ-008]
+    acceptanceCriteria: [WX-BRAIN-AC-007, WX-BRAIN-AC-008]
+    allowedPaths: ["server/src/agent-brain/**", "test/brain-*.test.ts"]
+    forbiddenPaths: ["server/src/core/**", "server/src/services/**", "server/src/api/**", "server/src/simulation/**", "server/src/store/**", "server/src/types/**", "client/src/**", "generators/**", "orchestrator/**", "harness/**", "evidence/**", "PHASES.md", "CLAUDE.md"]
+    inputs: [spec/015-phase-15-closing-loops.md, server/src/agent-brain/step.ts, server/src/agent-brain/memory/retrieval.ts, server/src/agent-brain/memory/reflect.ts, server/src/agent-brain/conversation/lifecycle.ts]
+    outputs: [server/src/agent-brain/step.ts, test/brain-memory-injection.test.ts, test/brain-reflection-wiring.test.ts]
+    commands: ["npx vitest run test/brain-memory-injection.test.ts test/brain-reflection-wiring.test.ts test/brain-sim.test.ts test/baseline.test.ts"]
+    evidence: [brain-loop-tests]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P15-002
+    title: AI 任务防卡死（已接任务 ≥2 游戏日超时放弃回 offered + quest_abandoned 事件；接取按 fnv1a(aiId|questId) 分散）
+    status: done
+    requirements: [WX-QUEST-REQ-008, WX-QUEST-REQ-009]
+    acceptanceCriteria: [WX-QUEST-AC-008, WX-QUEST-AC-009]
+    allowedPaths: ["server/src/core/quests.ts", "server/src/services/quest-ai.ts", "server/src/services/quest-service.ts", "server/src/store/quest-store.ts", "test/quest-*.test.ts", "test/baseline.test.ts"]
+    forbiddenPaths: ["server/src/agent-brain/**", "server/src/core/economy.ts", "server/src/core/reputation.ts", "server/src/services/economy-*", "server/src/store/economy-store.ts", "server/src/simulation/**", "server/src/types/**", "client/src/**", "generators/**", "harness/**", "evidence/**", "PHASES.md", "CLAUDE.md"]
+    inputs: [spec/015-phase-15-closing-loops.md, server/src/core/quests.ts, server/src/services/quest-ai.ts, server/src/store/quest-store.ts]
+    outputs: [server/src/core/quests.ts, server/src/services/quest-ai.ts, server/src/store/quest-store.ts, test/quest-abandon.test.ts]
+    commands: ["npx vitest run test/quest-abandon.test.ts \"test/quest*\" test/baseline.test.ts"]
+    evidence: [quest-antideadlock-tests]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P15-003
+    title: 经济循环（商贩按游戏日回补已售存量 + vendor_restocked 事件；combat_attack→-20 / quest_abandoned→-5 负向声望）
+    status: done
+    requirements: [WX-ECON-REQ-009, WX-REP-REQ-007]
+    acceptanceCriteria: [WX-ECON-AC-009, WX-REP-AC-007]
+    allowedPaths: ["server/src/core/economy.ts", "server/src/core/reputation.ts", "server/src/services/economy-seed.ts", "server/src/services/vendor-restock.ts", "server/src/services/combat-service.ts", "server/src/services/reputation-service.ts", "server/src/store/economy-store.ts", "server/src/simulation/simulation-engine.ts", "test/econ-*.test.ts", "test/reputation-*.test.ts", "test/combat-*.test.ts", "test/baseline.test.ts"]
+    forbiddenPaths: ["server/src/agent-brain/**", "server/src/core/quests.ts", "server/src/services/quest-*", "server/src/store/quest-store.ts", "server/src/types/**", "client/src/**", "generators/**", "harness/**", "evidence/**", "PHASES.md", "CLAUDE.md"]
+    inputs: [spec/015-phase-15-closing-loops.md, server/src/core/reputation.ts, server/src/store/economy-store.ts, server/src/services/combat-service.ts, server/src/simulation/simulation-engine.ts]
+    outputs: [server/src/services/vendor-restock.ts, server/src/core/reputation.ts, server/src/store/economy-store.ts, test/econ-restock.test.ts, test/reputation-negative.test.ts]
+    commands: ["npx vitest run test/econ-restock.test.ts test/reputation-negative.test.ts \"test/reputation*\" \"test/combat*\" test/baseline.test.ts"]
+    evidence: [econ-loop-tests]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P15-004
+    title: 出图硬约束提示词外部化（prompts.json + version/changelog + 逐字符一致断言 + 损坏回退）
+    status: done
+    requirements: [WX-GEN-REQ-016]
+    acceptanceCriteria: [WX-GEN-AC-016]
+    allowedPaths: ["generators/map/src/grid-global-seamless-skin.mjs", "generators/map/src/grid-style.mjs", "generators/map/src/map-review.mjs", "generators/map/prompts/**", "test/gen-prompts-external.test.ts", "test/grid-*.test.ts"]
+    forbiddenPaths: ["server/**", "client/src/**", "generators/map/src/grid-world-pipeline.mjs", "generators/worldgen/**", "harness/**", "evidence/**", "PHASES.md", "CLAUDE.md"]
+    inputs: [spec/015-phase-15-closing-loops.md, generators/map/src/grid-global-seamless-skin.mjs, generators/map/src/grid-style.mjs, generators/map/src/map-review.mjs]
+    outputs: [generators/map/prompts/prompts.json, test/gen-prompts-external.test.ts]
+    commands: ["npx vitest run test/gen-prompts-external.test.ts \"test/grid-*\""]
+    evidence: [gen-prompts-tests]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P15-005
+    title: Phase 收口（离线 verify 全绿 + 追踪矩阵/status/PHASES 更新 + evidence/phase-15）
+    status: done
+    requirements: [WX-HARNESS-REQ-001]
+    acceptanceCriteria: [WX-HARNESS-AC-001]
+    allowedPaths: ["harness/**", "evidence/phase-15/**", "PHASES.md"]
+    forbiddenPaths: ["server/src/**", "client/src/**", "generators/**"]
+    inputs: [spec/015-phase-15-closing-loops.md, tasks/phase-15.yaml]
+    outputs: [harness/requirement-traceability.json, harness/status.json, evidence/phase-15/]
+    commands: ["npm run verify"]
+    evidence: [phase-15-verify]
+    dependsOn: [TASK-P15-001, TASK-P15-002, TASK-P15-003, TASK-P15-004]
+    failurePolicy: stop-and-record

@@ -13,6 +13,7 @@ import { absoluteTick, getTicksPerScene } from "../utils/time-helpers.js";
 import { settleNeeds, staminaDecayPerTick, NEEDS_MAX, type NeedsRow } from "../core/needs.js";
 import { resolveAttack, DEFAULT_INTERACT_RADIUS_PX, type AttackError } from "../core/combat.js";
 import type { PartyState } from "../core/economy.js";
+import { applyReputationForEvent } from "./reputation-service.js";
 
 interface CharManagerLike {
   getState(id: string): { mapId?: string | null; location: string };
@@ -93,6 +94,15 @@ export function attack(attackerId: string, targetId: string, opts: CombatService
         defeated: result.defeated,
       },
       tags: ["combat"],
+    });
+    // Phase 15（WX-REP-REQ-007）：受害者对攻击者声望 -20（combat_attack）。同事务、确定性、不经 LLM。
+    // 镜像 Phase 8 quest_completed 的接线：delta=0 或边界无变化时 applyReputationForEvent 自身不发事件。
+    applyReputationForEvent({
+      holderId: targetId, // 受害者（声望持有者）
+      towardId: attackerId, // 攻击者（其声望被降低）
+      eventType: "combat_attack",
+      gameTime: time,
+      location: tState.location,
     });
   });
   tx();

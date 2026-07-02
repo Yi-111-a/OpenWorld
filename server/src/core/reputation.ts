@@ -21,9 +21,9 @@ export const PRICE_FACTOR_MAX = 1.4;
 export type ReputationTier = "friendly" | "neutral" | "wary";
 
 /**
- * WX-REP-REQ-001 — 事件类型 → 声望 delta（确定性映射，**不经 LLM**）。
+ * WX-REP-REQ-001 / WX-REP-REQ-007 — 事件类型 → 声望 delta（确定性映射，**不经 LLM**）。
  * 正向来源：完成委托（最强）、向 NPC 购买、把物品卖给 NPC。
- * 负向来源（战斗/盗窃）预留，本期映射为 0、不接线。
+ * 负向来源（Phase 15）：攻击（受害者对攻击者 -20）、放弃委托（委托人对放弃者 -5）。
  */
 export function resolveReputationDelta(eventType: SimEventType | string): number {
   switch (eventType) {
@@ -33,6 +33,10 @@ export function resolveReputationDelta(eventType: SimEventType | string): number
       return 3;
     case "npc_goods_bought": // 玩家把物品卖给 NPC
       return 1;
+    case "combat_attack": // WX-REP-REQ-007 受害者对攻击者
+      return -20;
+    case "quest_abandoned": // WX-REP-REQ-007 委托人对放弃者
+      return -5;
     default:
       return 0;
   }

@@ -9,6 +9,21 @@ import { adjustUnitPrice } from "./reputation.js";
 export const DEFAULT_INVENTORY_SLOTS = 12;
 export const DEFAULT_INTERACT_RADIUS_PX = 96;
 
+/**
+ * WX-ECON-REQ-009 — 商贩按游戏日回补已售存量的**纯规则**（零 IO、零随机、可单测）。
+ * 每跨一个游戏日边界，若当前存量低于初始存量则回补 1（钳制 ≤ seedQty）；
+ * 已达/超过初始存量（未售出）→ 返回 currentQty（无动作 → 零事件零变化）。
+ * seedQty 为 null/负（旧库未回填或异常）→ 视为不补货，返回 currentQty。
+ */
+export function resolveRestock(currentQty: number, seedQty: number | null | undefined): number {
+  const cur = Math.max(0, Math.trunc(currentQty));
+  if (seedQty === null || seedQty === undefined) return cur;
+  const seed = Math.trunc(seedQty);
+  if (seed < 0) return cur;
+  if (cur < seed) return cur + 1;
+  return cur;
+}
+
 export type BuyError =
   | "bad_request"
   | "cross_map"

@@ -62,6 +62,32 @@ NPC 委托：送物、捎话、打听、采买等小任务，由**记忆系统**
 
 ---
 
+## 后续已完成 Phase（11–15）
+
+### Phase 11–13 — 九宫格世界生成管线 ✅ 已完成
+内容富集可玩 bundle（`spec/011`）→ 像素富集 + 内饰 + 无缝接缝（`spec/012`）→ 全局 Blueprint 去棋盘
+（连续世界坐标整张蓝图 → 切片 → 道路穿越生 portal → 地形噪声跨 tile 连续，`spec/013`）。
+
+### Phase 14 — 自由智能体大脑 ✅ 已完成
+移植 a16z AI Town「大脑」不移植基建：`server/src/agent-brain/`（decision/conversation/memory/bridge/step），
+LLM 只产 AgentIntent、桥接层翻译成既有命令（守 `WX-SEC-REQ-001`）；门控 `WX_AGENT_BRAIN` 默认关 →
+基线逐字节不变。`spec/014`，ADR-0014。
+
+### Phase 15 — 闭环收口 ✅ 已完成
+把 Phase 14 评审发现的"模块建成但闭环未合拢"收口：
+**A 大脑记忆闭环**：检索记忆注入自主对话（topK=3、离线关键词降级零 fetch）+ 反思接入 tick
+（>500 importance 门、`brain_reflection` tag 隔离、在线 insight 写回），均门控 `WX_AGENT_BRAIN`。
+**B AI 任务防卡死**：已接任务 ≥2 游戏日超时放弃回 offered + `quest_abandoned` 事件；
+接取按 `fnv1a(aiId|questId)` 确定性分散。
+**C 经济循环**：商贩跨游戏日回补已售存量（`seed_qty` 附加列 + `vendor_restocked` 事件）；
+负向声望 `combat_attack→-20` / `quest_abandoned→-5`。
+**D 提示词外部化**：出图硬约束 8 块提示词入 `generators/map/prompts/prompts.json`
+（version+changelog、逐字符一致断言、损坏回退内置常量）。
+**出口已达**：7 条 Requirement verified；基线 5 tick 逐字段不变（未重写）；离线 `verify` 全绿。
+`spec/015`，tasks/phase-15.yaml，evidence/phase-15。
+
+---
+
 ## 模块 / Requirement 前缀
 `WX-HARNESS-*`（引导）、`WX-SEC-*`（安全红线）、`WX-MOVE-*`（移动）、`WX-MAP-*`（多地图）、
 `WX-ECON-*`（经济）、`WX-NEED-*`（数值需求）、`WX-GEN-*`（生成/出图）、

@@ -19,7 +19,9 @@ export type SimEventType =
   | "quest_accepted"
   | "quest_completed"
   | "reputation_changed"
-  | "combat_attack";
+  | "combat_attack"
+  | "quest_abandoned"
+  | "vendor_restocked";
 
 export interface SimulationEvent {
   id: string;

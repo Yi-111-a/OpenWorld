@@ -1,0 +1,135 @@
+ M PHASES.md
+ M client/index.html
+ M client/src/scenes/WorldScene.ts
+ M evidence/phase-0/latest/manifest.json
+ M evidence/phase-0/latest/verify-log.txt
+ M generators/map/src/grid-clusters.mjs
+ M generators/map/src/grid-global-blueprint.mjs
+ M generators/map/src/grid-global-seamless-skin.mjs
+ M generators/map/src/grid-style.mjs
+ M generators/map/src/grid-terrain.mjs
+ M generators/map/src/grid-world-bundle.mjs
+ M generators/map/src/grid-world-pipeline.mjs
+ M generators/map/src/map-review.mjs
+ M harness/requirement-traceability.json
+ M harness/status.json
+ M server/src/api/routes/move-self.ts
+ M server/src/api/walkability.ts
+ M server/src/core/economy.ts
+ M server/src/core/quests.ts
+ M server/src/core/reputation.ts
+ M server/src/services/combat-service.ts
+ M server/src/services/quest-ai.ts
+ M server/src/simulation/simulation-engine.ts
+ M server/src/store/economy-store.ts
+ M server/src/store/quest-store.ts
+ M server/src/types/simulation.ts
+ M test/fixtures/baseline-world/map/05-walkable-grid.json
+ M test/grid-clusters.test.ts
+ M test/grid-terrain.test.ts
+ M test/quest-ai.test.ts
+?? docs/adr/ADR-0014-free-agent-brain.md
+?? docs/new-chain-visual.html
+?? docs/prompt-chains-visual.html
+?? evidence/phase-0/2026-06-30_03-36-21-0dfb09d/
+?? evidence/phase-0/2026-06-30_03-41-42-0dfb09d/
+?? evidence/phase-0/2026-06-30_06-30-52-0dfb09d/
+?? evidence/phase-0/2026-06-30_08-10-54-0dfb09d/
+?? evidence/phase-0/2026-06-30_10-06-00-0dfb09d/
+?? evidence/phase-0/2026-06-30_10-08-06-0dfb09d/
+?? evidence/phase-0/2026-06-30_10-26-05-0dfb09d/
+?? evidence/phase-0/2026-06-30_10-58-57-6525867/
+?? evidence/phase-0/2026-06-30_13-04-53-6525867/
+?? evidence/phase-0/2026-06-30_13-07-51-6525867/
+?? evidence/phase-0/2026-06-30_13-54-24-6525867/
+?? evidence/phase-0/2026-06-30_14-16-33-6525867/
+?? evidence/phase-0/2026-06-30_14-48-26-6525867/
+?? evidence/phase-0/2026-06-30_15-05-39-6525867/
+?? evidence/phase-0/2026-07-01_03-26-28-6525867/
+?? evidence/phase-0/2026-07-01_03-36-57-6525867/
+?? evidence/phase-0/2026-07-01_04-49-25-6525867/
+?? evidence/phase-0/2026-07-01_04-57-56-6525867/
+?? evidence/phase-0/2026-07-01_12-07-38-6525867/
+?? evidence/phase-0/2026-07-01_12-08-53-6525867/
+?? evidence/phase-0/2026-07-01_12-10-09-6525867/
+?? evidence/phase-0/2026-07-02_03-54-55-6525867/
+?? evidence/phase-0/2026-07-02_05-50-54-6525867/
+?? evidence/phase-0/2026-07-02_05-51-06-6525867/
+?? evidence/phase-0/2026-07-02_05-53-50-6525867/
+?? evidence/phase-0/2026-07-02_05-54-47-6525867/
+?? evidence/phase-14/
+?? evidence/phase-15/
+?? generators/_shot.mjs
+?? generators/_shot2.mjs
+?? generators/apimart-gen.mjs
+?? generators/build-play-world.mjs
+?? generators/color-walkgrid.mjs
+?? generators/fix-pertile-connectivity.mjs
+?? generators/fix-tmj-collision.mjs
+?? generators/gemini-walkgrid.mjs
+?? generators/map/designs/
+?? generators/map/prompts/load-prompts.mjs
+?? generators/map/prompts/prompts.json
+?? generators/map/src/grid-bridges.mjs
+?? generators/map/src/grid-global-art-preview.mjs
+?? generators/map/src/grid-semantic-control.mjs
+?? generators/map/src/ground-detail-density.mjs
+?? generators/map/src/palette-quantizer.mjs
+?? generators/map/src/pixel-normalizer.mjs
+?? generators/map/src/tile-context-slicer.mjs
+?? generators/map/src/visual-quality-review.mjs
+?? generators/outpaint-demo.mjs
+?? generators/outpaint-fix-n-se.mjs
+?? generators/outpaint-fix-n2.mjs
+?? generators/outpaint-fix-n3.mjs
+?? generators/outpaint-grid-apimart.mjs
+?? generators/outpaint-grid.mjs
+?? generators/repaint-walkgrid.mjs
+?? generators/walkgrid-all9.mjs
+?? generators/worldgen/
+?? output/apimart-test-v2/
+?? output/apimart-test/
+?? output/bianjing-grid/
+?? output/bridge-sample/
+?? output/daguanyuan-9-apimart-v2/
+?? output/daguanyuan-9-apimart/
+?? output/daguanyuan-9-walk/
+?? output/daguanyuan-9/
+?? output/grid-world/
+?? output/jiafu-global/
+?? output/jiafu-grid/
+?? output/outpaint-demo-v2/
+?? output/outpaint-demo/
+?? output/repaint-walkgrid/
+?? output/song-riverbank-global/
+?? output/walkgrid-color/
+?? output/walkgrid-pilot-64/
+?? output/walkgrid-pilot/
+?? output/worldgen-runs/
+?? server/src/agent-brain/
+?? server/src/services/vendor-restock.ts
+?? spec/014-phase-free-agent-brain.md
+?? spec/015-phase-15-closing-loops.md
+?? tasks/phase-14.yaml
+?? tasks/phase-15.yaml
+?? test/brain-bridge.test.ts
+?? test/brain-conversation.test.ts
+?? test/brain-decision.test.ts
+?? test/brain-event-compat.test.ts
+?? test/brain-memory-injection.test.ts
+?? test/brain-memory.test.ts
+?? test/brain-reflection-wiring.test.ts
+?? test/brain-sim.test.ts
+?? test/econ-restock.test.ts
+?? test/gen-prompts-external.test.ts
+?? test/grid-bridge.test.ts
+?? test/grid-semantic-control.test.ts
+?? test/ground-detail-density.test.ts
+?? test/move-self-multimap.test.ts
+?? test/palette-quantizer.test.ts
+?? test/pixel-normalizer.test.ts
+?? test/quest-abandon.test.ts
+?? test/reputation-negative.test.ts
+?? test/tile-context-slicer.test.ts
+?? test/visual-quality-review.test.ts
+?? tools/

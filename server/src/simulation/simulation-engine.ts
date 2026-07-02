@@ -27,6 +27,8 @@ import * as memoryStore from "../store/memory-store.js";
 import { listControlledCharacterIds } from "../store/character-state-store.js";
 import { stepAiNeeds } from "../services/needs-ai.js";
 import { stepAiCombat } from "../services/combat-ai.js";
+import { stepAiBrain } from "../agent-brain/index.js";
+import { stepVendorRestock } from "../services/vendor-restock.js";
 import {
   absoluteTick,
   getBatchTicksForOneCycle,
@@ -88,6 +90,8 @@ export class SimulationEngine {
     const absNow = absoluteTick(gameTime);
 
     if (didAdvanceDay) {
+      // Phase 15（WX-ECON-REQ-009）：跨游戏日 → 商贩按已售存量回补（无售出恒零动作 → 基线不跨日无影响）。
+      try { stepVendorRestock(gameTime); } catch (err) { console.error("[SimEngine] Vendor restock error:", err); }
       events.push(...await this.runCycleTransition(previousTime));
       return this.finalizeTickEvents(events);
     }
@@ -124,6 +128,21 @@ export class SimulationEngine {
       });
     } catch (err) {
       console.error("[SimEngine] Autonomous combat step error:", err);
+    }
+
+    // Phase 14（WX-BRAIN-REQ-005）：自由智能体大脑步——**门控默认关**（WX_AGENT_BRAIN!=="1"）时
+    // stepAiBrain 早返回零动作 → 基线逐字节不变、既有测试不破。开启时非被控 NPC 自由游走 / 自主对话
+    // 走大脑；needs/combat/quest 仍走各自既有确定性 step（并存）。大脑只出意图，状态变化经桥接→既有
+    // 命令/服务→单事务→事件（WX-SEC-REQ-001）。自身单事务落库、追加带 "brain" 标签的既有事件
+    // （不并入本 tick 批，避免二次 append）。try/catch 包裹：大脑失败绝不破坏 tick。
+    try {
+      await stepAiBrain(allChars.map((c) => c.id), {
+        characterManager: this.characterManager,
+        worldManager: this.worldManager,
+        dialogueGenerator: this.dialogueGenerator,
+      });
+    } catch (err) {
+      console.error("[SimEngine] Autonomous brain step error:", err);
     }
 
     const activeSessions = this.reconcileDialogueSessions();

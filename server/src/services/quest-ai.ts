@@ -3,9 +3,14 @@
 // 确定性、有界：每 tick 每个 AI 至多一动作，且全局 ≤ maxPerTick。
 
 import { appContext } from "./app-context.js";
+import { getDb } from "../store/db.js";
 import * as questStore from "../store/quest-store.js";
+import { appendEvent } from "../store/event-store.js";
+import { getControlledBy } from "../store/character-state-store.js";
+import { generateId } from "../utils/id-generator.js";
 import { acceptQuest, completeQuest } from "./quest-service.js";
-import { resolveAiQuestPick } from "../core/quests.js";
+import { resolveAiQuestPick, resolveAiQuestAbandon } from "../core/quests.js";
+import { applyReputationForEvent } from "./reputation-service.js";
 
 function aiMap(id: string): string | null {
   try {
@@ -15,23 +20,81 @@ function aiMap(id: string): string | null {
   }
 }
 
+function charLocation(id: string): string {
+  try {
+    return appContext.characterManager.getState(id).location ?? "main_area";
+  } catch {
+    return "main_area";
+  }
+}
+
 /**
- * 让 AI 角色（非被控）确定性地接取/完成任务。每个 AI 每 tick 至多一动作：
- * 优先完成"已接取且条件已满足"的任务（completeQuest 内部判定条件，未满足则跳过），否则接取一个同图 offered 任务。
- * @param aiIds 非被控角色 id（确定性顺序由调用方保证，例如已排序）
- * @param maxPerTick 全局动作上限（有界）
+ * 让 AI 角色（非被控）确定性地放弃/完成/接取任务。每个 AI 每 tick 至多一动作：
+ * 优先放弃"已接取且超时（≥2 游戏日未完成）"的任务（WX-QUEST-REQ-008，回 offered + quest_abandoned 事件），
+ * 否则完成"已接取且条件已满足"的任务，否则接取一个同图 offered 任务（WX-QUEST-REQ-009 分散选取）。
+ * 被控角色（controlledBy 非空）跳过一切自动动作。
+ * @param aiIds 角色 id（确定性顺序由调用方保证，例如已排序；被控者内部跳过）
+ * @param maxPerTick 全局动作上限（有界；放弃/完成/接取均计入）
  */
-export function stepAiQuests(aiIds: string[], maxPerTick = 4): { accepted: string[]; completed: string[] } {
+export function stepAiQuests(aiIds: string[], maxPerTick = 4): { accepted: string[]; completed: string[]; abandoned: string[] } {
   const accepted: string[] = [];
   const completed: string[] = [];
+  const abandoned: string[] = [];
   let budget = Math.max(0, Math.floor(maxPerTick));
   const all = questStore.listAllQuests();
+  const currentDay = appContext.worldManager.getCurrentTime().day;
 
   for (const ai of [...aiIds].sort((a, b) => a.localeCompare(b))) {
     if (budget <= 0) break;
+    // 被控角色永不自动完成/接取/放弃（由玩家操作）。
+    if (getControlledBy(ai) != null) continue;
+
+    // 0) WX-QUEST-REQ-008：已接任务超时（≥2 游戏日未完成）→ 放弃回 offered（计入预算，每 AI 每 tick 一动作）。
+    let acted = false;
+    for (const q of all) {
+      const p = questStore.getProgress(q.id, ai);
+      if (p?.status === "accepted" && resolveAiQuestAbandon(p.acceptedDay, currentDay)) {
+        const time = appContext.worldManager.getCurrentTime();
+        const location = charLocation(ai);
+        const eventId = generateId();
+        const quest = questStore.getQuest(q.id);
+        const giverId = quest?.giverId;
+        const tx = getDb().transaction(() => {
+          questStore.markAbandoned(q.id, ai);
+          appendEvent({
+            id: eventId,
+            gameDay: time.day,
+            gameTick: time.tick,
+            type: "quest_abandoned",
+            actorId: ai,
+            targetId: giverId,
+            location,
+            data: { questId: q.id, receiverId: ai },
+            tags: ["quest"],
+          });
+          // 委托人对放弃者声望按纯规则变化（quest_abandoned 映射由 WX-REP-REQ-007 提供；映射为 0 时本调用无副作用）。
+          if (giverId) {
+            applyReputationForEvent({
+              holderId: giverId,
+              towardId: ai,
+              eventType: "quest_abandoned",
+              gameTime: time,
+              location,
+            });
+          }
+        });
+        tx();
+        abandoned.push(q.id);
+        acted = true;
+        break; // 每 AI 每 tick 一动作
+      }
+    }
+    if (acted) {
+      budget--;
+      continue;
+    }
 
     // 1) 尝试完成一个已接取的任务（条件由 completeQuest 内部判定）。
-    let acted = false;
     for (const q of all) {
       const p = questStore.getProgress(q.id, ai);
       if (p?.status === "accepted") {
@@ -67,5 +130,5 @@ export function stepAiQuests(aiIds: string[], maxPerTick = 4): { accepted: strin
       }
     }
   }
-  return { accepted, completed };
+  return { accepted, completed, abandoned };
 }

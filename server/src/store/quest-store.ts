@@ -4,6 +4,25 @@
 import { getDb } from "./db.js";
 import type { QuestRecord, QuestProgress, QuestStatus, QuestRewardItem } from "../types/quest.js";
 
+// WX-QUEST-REQ-008 — quest_progress 的接取时刻列（accepted_day/accepted_tick）兼容迁移。
+// 新库的 CREATE TABLE 已含这两列；旧库（早于本列引入）缺列时用 ALTER TABLE ADD COLUMN 兼容回填，
+// 旧行 accepted_day 为 NULL → 规则视为"不超时"。幂等：每进程惰性执行一次（模仿 character-state-store 的列存在缓存模式）。
+let acceptedColsEnsured = false;
+function ensureAcceptedColumns(): void {
+  if (acceptedColsEnsured) return;
+  const db = getDb();
+  const cols = db.prepare(`PRAGMA table_info(quest_progress)`).all() as { name: string }[];
+  const has = (name: string) => cols.some((c) => c.name === name);
+  if (!has("accepted_day")) db.exec(`ALTER TABLE quest_progress ADD COLUMN accepted_day INTEGER`);
+  if (!has("accepted_tick")) db.exec(`ALTER TABLE quest_progress ADD COLUMN accepted_tick INTEGER`);
+  acceptedColsEnsured = true;
+}
+
+/** 测试用：重置列存在缓存（切换 DB 后重新检测）。 */
+export function __resetAcceptedColumnCacheForTests(): void {
+  acceptedColsEnsured = false;
+}
+
 interface QuestRow {
   id: string;
   giver_id: string;
@@ -114,6 +133,7 @@ export function seedProgress(questId: string, receiverId: string): void {
 }
 
 export function getProgress(questId: string, receiverId: string): QuestProgress | null {
+  ensureAcceptedColumns();
   const row = getDb()
     .prepare(`SELECT * FROM quest_progress WHERE quest_id = ? AND receiver_id = ?`)
     .get(questId, receiverId) as ProgressRow | undefined;
@@ -124,8 +144,9 @@ export function listProgressForReceiver(receiverId: string): QuestProgress[] {
   return (getDb().prepare(`SELECT * FROM quest_progress WHERE receiver_id = ?`).all(receiverId) as ProgressRow[]).map(rowToProgress);
 }
 
-/** 标记接取（offered → accepted）。 */
+/** 标记接取（offered → accepted）。写入接取时刻（WX-QUEST-REQ-008 超时判定依据）。 */
 export function markAccepted(questId: string, receiverId: string, day: number, tick: number): void {
+  ensureAcceptedColumns();
   getDb()
     .prepare(
       `INSERT INTO quest_progress (quest_id, receiver_id, status, accepted_day, accepted_tick)
@@ -133,6 +154,16 @@ export function markAccepted(questId: string, receiverId: string, day: number, t
        ON CONFLICT(quest_id, receiver_id) DO UPDATE SET status='accepted', accepted_day=excluded.accepted_day, accepted_tick=excluded.accepted_tick`,
     )
     .run(questId, receiverId, day, tick);
+}
+
+/** WX-QUEST-REQ-008 — 放弃：回到 offered 并清空接取时刻（accepted → offered）。 */
+export function markAbandoned(questId: string, receiverId: string): void {
+  ensureAcceptedColumns();
+  getDb()
+    .prepare(
+      `UPDATE quest_progress SET status='offered', accepted_day=NULL, accepted_tick=NULL WHERE quest_id=? AND receiver_id=?`,
+    )
+    .run(questId, receiverId);
 }
 
 /** 标记完成（accepted → completed）。 */
