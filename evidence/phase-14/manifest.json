@@ -1,0 +1,60 @@
+{
+  "phase": "phase-14",
+  "title": "Free Agent Brain (WX-BRAIN-REQ-001..006)",
+  "command": "WX_OFFLINE=1 WX_PHASE=phase-14 npm run verify  +  WX_OFFLINE=1 npx vitest run test/brain-{decision,conversation,memory,bridge,sim}.test.ts  +  WX_OFFLINE=1 npx vitest run",
+  "cwd": "WorldX",
+  "utc": "2026-07-01T12:01:00.000Z",
+  "gitCommit": "6525867e6a48f230c26262446b1222b1f962804b",
+  "gitShort": "6525867",
+  "gitDirty": true,
+  "node": "v24.14.1",
+  "npm": "11.11.0",
+  "offline": true,
+  "llmKey": false,
+  "brainGate": "off (default)",
+  "exitCode": 1,
+  "overall": "BLOCKED",
+  "steps": [
+    {
+      "name": "brain-suites (decision/conversation/memory/bridge/sim)",
+      "files": 5,
+      "tests": 75,
+      "exitCode": 0
+    },
+    {
+      "name": "full-offline-vitest",
+      "files": 82,
+      "tests": 622,
+      "exitCode": 0
+    },
+    {
+      "name": "gate-off-baseline (baseline/offline-deterministic/sim-control-coexist/needs-ai-sim)",
+      "tests": 10,
+      "exitCode": 0
+    },
+    {
+      "name": "trace-links (verify-spec-links, incl. negative self-test)",
+      "exitCode": 0
+    },
+    {
+      "name": "verify.structure (validate-structure.mjs)",
+      "exitCode": 1,
+      "note": "816 failures, ALL in tasks/phase-14.yaml (schema violation). See BLOCKER-P14-001 in harness/status.json and notes.md root-cause. traceability.json failures fixed by SA-9 (12 -> 0)."
+    },
+    {
+      "name": "verify overall (npm run verify)",
+      "exitCode": 1,
+      "note": "fail-fast at structure step; downstream steps (trace-links/typecheck/tests) not run by verify but each independently green (see standalone captures)."
+    }
+  ],
+  "artifacts": [
+    "notes.md",
+    "verify-log.txt",
+    "brain-tests.txt",
+    "full-suite.txt",
+    "gate-off-baseline.txt",
+    "git-status.txt",
+    "latest/manifest.json",
+    "latest/verify-log.txt"
+  ]
+}

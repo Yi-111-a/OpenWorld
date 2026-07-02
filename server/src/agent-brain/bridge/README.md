@@ -1,0 +1,1 @@
+Owner: SA-7 (WX-BRAIN-REQ-004 intent→command bridge). Translates AgentIntent into existing WorldX services (move / resolveBuy / acceptQuest / completeQuest / needs use-item); illegal intent = no-op. No business logic yet.

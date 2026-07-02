@@ -1,0 +1,581 @@
+// server/src/agent-brain/step.ts
+//
+// WX-BRAIN-REQ-005 — the ONE gated tick step that composes the four Wave 2 brain
+// modules (decision / conversation / memory / bridge) into a single per-tick pass,
+// mirroring the sibling deterministic autonomy steps stepAiNeeds / stepAiCombat.
+//
+// Architecture is LOCKED to "co-existence" (并存): this step drives only free-roam
+// movement and autonomous conversation. needs / combat / quest keep their EXISTING
+// deterministic steps untouched. The brain NEVER writes authoritative state — every
+// state change is routed through the bridge (dispatchIntent), which reuses WorldX's
+// existing commands / rules / single-transaction + domain events (WX-SEC-REQ-001).
+//
+// Gating (WX-BRAIN-AC-005):
+//  - Gated on env WX_AGENT_BRAIN. Default OFF. When OFF this is a COMPLETE no-op:
+//    it returns BEFORE reading any state or iterating any agent, so the baseline
+//    stays byte-identical (zero events, zero writes, zero observable effect).
+//  - When ON: for each non-controlled AI, assemble a DecisionInput from authoritative
+//    state, call decide(), and route the resulting intent through the bridge. Actions
+//    are globally bounded by maxBrainActionsPerTick. Controlled characters are excluded
+//    (self-read of listControlledCharacterIds, like the sibling steps).
+//  - try/catch at the top + around each brain module call: a brain failure NEVER
+//    breaks the tick.
+//  - Offline-deterministic: decide() runs its seeded fallback offline; conversation
+//    turns fall back to deterministic placeholder lines. No network, no unseeded RNG.
+//
+// This step is async (awaited by simulateTick) because decide() and the conversation
+// lifecycle are async; the sibling sync steps stepAiNeeds/stepAiCombat are unaffected.
+//
+// Design provenance: the free-agent behaviour model (wander vs. invite, autonomous
+// multi-turn conversation) is adapted from a16z AI Town (MIT). Only the design is
+// ported; this composition file is WorldX-specific glue. See ADR-0014 / spec/014.
+
+import { appContext } from "../services/app-context.js";
+import {
+  getCharacterPosition,
+  getCharacterMapId,
+  listControlledCharacterIds,
+} from "../store/character-state-store.js";
+import { absoluteTick } from "../utils/time-helpers.js";
+import type { GameTime } from "../types/index.js";
+import type { CharacterManager } from "../core/character-manager.js";
+import type { WorldManager } from "../core/world-manager.js";
+import type { DialogueGenerator } from "../simulation/dialogue-generator.js";
+
+import { decide, type DecideDeps } from "./decision/index.js";
+import type { DecisionInput, PerceivedPeer } from "./decision/index.js";
+import { dispatchIntent, type BridgeContext } from "./bridge/index.js";
+import {
+  runAutonomousConversation,
+  MAX_CONVERSATION_MESSAGES,
+  type RelatedMemory,
+  type TurnGenerator,
+} from "./conversation/index.js";
+import {
+  retrieveMemories,
+  reflect,
+  shouldReflect,
+  type ReflectionStatement,
+} from "./memory/index.js";
+import type { MemoryManager } from "../core/memory-manager.js";
+import type { MemoryEntry } from "../types/index.js";
+import type { AgentIntent } from "./intent-schema.js";
+
+/** Default global cap on brain actions per tick (bounded work, WX-BRAIN-AC-005). */
+export const DEFAULT_MAX_BRAIN_ACTIONS_PER_TICK = 8;
+
+/** How many memories to retrieve when injecting related memories into a start prompt. */
+const MEMORY_INJECTION_TOP_K = 3;
+
+/** Importance written to reflection insight memories (AI Town default for insights). */
+const REFLECTION_INSIGHT_IMPORTANCE = 7;
+
+/** Tag that marks a reflection-boundary memory (tag-isolated from sim-engine reflections). */
+const BRAIN_REFLECTION_TAG = "brain_reflection";
+
+/** Debug channel — mirrors intent-bridge's gated debug() (never an empty catch). */
+const DEBUG = process.env.WX_BRAIN_DEBUG === "1";
+function debug(...args: unknown[]): void {
+  if (DEBUG) console.debug("[StepAiBrain]", ...args);
+}
+
+/** Gate check — the brain is OFF unless WX_AGENT_BRAIN is exactly "1". */
+export function isBrainEnabled(): boolean {
+  return process.env.WX_AGENT_BRAIN === "1";
+}
+
+/** Minimal character/world dependency surface (defaults to the global appContext). */
+interface CharManagerLike {
+  getState(id: string): { mapId?: string | null; location: string };
+  getProfile(id: string): { id: string; name: string };
+}
+interface WorldManagerLike {
+  getCurrentTime(): GameTime;
+  getWorldSize(): { width: number; height: number } | null;
+}
+
+/**
+ * Optional online reflection client (WX-BRAIN-REQ-008). PRESENCE gates the online
+ * reflection path, mirroring how `decideDeps.llmClient` gates the online decision path:
+ * omitted (the offline / deterministic default) → `reflect(statements, [])` runs the
+ * pure gate ONLY, produces no insights, and writes NOTHING. When supplied, the client
+ * is asked for the raw reflection JSON and each validated insight is written back as a
+ * `reflection` memory tagged `brain_reflection`. MUST NOT throw (a throw degrades to
+ * the offline "no insights" outcome).
+ */
+export interface ReflectionClient {
+  /**
+   * Produce the raw reflection output for the given agent + numbered statements. May
+   * return a JSON string or an already-parsed `[{insight, statementIds}]` value; both
+   * are tolerated by `reflect`. Returning null / [] → no insights written.
+   */
+  reflect(params: {
+    characterId: string;
+    name: string;
+    statements: ReflectionStatement[];
+  }): Promise<unknown> | unknown;
+}
+
+export interface StepAiBrainOpts {
+  /** Global cap on brain actions this tick. Default 8. */
+  maxBrainActionsPerTick?: number;
+  characterManager?: CharacterManager;
+  worldManager?: WorldManager;
+  /** Optional real-LLM deps; omitted / offline → deterministic seeded fallback. */
+  decideDeps?: DecideDeps;
+  /** Needed only for LLM-driven `say`; omit for the deterministic conversation path. */
+  dialogueGenerator?: DialogueGenerator;
+  /**
+   * Optional LLM turn generator for autonomous conversation. Omitted → the lifecycle's
+   * deterministic offline placeholder lines. Injected → each turn's assembled prompt
+   * (which now carries the initiator's retrieved related memories) is handed to it.
+   */
+  conversationTurnGenerator?: TurnGenerator;
+  /**
+   * Optional online reflection client (WX-BRAIN-REQ-008). Omitted → offline, no LLM
+   * call, no insight memories written. Presence enables the online reflection path.
+   */
+  reflectionClient?: ReflectionClient;
+  /** Deterministic seed base (mixed with tick + agent id). Default derived from tick. */
+  seedBase?: number;
+}
+
+export interface StepAiBrainResult {
+  /** Whether the step ran at all (false when the gate is OFF). */
+  enabled: boolean;
+  /** Agents that produced a persisted free-roam move. */
+  moved: string[];
+  /** Agents that initiated an autonomous conversation. */
+  conversed: string[];
+  /** Total bridge-applied actions this tick (bounded ≤ maxBrainActionsPerTick). */
+  actions: number;
+  /** Reflection insight memories written back this tick (online path only). */
+  reflectionsWritten: number;
+}
+
+const EMPTY_DISABLED: StepAiBrainResult = {
+  enabled: false,
+  moved: [],
+  conversed: [],
+  actions: 0,
+  reflectionsWritten: 0,
+};
+
+/** Deterministic per-agent seed derived from a tick-derived base and the agent id. */
+function seedFor(base: number, id: string): number {
+  let h = base >>> 0;
+  for (let i = 0; i < id.length; i++) {
+    h = (Math.imul(h, 31) + id.charCodeAt(i)) | 0;
+  }
+  return h >>> 0;
+}
+
+/**
+ * WX-BRAIN-REQ-005 — the gated brain tick step.
+ *
+ * SA-8 wires ONE `await` call to this into SimulationEngine.simulateTick between
+ * stepAiCombat and reconcileDialogueSessions. When the gate is OFF it returns
+ * immediately with zero effect (baseline byte-identical). When ON it drives free-roam
+ * + autonomous chat for non-controlled agents, bounded and never throwing.
+ *
+ * @param aiIds candidate character ids (caller passes all; this fn excludes controlled + sorts).
+ */
+export async function stepAiBrain(
+  aiIds: string[],
+  opts: StepAiBrainOpts = {},
+): Promise<StepAiBrainResult> {
+  // GATE (default OFF): return BEFORE any state read / iteration so the step is a
+  // complete no-op and the baseline stays byte-identical (WX-BRAIN-AC-005 / R2).
+  if (!isBrainEnabled()) return EMPTY_DISABLED;
+
+  const moved: string[] = [];
+  const conversed: string[] = [];
+  let actions = 0;
+  let reflectionsWritten = 0;
+
+  try {
+    const cm = (opts.characterManager ?? appContext.characterManager) as unknown as CharManagerLike;
+    const wm = (opts.worldManager ?? appContext.worldManager) as unknown as WorldManagerLike;
+    const realCm = (opts.characterManager ?? appContext.characterManager) as CharacterManager;
+    const realWm = (opts.worldManager ?? appContext.worldManager) as WorldManager;
+    const memoryManager = realCm.memoryManager;
+
+    let budget = Math.max(
+      0,
+      Math.floor(opts.maxBrainActionsPerTick ?? DEFAULT_MAX_BRAIN_ACTIONS_PER_TICK),
+    );
+    if (budget <= 0) return { enabled: true, moved, conversed, actions, reflectionsWritten };
+
+    const controlled = new Set(listControlledCharacterIds());
+    const time = wm.getCurrentTime();
+    // Non-controlled NPCs that produced any action this tick (candidates for reflection).
+    const acted = new Set<string>();
+    const absNow = absoluteTick(time);
+    // now(ms) — the harness stubs Date.now to a constant offline, keeping this pure.
+    const nowMs = Date.now();
+    const seedBase = (opts.seedBase ?? (absNow * 2654435761)) >>> 0;
+
+    // Deterministic order (like the sibling steps), controlled excluded.
+    const candidates = [...aiIds]
+      .sort((a, b) => a.localeCompare(b))
+      .filter((id) => !controlled.has(id));
+
+    // Snapshot each candidate's authoritative map/location/position ONCE for this tick,
+    // so peer perception is a stable pure input to decide().
+    interface Snap {
+      id: string;
+      name: string;
+      mapId: string | null;
+      location: string;
+      x: number;
+      y: number;
+    }
+    const snaps: Snap[] = [];
+    for (const id of candidates) {
+      const st = stateOf(cm, id);
+      if (!st) continue;
+      const pos = getCharacterPosition(id);
+      snaps.push({
+        id,
+        name: nameOf(cm, id),
+        mapId: getCharacterMapId(id) ?? st.mapId ?? null,
+        location: st.location,
+        x: pos?.x ?? 0,
+        y: pos?.y ?? 0,
+      });
+    }
+
+    const worldSize = wm.getWorldSize();
+    // Interior bounds for wander destinations (pixel coords). Fall back to a small map
+    // if unknown so move_to still produces in-bounds integer coords (schema-valid).
+    const bounds = {
+      width: Math.max(3, worldSize?.width ?? 32),
+      height: Math.max(3, worldSize?.height ?? 32),
+    };
+
+    for (const self of snaps) {
+      if (budget <= 0) break;
+
+      // Same-map peers (multi-map scoping mirrors the perceiver / needs-ai).
+      const peers: PerceivedPeer[] = snaps
+        .filter((o) => o.id !== self.id && (o.mapId ?? null) === (self.mapId ?? null))
+        .map((o) => ({ characterId: o.id, x: o.x, y: o.y, controlled: false }));
+
+      const input: DecisionInput = {
+        selfId: self.id,
+        selfX: self.x,
+        selfY: self.y,
+        selfControlled: false, // controlled already excluded from `candidates`
+        bounds,
+        peers,
+        now: nowMs,
+        seed: seedFor(seedBase, self.id),
+      };
+
+      let intent: AgentIntent;
+      try {
+        intent = await decide(input, opts.decideDeps);
+      } catch {
+        intent = { kind: "idle", reason: "decide failed" };
+      }
+
+      const ctx: BridgeContext = {
+        characterId: self.id,
+        characterManager: realCm,
+        worldManager: realWm,
+        dialogueGenerator: opts.dialogueGenerator,
+      };
+
+      if (intent.kind === "start_conversation") {
+        const target = snaps.find((o) => o.id === intent.targetId);
+        // Open the session via the bridge (creates the DialogueSession + marks both).
+        const opened = dispatchIntent(intent, ctx);
+        if (!opened.ok || !target) continue;
+        budget--;
+        actions++;
+        conversed.push(self.id);
+        acted.add(self.id);
+
+        // WX-BRAIN-REQ-007 — retrieve the initiator's memories relevant to this invitee
+        // and location BEFORE driving the conversation, so the start/continue prompts'
+        // related-memories section is populated (offline keyword-degrade path, zero fetch,
+        // never throws → degrades to []).
+        const memories = await retrieveRelatedMemories(
+          memoryManager,
+          self,
+          target,
+          time,
+        );
+
+        // Drive the autonomous multi-turn lifecycle to produce transcript lines, then
+        // replay each as a `say` intent (existing `dialogue` events) and end with
+        // `leave_conversation` (double-sided memory write via the bridge).
+        const before = budget;
+        budget = await driveConversation(
+          self,
+          target,
+          ctx,
+          realWm,
+          time,
+          budget,
+          memories,
+          opts.conversationTurnGenerator,
+        );
+        actions += before - budget;
+        continue;
+      }
+
+      // move_to / idle (and any other kind) → single bridge dispatch.
+      const res = dispatchIntent(intent, ctx);
+      if (res.ok) {
+        actions++;
+        budget--;
+        acted.add(self.id);
+        if (res.kind === "move_to") moved.push(self.id);
+      }
+    }
+
+    // WX-BRAIN-REQ-008 — reflection check for every non-controlled NPC that acted this
+    // tick. Offline (no reflectionClient) runs the pure gate ONLY (no LLM, no writes);
+    // online writes each validated insight back as a `reflection` / `brain_reflection`
+    // memory. Never throws (a per-agent failure is logged at debug, not swallowed silently).
+    for (const self of snaps) {
+      if (!acted.has(self.id)) continue;
+      reflectionsWritten += await maybeReflect(memoryManager, self, time, opts.reflectionClient);
+    }
+  } catch (err) {
+    // A brain failure must never break the tick.
+    console.error("[SimEngine] Autonomous brain step error:", err);
+  }
+
+  return { enabled: true, moved, conversed, actions, reflectionsWritten };
+}
+
+/**
+ * Drive one autonomous conversation the brain already opened between `self` and
+ * `target`. Uses the conversation lifecycle module to produce a bounded transcript
+ * (≥2, ≤ MAX_CONVERSATION_MESSAGES turns), then replays each line through the bridge
+ * as `say` (emitting the existing `dialogue` events) and ends with `leave_conversation`
+ * (double-sided memory write via the bridge). Returns the remaining budget.
+ */
+async function driveConversation(
+  self: { id: string; name: string; location: string },
+  target: { id: string; name: string },
+  ctx: BridgeContext,
+  wm: WorldManager,
+  time: GameTime,
+  budget: number,
+  memories: RelatedMemory[],
+  turnGenerator?: TurnGenerator,
+): Promise<number> {
+  void wm; // world manager currently unused here; kept for signature stability.
+  let remaining = budget;
+  try {
+    const outcome = await runAutonomousConversation(
+      {
+        initiator: { id: self.id, name: self.name },
+        invitee: { id: target.id, name: target.name },
+        gameTime: time,
+        nowMs: Date.now(),
+        location: self.location,
+        acceptRoll: 0, // deterministic accept offline
+        // WX-BRAIN-REQ-007 — the retrieved related memories flow into the start/continue
+        // prompts' related-memories section (only observable via an injected turnGenerator).
+        memories,
+        generateTurn: turnGenerator,
+      },
+      // The bridge's leave_conversation writes the authoritative both-party memories,
+      // so we hand the lifecycle a no-op writer to avoid double memory rows; the
+      // lifecycle still produces the transcript we replay as `say` turns.
+      { addMemory: () => undefined },
+    );
+
+    if (outcome.started) {
+      const lines = outcome.transcript.slice(0, MAX_CONVERSATION_MESSAGES);
+      for (const line of lines) {
+        if (remaining <= 0) break;
+        // Route each `say` from the actual speaker's context (only the two
+        // participants ever speak).
+        const speakerCtx: BridgeContext =
+          line.speaker === self.id ? ctx : { ...ctx, characterId: target.id };
+        const say: AgentIntent = { kind: "say", content: line.content };
+        const r = dispatchIntent(say, speakerCtx);
+        if (r.ok) remaining--;
+      }
+    }
+
+    // End the conversation (double-sided memory write via the bridge).
+    if (remaining > 0) {
+      const left = dispatchIntent({ kind: "leave_conversation" }, ctx);
+      if (left.ok) remaining--;
+    }
+  } catch (err) {
+    console.error("[SimEngine] Autonomous conversation drive error:", err);
+    // Best-effort: end any dangling session so it does not wedge participants.
+    try {
+      dispatchIntent({ kind: "leave_conversation" }, ctx);
+    } catch {
+      /* root cause already logged above; nothing more to do */
+    }
+  }
+  return remaining;
+}
+
+function stateOf(
+  cm: CharManagerLike,
+  id: string,
+): { mapId: string | null; location: string } | null {
+  try {
+    const s = cm.getState(id);
+    return { mapId: s.mapId ?? null, location: s.location };
+  } catch {
+    return null;
+  }
+}
+
+function nameOf(cm: CharManagerLike, id: string): string {
+  try {
+    return cm.getProfile(id).name;
+  } catch {
+    return id;
+  }
+}
+
+/**
+ * WX-BRAIN-REQ-007 — retrieve the initiator's related memories for a conversation with
+ * `target` at `self.location`, mapped to the prompt's RelatedMemory[] shape.
+ *
+ *  - queryText = "<invitee name> <location>" (natural-language query for the vector path).
+ *  - contextKeywords / relatedCharacterIds / relatedLocation scope the offline keyword
+ *    degrade path (topK=3, zero network).
+ *  - `mentionsOther` is true when the memory's relatedCharacters includes the invitee id.
+ *  - NEVER throws: any retrieval failure degrades to [] (logged at debug — not an empty
+ *    catch) so the conversation still proceeds (AC-BRAIN-007 / R4).
+ */
+async function retrieveRelatedMemories(
+  memoryManager: MemoryManager,
+  self: { id: string; location: string },
+  target: { id: string; name: string },
+  time: GameTime,
+): Promise<RelatedMemory[]> {
+  try {
+    const result = await retrieveMemories({
+      memoryManager,
+      characterId: self.id,
+      currentTime: time,
+      queryText: `${target.name} ${self.location}`,
+      contextKeywords: [target.name, self.location].filter((s) => s.length > 0),
+      relatedCharacterIds: [target.id],
+      relatedLocation: self.location,
+      topK: MEMORY_INJECTION_TOP_K,
+    });
+    return result.memories.map((m) => ({
+      description: m.content,
+      mentionsOther: (m.relatedCharacters ?? []).includes(target.id),
+    }));
+  } catch (err) {
+    // Degrade to no memories; the conversation continues (WX-BRAIN-AC-007 / R4).
+    debug("memory retrieval failed (degraded to []):", (err as Error)?.message ?? err);
+    return [];
+  }
+}
+
+/**
+ * WX-BRAIN-REQ-008 — reflection check for one acted NPC this tick.
+ *
+ * Statements = all of the NPC's memories AFTER its most recent `brain_reflection`-tagged
+ * memory (tag-isolated from the sim-engine's own reflections). If their accumulated
+ * importance does not exceed REFLECTION_IMPORTANCE_THRESHOLD → no reflection.
+ *
+ * Offline (no `reflectionClient`): `reflect(statements, [])` runs the pure gate only —
+ * insights is empty → NOTHING is written (deterministic; baseline safe). Online: the
+ * client returns raw reflection JSON, `reflect` validates it, and each insight is written
+ * back via `memoryManager.addMemory` as a `reflection` memory tagged `brain_reflection`
+ * (importance 7). Never throws (a failure is logged at debug → treated as no insights).
+ *
+ * @returns number of insight memories written back.
+ */
+async function maybeReflect(
+  memoryManager: MemoryManager,
+  self: { id: string; name: string; location: string },
+  time: GameTime,
+  reflectionClient?: ReflectionClient,
+): Promise<number> {
+  try {
+    const newMemories = memoriesSinceLastReflection(memoryManager, self.id);
+    const statements: ReflectionStatement[] = newMemories.map((m) => ({
+      description: m.content,
+      importance: m.importance,
+    }));
+
+    // Pure gate — cheap short-circuit that also proves the offline "no call" path.
+    if (!shouldReflect(statements)) return 0;
+
+    // Offline / deterministic: run the pure reflection with no LLM output → no insights,
+    // no writes (WX-BRAIN-AC-008 / R3). This mirrors decide()'s presence-based gate.
+    if (!reflectionClient) {
+      reflect(statements, []); // gate-only; insights guaranteed empty → nothing to write.
+      return 0;
+    }
+
+    // Online: ask the client for raw reflection output, validate via the pure reflect().
+    let raw: unknown = [];
+    try {
+      raw = await reflectionClient.reflect({
+        characterId: self.id,
+        name: self.name,
+        statements,
+      });
+    } catch (err) {
+      debug("reflection client failed (no insights):", (err as Error)?.message ?? err);
+      return 0;
+    }
+
+    const { insights } = reflect(statements, raw);
+    let written = 0;
+    for (const ins of insights) {
+      memoryManager.addMemory({
+        characterId: self.id,
+        type: "reflection",
+        content: ins.insight,
+        gameTime: time,
+        importance: REFLECTION_INSIGHT_IMPORTANCE,
+        emotionalValence: 0,
+        emotionalIntensity: 3,
+        relatedCharacters: [],
+        relatedLocation: self.location,
+        tags: ["reflection", BRAIN_REFLECTION_TAG],
+      });
+      written++;
+    }
+    return written;
+  } catch (err) {
+    debug("reflection check failed (skipped):", (err as Error)?.message ?? err);
+    return 0;
+  }
+}
+
+/**
+ * The NPC's memories accumulated AFTER its most recent `brain_reflection`-tagged memory,
+ * in chronological order. If there has never been a brain reflection, ALL memories count.
+ * Uses only the MemoryManager public API (getRecentMemories, newest-first) so the module
+ * never reaches into the DB directly.
+ */
+function memoriesSinceLastReflection(
+  memoryManager: MemoryManager,
+  characterId: string,
+): MemoryEntry[] {
+  // Generous limit: reflection windows are bounded by the >500 importance gate long
+  // before this cap; this simply avoids an unbounded fetch.
+  const recentNewestFirst = memoryManager.getRecentMemories(characterId, 500);
+  // Convert to chronological (oldest → newest) so "after the last reflection" is a suffix.
+  const chronological = [...recentNewestFirst].reverse();
+
+  let lastReflectionIdx = -1;
+  for (let i = 0; i < chronological.length; i++) {
+    if ((chronological[i].tags ?? []).includes(BRAIN_REFLECTION_TAG)) {
+      lastReflectionIdx = i;
+    }
+  }
+  return chronological.slice(lastReflectionIdx + 1);
+}

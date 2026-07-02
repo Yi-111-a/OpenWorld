@@ -1,0 +1,99 @@
+phase: phase-14
+tasks:
+  - id: TASK-P14-001
+    title: 自由行动决策（agent-brain/decision：move_to/start_conversation/idle → AgentIntent，离线确定性兜底）
+    status: done
+    requirements: [WX-BRAIN-REQ-001]
+    acceptanceCriteria: [WX-BRAIN-AC-001]
+    allowedPaths: ["server/src/agent-brain/decision/**", "server/src/agent-brain/intent-schema.ts", "**/*.test.ts"]
+    forbiddenPaths: ["server/src/agent-brain/conversation/**", "server/src/agent-brain/memory/**", "server/src/agent-brain/bridge/**", "server/src/simulation/**", "server/src/core/**", "server/src/services/**", "server/src/api/**", "client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/014-phase-free-agent-brain.md, docs/adr/ADR-0014-free-agent-brain.md, server/src/agent-brain/intent-schema.ts]
+    outputs: [server/src/agent-brain/decision/decide.ts, server/src/agent-brain/decision/fallback.ts, test/brain-decision.test.ts]
+    commands: [npm test]
+    evidence: [brain-decision-test]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P14-002
+    title: 自主对话生命周期（agent-brain/conversation：邀请→走近→多轮→结束写双方记忆，被控排除）
+    status: done
+    requirements: [WX-BRAIN-REQ-002]
+    acceptanceCriteria: [WX-BRAIN-AC-002]
+    allowedPaths: ["server/src/agent-brain/conversation/**", "**/*.test.ts"]
+    forbiddenPaths: ["server/src/agent-brain/decision/**", "server/src/agent-brain/memory/**", "server/src/agent-brain/bridge/**", "server/src/agent-brain/intent-schema.ts", "server/src/simulation/**", "server/src/core/**", "server/src/services/**", "server/src/api/**", "client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/014-phase-free-agent-brain.md, docs/adr/ADR-0014-free-agent-brain.md, server/src/agent-brain/intent-schema.ts]
+    outputs: [server/src/agent-brain/conversation/lifecycle.ts, server/src/agent-brain/conversation/fsm.ts, test/brain-conversation.test.ts]
+    commands: [npm test]
+    evidence: [brain-conversation-test]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P14-003
+    title: embedding 记忆 + 反思（agent-brain/memory：importance 打分/向量检索/reflect，env 门控 + 离线关键词降级）
+    status: done
+    requirements: [WX-BRAIN-REQ-003]
+    acceptanceCriteria: [WX-BRAIN-AC-003]
+    allowedPaths: ["server/src/agent-brain/memory/**", "**/*.test.ts"]
+    forbiddenPaths: ["server/src/agent-brain/decision/**", "server/src/agent-brain/conversation/**", "server/src/agent-brain/bridge/**", "server/src/agent-brain/intent-schema.ts", "server/src/core/memory-manager.ts", "server/src/simulation/**", "server/src/services/**", "server/src/api/**", "client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/014-phase-free-agent-brain.md, docs/adr/ADR-0014-free-agent-brain.md]
+    outputs: [server/src/agent-brain/memory/retrieval.ts, server/src/agent-brain/memory/scoring.ts, server/src/agent-brain/memory/reflect.ts, test/brain-memory.test.ts]
+    commands: [npm test]
+    evidence: [brain-memory-test]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P14-004
+    title: 意图→命令桥接（agent-brain/bridge：AgentIntent → 既有 service，非法 no-op，复用既有规则+事件）
+    status: done
+    requirements: [WX-BRAIN-REQ-004, WX-SEC-REQ-001]
+    acceptanceCriteria: [WX-BRAIN-AC-004]
+    allowedPaths: ["server/src/agent-brain/bridge/**", "**/*.test.ts"]
+    forbiddenPaths: ["server/src/agent-brain/decision/**", "server/src/agent-brain/conversation/**", "server/src/agent-brain/memory/**", "server/src/agent-brain/intent-schema.ts", "server/src/core/economy.ts", "server/src/core/needs.ts", "server/src/services/quest-service.ts", "server/src/store/**", "server/src/api/**", "server/src/simulation/**", "client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/014-phase-free-agent-brain.md, docs/adr/ADR-0014-free-agent-brain.md, server/src/agent-brain/intent-schema.ts]
+    outputs: [server/src/agent-brain/bridge/intent-bridge.ts, test/brain-bridge.test.ts]
+    commands: [npm test]
+    evidence: [brain-bridge-test]
+    dependsOn: []
+    failurePolicy: stop-and-record
+
+  - id: TASK-P14-005
+    title: tick 集成 + 门控（simulation-engine 接线 stepAiBrain + WX_AGENT_BRAIN 默认关，基线逐字节不变、被控隔离、重启恢复、并存）
+    status: done
+    requirements: [WX-BRAIN-REQ-005, WX-SEC-REQ-001]
+    acceptanceCriteria: [WX-BRAIN-AC-005]
+    allowedPaths: ["server/src/simulation/simulation-engine.ts", "server/src/agent-brain/**", "**/*.test.ts"]
+    forbiddenPaths: ["server/src/core/**", "server/src/services/needs-ai.ts", "server/src/services/combat-ai.ts", "server/src/store/**", "server/src/api/**", "client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/014-phase-free-agent-brain.md, docs/adr/ADR-0014-free-agent-brain.md]
+    outputs: [server/src/simulation/simulation-engine.ts, server/src/agent-brain/step.ts, test/brain-sim.test.ts]
+    commands: [npm run verify]
+    evidence: [brain-sim-test]
+    dependsOn: [TASK-P14-001, TASK-P14-002, TASK-P14-003, TASK-P14-004]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P14-006
+    title: 客户端事件向后兼容（大脑事件复用既有 SimEventType，新增字段可选，旧客户端不破）
+    status: done
+    requirements: [WX-BRAIN-REQ-006]
+    acceptanceCriteria: [WX-BRAIN-AC-006]
+    allowedPaths: ["server/src/agent-brain/**", "**/*.test.ts"]
+    forbiddenPaths: ["server/src/types/simulation.ts", "server/src/store/**", "server/src/api/**", "client/src/**", "generators/**", "orchestrator/**"]
+    inputs: [spec/014-phase-free-agent-brain.md, docs/adr/ADR-0014-free-agent-brain.md]
+    outputs: [test/brain-event-compat.test.ts]
+    commands: [npm test]
+    evidence: [brain-event-compat-test]
+    dependsOn: [TASK-P14-005]
+    failurePolicy: stop-and-record
+
+  - id: TASK-P14-007
+    title: 证据 + 追踪 + verify 全绿（离线 verify、门控开/关行为对照、Playwright 截图若有 UI 变化、DoD 10 条）
+    status: done
+    requirements: [WX-BRAIN-REQ-001, WX-BRAIN-REQ-002, WX-BRAIN-REQ-003, WX-BRAIN-REQ-004, WX-BRAIN-REQ-005, WX-BRAIN-REQ-006]
+    acceptanceCriteria: [WX-BRAIN-AC-001, WX-BRAIN-AC-002, WX-BRAIN-AC-003, WX-BRAIN-AC-004, WX-BRAIN-AC-005, WX-BRAIN-AC-006]
+    allowedPaths: ["evidence/**", "harness/requirement-traceability.json", "harness/status.json"]
+    forbiddenPaths: ["server/src/**", "client/src/**", "generators/**", "orchestrator/**", "spec/**", "docs/adr/**"]
+    inputs: [spec/014-phase-free-agent-brain.md, docs/adr/ADR-0014-free-agent-brain.md, tasks/phase-14.yaml]
+    outputs: [evidence/phase-14]
+    commands: [npm run verify]
+    evidence: [phase-14-verify, phase-14-brain-gate-onoff]
+    dependsOn: [TASK-P14-005, TASK-P14-006]
+    failurePolicy: stop-and-record
