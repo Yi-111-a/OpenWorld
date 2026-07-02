@@ -6,7 +6,10 @@ dist/
 .env
 .env.bak*
 .env.*.bak
-output/worlds/*/
+# 生成的世界/出图/碰撞产物（大文件，不入库；保留 worlds/.gitkeep 占位）
+output/*
+!output/worlds
+output/worlds/*
 !output/worlds/.gitkeep
 .DS_Store
 *.log

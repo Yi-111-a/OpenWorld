@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>两条出图链路可视化 · 一句话 → 提示词 → 图片</title>
+<style>
+  :root{
+    --human:#f5c542; --template:#4a9eff; --llm:#43d17a; --derived:#9aa0a6;
+    --bg:#0e1116; --panel:#161b22; --panel2:#1c232d; --line:#30363d;
+    --text:#e6edf3; --muted:#8b949e; --code:#0b0e13;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;padding:0 0 80px}
+  header{padding:32px 24px 20px;border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,#141a22,#0e1116)}
+  h1{margin:0 0 6px;font-size:26px}
+  .sub{color:var(--muted);font-size:14px}
+  .wrap{max-width:1400px;margin:0 auto;padding:0 24px}
+
+  /* legend */
+  .legend{display:flex;gap:18px;flex-wrap:wrap;margin:18px 0 6px}
+  .lg{display:flex;align-items:center;gap:8px;font-size:13px}
+  .dot{width:14px;height:14px;border-radius:4px;display:inline-block}
+  .d-human{background:var(--human)} .d-template{background:var(--template)}
+  .d-llm{background:var(--llm)} .d-derived{background:var(--derived)}
+  .legend-note{color:var(--muted);font-size:12.5px;margin-top:4px}
+
+  /* two column */
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:26px}
+  @media(max-width:1080px){.cols{grid-template-columns:1fr}}
+  .chain{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 24px}
+  .chain h2{margin:2px 0 2px;font-size:19px}
+  .chain .tag{font-size:12.5px;color:var(--muted);margin-bottom:14px}
+  .chainA h2{color:#8fd0ff}.chainB h2{color:#ffd98f}
+
+  /* stage node */
+  .node{position:relative;background:var(--panel2);border:1px solid var(--line);
+    border-radius:11px;padding:12px 14px;margin:0 0 6px}
+  .node .head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .num{width:22px;height:22px;flex:0 0 22px;border-radius:50%;background:#2a3340;
+    display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);font-weight:600}
+  .title{font-weight:600;font-size:15px}
+  .file{font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;font-size:11.5px;
+    color:var(--muted);margin-top:2px;word-break:break-all}
+  .badges{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+  .badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;color:#0b0e13;letter-spacing:.3px}
+  .b-human{background:var(--human)}.b-template{background:var(--template)}
+  .b-llm{background:var(--llm)}.b-derived{background:var(--derived)}
+  .desc{font-size:13px;color:#c6cfda;margin:8px 0 0}
+  .desc b{color:#fff}
+  .arrow{text-align:center;color:var(--line);font-size:20px;line-height:1;margin:1px 0}
+  .arrow span{color:#4b5563}
+
+  /* code / prompt preview */
+  .codebox{background:var(--code);border:1px solid var(--line);border-radius:8px;
+    padding:10px 12px;margin-top:9px;font-family:ui-monospace,Consolas,monospace;
+    font-size:12px;line-height:1.7;white-space:pre-wrap;word-break:break-word;overflow-x:auto}
+  .seg{border-radius:4px;padding:1px 3px;color:#0b0e13;font-weight:500}
+  .s-human{background:var(--human)} .s-template{background:rgba(74,158,255,.22);color:#bcdcff;border:1px solid rgba(74,158,255,.4)}
+  .s-llm{background:var(--llm)} .s-derived{background:rgba(154,160,166,.22);color:#cbd2d9;border:1px solid rgba(154,160,166,.4)}
+  .s-slot{background:rgba(74,158,255,.4);color:#eaf4ff;border:1px dashed #6cb2ff;font-weight:600}
+  .cap{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+
+  .model{background:linear-gradient(135deg,#123a24,#0e2a1a);border:1px solid #1f5c39}
+  .modelB{background:linear-gradient(135deg,#3a2c12,#2a200e);border:1px solid #5c4a1f}
+  .out{background:linear-gradient(135deg,#1a2740,#12203a);border:1px solid #2b4a7a}
+  .out .title{color:#9ec5ff}
+
+  /* conclusion */
+  .concl{margin-top:34px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+  .concl h2{margin:0 0 12px;font-size:20px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+  th{background:#1c232d;color:#cdd6e0}
+  td .badge{margin-right:4px}
+  .key{background:#1a2233;border-left:3px solid var(--llm);padding:12px 14px;border-radius:6px;margin-top:14px;font-size:13.5px}
+  .key.b{border-left-color:var(--template)}
+  .footer{color:var(--muted);font-size:12px;margin-top:26px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>两条出图链路 · 从「一句话」到「生成图像」</h1>
+    <div class="sub">同一个目标(造大观园地图),两套完全不同的提示词来源。重点看每一格的颜色:<b>谁写的?</b></div>
+    <div class="legend">
+      <div class="lg"><span class="dot d-human"></span><b>HUMAN</b>&nbsp;人类输入(一句话 / 参考图)</div>
+      <div class="lg"><span class="dot d-template"></span><b>TEMPLATE</b>&nbsp;静态模板(仓库里写死,每次都一样)</div>
+      <div class="lg"><span class="dot d-llm"></span><b>LLM</b>&nbsp;大模型运行时生成(每次可能不同)</div>
+      <div class="lg"><span class="dot d-derived"></span><b>DERIVED</b>&nbsp;代码从上游确定性推导</div>
+    </div>
+    <div class="legend-note">※ 图像本身都是"图像模型"产出;这里的重点是<b>喂给模型的文字提示词从哪来</b>。链路A的提示词里有绿色(LLM 写的),链路B几乎全蓝(开发者写死的)。</div>
+  </div>
+</header>
+
+<div class="wrap">
+<div class="cols">
+
+<!-- ══════════════ CHAIN A ══════════════ -->
+<section class="chain chainA">
+  <h2>链路 A ·「官方一句话造世界」</h2>
+  <div class="tag">入口:orchestrator/src/index.mjs → Phase1 设计 → Phase2 出图。<b>含 1 次文本 LLM 设计 + 3 个模型步骤。</b></div>
+
+  <div class="node">
+    <div class="head"><span class="num">0</span><div><div class="title">用户输入一句话</div>
+      <div class="file">orchestrator/src/index.mjs:31 · process.argv</div></div>
+      <div class="badges"><span class="badge b-human">HUMAN</span></div></div>
+    <div class="codebox"><span class="seg s-human">红楼梦大观园的春天,亭台楼阁、池塘竹林,可以自由行走</span></div>
+  </div>
+  <div class="arrow"><span>▼</span></div>
+
+  <div class="node">
+    <div class="head"><span class="num">1</span><div><div class="title">Phase1 设计模板(填入那句话)</div>
+      <div class="file">orchestrator/prompts/design-world.md (237 行) · world-designer.mjs:12 替换 {{userPrompt}}</div></div>
+      <div class="badges"><span class="badge b-template">TEMPLATE</span><span class="badge b-human">HUMAN</span></div></div>
+    <div class="desc">整份 237 行是<b>写死的模板</b>:字段规格 + 示例 JSON + 一大堆规则(尤其对 mapDescription 的严格约束)。唯一变量是把用户那句话塞进 <span class="s-slot">{{userPrompt}}</span>。</div>
+    <div class="codebox">你是一个 AI 社交模拟的世界设计师。根据用户的描述,设计一个完整的微型世界。
+
+用户描述:<span class="s-human">红楼梦大观园的春天,亭台楼阁…</span>
+
+输出一个 JSON 对象,包含字段:worldName / mapDescription / regions / …
+<span style="color:#6b7280">…(230+ 行字段规格与规则,全部 TEMPLATE)…</span></div>
+  </div>
+  <div class="arrow"><span>▼</span></div>
+
+  <div class="node model">
+    <div class="head"><span class="num">2</span><div><div class="title">文本 LLM 生成 worldDesign</div>
+      <div class="file">world-designer.mjs:16 chatJSON() · gemini-2.5-pro · temp 0.7 · maxTokens 32768</div></div>
+      <div class="badges"><span class="badge b-llm">LLM</span></div></div>
+    <div class="desc"><b>这一步是链路 A 的灵魂。</b>大模型把一句话扩写成整份世界设计 JSON。下面每个字段都是 LLM 现编的,其中 <b style="color:var(--llm)">mapDescription</b> 决定画面长什么样。</div>
+    <div class="codebox">{
+  "worldName": <span class="seg s-llm">"大观园·春"</span>,
+  <span style="color:#6b7280">// ★ 决定画面的核心一句 ★</span>
+  "mapDescription": <span class="seg s-llm">"清代《红楼梦》大观园春景,中国古典工笔园林画风格,俯视平面上蜿蜒水池串联亭台楼阁、竹林与花木、曲桥回廊分布四周。"</span>,
+  "regions": <span class="seg s-llm">[潇湘馆, 怡红院, 稻香村]</span>,
+  "interactiveElements": <span class="seg s-llm">[荷塘]</span>,
+  "mapPlan": <span class="seg s-llm">{buildingMode, compositionNotes…}</span>
+}</div>
+    <div class="cap">▲ 全绿 = 每次运行都可能不同,由 LLM 即兴生成。</div>
+  </div>
+  <div class="arrow"><span>▼</span></div>
+
+  <div class="node">
+    <div class="head"><span class="num">3</span><div><div class="title">代码把 JSON 拍平成文字摘要</div>
+      <div class="file">world-design-summary.mjs · formatMapPlanSummary / formatRegionSummary / formatElementSummary</div></div>
+      <div class="badges"><span class="badge b-derived">DERIVED</span></div></div>
+    <div class="desc">纯确定性函数:同样的 worldDesign 一定拼出同样的字符串(不经模型)。给定上一步的 LLM 数据后,产出下面这些片段。</div>
+    <div class="codebox">## 功能区
+<span class="seg s-derived">1. 潇湘馆(可进入建筑)｜位置:西北｜外观:俯视无顶竹院,湘帘书案
+2. 怡红院(可进入建筑)｜位置:西南｜外观:俯视无顶朱红院落,芭蕉海棠
+3. 稻香村(户外区域)｜位置:南端｜外观:俯视黄泥矮墙农舍,菜畦稻田</span></div>
+  </div>
+  <div class="arrow"><span>▼</span></div>
+
+  <div class="node">
+    <div class="head"><span class="num">4</span><div><div class="title">★ 最终出图提示词(4 种来源混合)</div>
+      <div class="file">generators/map/prompts/step1-map-generation.md · loadPrompt() 填 6 个占位符</div></div>
+      <div class="badges"><span class="badge b-template">TEMPLATE</span><span class="badge b-llm">LLM</span><span class="badge b-human">HUMAN</span><span class="badge b-derived">DERIVED</span></div></div>
+    <div class="desc"><b>看清楚这里的颜色拼盘</b> —— 模板骨架(蓝框) + LLM 写的 mapDescription(绿) + 用户原话(黄) + 代码推导的摘要(灰):</div>
+    <div class="codebox"><span class="seg s-template">请生成一张游戏地图,具体内容如下:</span>
+
+<span class="seg s-llm">清代《红楼梦》大观园春景,中国古典工笔园林画风格,俯视平面上蜿蜒水池串联亭台楼阁…</span>
+
+<span class="seg s-template">## 用户原始创意(仅供识别 IP 背景,不要提取构图细节)</span>
+<span class="seg s-human">红楼梦大观园的春天,亭台楼阁、池塘竹林,可以自由行走</span>
+
+<span class="seg s-template">## 地图规划</span>
+<span class="seg s-derived">- buildingMode: mostly_enterable
+- compositionNotes: 中央大池塘,亭台楼阁环水…</span>
+
+<span class="seg s-template">## 功能区</span>
+<span class="seg s-derived">1. 潇湘馆… 2. 怡红院… 3. 稻香村…</span>
+
+<span class="seg s-template">## 必须遵守的硬性约束
+1. 视觉风格优先服从用户… 2. 必须接近90度俯视…
+…(共 17 条,全部 TEMPLATE)…</span>
+
+<span class="seg s-llm">{{additionalConstraints}}</span> <span style="color:#6b7280">← 首次为空;review 失败后由 LLM 现写</span></div>
+    <div class="cap">占位符归属:<span class="s-slot">{{userPrompt}}</span>=mapDescription(LLM) · <span class="s-slot">{{originalUserPrompt}}</span>=用户原话(HUMAN) · <span class="s-slot">{{*Summary}}</span>(DERIVED) · <span class="s-slot">{{additionalConstraints}}</span>(LLM)</div>
+  </div>
+  <div class="arrow"><span>▼</span></div>
+
+  <div class="node model">
+    <div class="head"><span class="num">5</span><div><div class="title">图像模型出图</div>
+      <div class="file">gemini-flash-img.mjs:166 generateImage() · gemini-3.1-flash-image · 16:9 · OpenRouter</div></div>
+      <div class="badges"><span class="badge b-llm">LLM(图像)</span></div></div>
+    <div class="desc">把上面那坨提示词发给文生图模型 → 得到 <b>01-map-attempt-N.png</b>。</div>
+  </div>
+  <div class="arrow"><span>▼ 生成后自动审查</span></div>
+
+  <div class="node model">
+    <div class="head"><span class="num">6</span><div><div class="title">视觉审查 → 失败则改约束重试</div>
+      <div class="file">step1-generate-map.mjs:70 geminiProVisionJSON(gemini-3.1-pro) → chat() 生成 additionalConstraints</div></div>
+      <div class="badges"><span class="badge b-llm">LLM ×2</span></div></div>
+    <div class="desc">Vision 模型看图打分;不过关就让另一个 LLM 把意见写成新约束,<b>回填到第 4 格的 {{additionalConstraints}}</b> 再出一次。最多 3 轮。</div>
+  </div>
+  <div class="arrow"><span>▼</span></div>
+
+  <div class="node out">
+    <div class="head"><span class="num">✓</span><div><div class="title">01-original-map.png</div>
+      <div class="file">generators/map/src/index.mjs:73</div></div>
+      <div class="badges"><span class="badge b-llm">图像</span></div></div>
+    <div class="desc">链路 A 到"生成图像"为止完成。</div>
+  </div>
+</section>
+
+<!-- ══════════════ CHAIN B ══════════════ -->
+<section class="chain chainB">
+  <h2>链路 B ·「大观园手工九宫格」</h2>
+  <div class="tag">入口:generators/outpaint-grid-apimart.mjs。<b>没有任何文本 LLM;提示词 100% 开发者写死。</b>模型只负责画图(图生图)。</div>
+
+  <div class="node">
+    <div class="head"><span class="num">0</span><div><div class="title">参考图(人/ChatGPT 事先做好的中枢图)</div>
+      <div class="file">outpaint-grid-apimart.mjs:20 centerPath · 默认 Downloads/ChatGPT Image ….png</div></div>
+      <div class="badges"><span class="badge b-human">HUMAN</span></div></div>
+    <div class="desc">一张已有的大观园中枢院落 PNG。转成 base64 后作为 img2img 的<b>画风锚点</b>,不参与内容生成,只"锁画风/配色/像素颗粒"。</div>
+    <div class="codebox"><span class="seg s-human">中枢院落.png</span> → <span class="seg s-derived">centerDataUri = "data:image/png;base64,iVBOR…"</span></div>
+  </div>
+  <div class="arrow"><span>▼</span></div>
+
+  <div class="node">
+    <div class="head"><span class="num">1</span><div><div class="title">写死的词典:院落名 / 方向 / 边缘 / 内容</div>
+      <div class="file">outpaint-grid-apimart.mjs:27-38 · AREA / DIRCN / EDGE / CONTENT</div></div>
+      <div class="badges"><span class="badge b-template">TEMPLATE</span></div></div>
+    <div class="desc"><b>这里就是链路 B 与 A 最大的区别。</b>A 里由 LLM 生成的"哪个院、画什么"在 B 里全是开发者<b>手敲在代码里的常量表</b>:</div>
+    <div class="codebox">AREA = <span class="seg s-template">{ C:"荣禧堂·贾母院", E:"藕香榭", W:"秋爽斋",
+        N:"栊翠庵", S:"稻香村", NW:"潇湘馆",
+        NE:"蘅芜苑", SW:"怡红院", SE:"凤姐院" }</span>
+
+CONTENT.W = <span class="seg s-template">"本格为『秋爽斋』——轩敞不隔断的大书房院落:
+  梧桐与芭蕉、大理石大案+名人法帖+斗大汝窑菊…"</span>
+CONTENT.NW = <span class="seg s-template">"本格为『潇湘馆』——江南竹院:千竿翠竹
+  凤尾森森掩映,一明两暗小三间+曲折回廊…"</span>
+<span style="color:#6b7280">…7 个格的内容全部逐字写死…</span></div>
+    <div class="cap">对比:链路 A 第 2 格里 <span style="color:var(--llm)">这些内容是 LLM 现编的(绿)</span>;链路 B 里 <span style="color:var(--template)">全是模板(蓝)</span>。</div>
+  </div>
+  <div class="arrow"><span>▼</span></div>
+
+  <div class="node">
+    <div class="head"><span class="num">2</span><div><div class="title">buildPrompt(key) 拼提示词(纯字符串拼接)</div>
+      <div class="file">outpaint-grid-apimart.mjs:81-91 · 无模型参与</div></div>
+      <div class="badges"><span class="badge b-template">TEMPLATE</span></div></div>
+    <div class="desc">7 条固定句 + 查词典。<b>整段几乎全蓝</b> —— 没有一个字是 LLM 写的,连"画什么内容"都来自上一格的写死词典。</div>
+    <div class="codebox"><span class="seg s-template">参考图是《红楼梦》大观园的一处院落… 请生成大观园中【</span><span class="seg s-slot">西北</span><span class="seg s-template">侧】相邻的方形地图。</span>
+<span class="seg s-template">【去屋顶】每栋建筑必须完全去屋顶、作俯视剖面…</span>
+<span class="seg s-template">【接边无缝】本块的</span><span class="seg s-slot">右边缘与下边缘</span><span class="seg s-template">必须与相邻地块自然接续…</span>
+<span class="seg s-template">【严禁重复】接边后必须立即过渡到本格新内容…</span>
+<span class="seg s-template">【视角/风格】完全正俯视;沿用参考图画风、色板…</span>
+<span class="seg s-template">本格为『潇湘馆』——江南竹院:千竿翠竹凤尾森森…</span>  <span style="color:#6b7280">← CONTENT[key]</span>
+<span class="seg s-template">【硬约束】画面铺满、不留白;无人物/文字/水印…</span></div>
+    <div class="cap"><span class="s-slot">虚线框</span>=运行时插槽,但填进去的值(方向/边缘/内容)<b>也都是写死的词典</b>,所以整体仍是 TEMPLATE。</div>
+  </div>
+  <div class="arrow"><span>▼</span></div>
+
+  <div class="node modelB">
+    <div class="head"><span class="num">3</span><div><div class="title">提交 apimart 图生图 + 轮询</div>
+      <div class="file">outpaint-grid-apimart.mjs:99 POST /images/generations · gpt-image-2 · 1:1 · 2k · medium</div></div>
+      <div class="badges"><span class="badge b-template">参数=TEMPLATE</span><span class="badge b-human">参考图=HUMAN</span></div></div>
+    <div class="desc">请求体 = 写死参数 + buildPrompt 文本 + 参考图。异步:POST 拿 task_id → 每 5s 轮询 /tasks/{id} → completed 取图 URL。</div>
+    <div class="codebox">{ model:<span class="seg s-template">"gpt-image-2"</span>, size:<span class="seg s-template">"1:1"</span>, resolution:<span class="seg s-template">"2k"</span>, quality:<span class="seg s-template">"medium"</span>,
+  prompt: <span class="seg s-template">buildPrompt(key)</span>,
+  image_urls: [<span class="seg s-human">centerDataUri</span>] }  <span style="color:#6b7280">← img2img 参考图</span></div>
+  </div>
+  <div class="arrow"><span>▼</span></div>
+
+  <div class="node modelB">
+    <div class="head"><span class="num">4</span><div><div class="title">图像模型出图(每格一张)</div>
+      <div class="file">下载 _KEY_raw.png</div></div>
+      <div class="badges"><span class="badge b-llm">图像(模型)</span></div></div>
+    <div class="desc">gpt-image-2 依据"写死提示词 + 参考图"画出该格。这是链路 B 里<b>唯一由模型产出的东西</b>——而且只是图像,不是文字。</div>
+  </div>
+  <div class="arrow"><span>▼ 纯图像后处理,不经模型</span></div>
+
+  <div class="node">
+    <div class="head"><span class="num">5</span><div><div class="title">硬恢复重叠带 + resize</div>
+      <div class="file">outpaint-grid-apimart.mjs:112-113 · sharp resize + composite(comps)</div></div>
+      <div class="badges"><span class="badge b-derived">DERIVED</span></div></div>
+    <div class="desc">把邻格 15% 重叠区<b>物理裁下来盖回新格</b>,保证接缝逐像素无缝(不靠模型接边)。纯数学变换。</div>
+  </div>
+  <div class="arrow"><span>▼</span></div>
+
+  <div class="node out">
+    <div class="head"><span class="num">✓</span><div><div class="title">stitched-9.png(3×3 拼接)</div>
+      <div class="file">outpaint-grid-apimart.mjs:131 · sharp composite 9 格</div></div>
+      <div class="badges"><span class="badge b-derived">DERIVED</span></div></div>
+    <div class="desc">按 CELLS 坐标把 9 格拼成整图。链路 B 到"生成图像"为止完成。</div>
+  </div>
+</section>
+
+</div><!-- /cols -->
+
+<!-- ══════════════ CONCLUSION ══════════════ -->
+<section class="concl">
+  <h2>一眼对照:同一个占位,两条链谁来填?</h2>
+  <table>
+    <tr><th style="width:22%">环节</th><th style="width:39%">链路 A(官方一句话)</th><th style="width:39%">链路 B(大观园手工)</th></tr>
+    <tr><td>"画哪个院、画什么内容"</td>
+      <td><span class="badge b-llm">LLM</span> mapDescription + regions,由大模型即兴生成</td>
+      <td><span class="badge b-template">TEMPLATE</span> AREA/CONTENT 词典,开发者逐字写死</td></tr>
+    <tr><td>提示词骨架/硬约束</td>
+      <td><span class="badge b-template">TEMPLATE</span> step1-map-generation.md(17 条)</td>
+      <td><span class="badge b-template">TEMPLATE</span> buildPrompt 里 7 条固定句</td></tr>
+    <tr><td>画风来源</td>
+      <td><span class="badge b-llm">LLM</span> 文字描述("工笔画风格…")</td>
+      <td><span class="badge b-human">HUMAN</span> 参考图 img2img(base64)</td></tr>
+    <tr><td>用户原话的作用</td>
+      <td><span class="badge b-human">HUMAN</span> 进 Phase1 决定一切;出图时降级为"仅识别 IP"</td>
+      <td>—(不接收自然语言;开发者已把意图编码进词典)</td></tr>
+    <tr><td>有没有文本 LLM?</td>
+      <td><span class="badge b-llm">有</span> 世界设计 + 审查 + 改约束,共 3~4 次调用</td>
+      <td><span class="badge b-template">没有</span> 0 次文本 LLM</td></tr>
+    <tr><td>可复现性 / 可控性</td>
+      <td>每次不同(temp 0.7);难精确控;但零人工、任意主题</td>
+      <td>每格完全可控;但换主题要重写词典</td></tr>
+  </table>
+
+  <div class="key">
+    <b>链路 A 的病灶最可能在哪:</b>用户那句话在出图阶段被<b>降级</b>(只"识别 IP、不提取构图"),真正决定画面的是第 2 格 LLM 现编的那句 <b style="color:var(--llm)">mapDescription</b>。<b>只要 LLM 把这一句写歪(措辞/风格/构图),后面全歪</b>——这就是"最开始生成就有问题"最可能的源头,而且它每次运行还都不一样。
+  </div>
+  <div class="key b">
+    <b>链路 B 反过来:</b>没有 LLM 兜底,画面质量 100% 取决于开发者<b>写死的 CONTENT 词典 + 那张参考图</b>。想改效果,就改词典或换参考图——完全确定、可控,但每个新世界都要人肉重写。当前正在游戏里跑的大观园世界,用的就是这条链。
+  </div>
+</section>
+
+<div class="footer">生成自源码追踪 · 覆盖到"生成图像"步为止 · 双子代理并行分析后合成</div>
+</div>
+</body>
+</html>
