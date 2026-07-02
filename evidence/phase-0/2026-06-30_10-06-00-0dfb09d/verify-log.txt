@@ -1,0 +1,30 @@
+
+===== [verify] structure: node harness/validate-structure.mjs =====
+FAIL harness/status.json.phaseStatus: 值 "in-progress" 不在枚举 ["not_started","in_progress","blocked","done"] 内
+PASS harness/requirement-traceability.json 符合 WorldX Requirement Traceability
+PASS tasks/phase-0.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-1.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-10.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-11.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-12.yaml 符合 WorldX Phase Task File
+FAIL tasks/phase-13.yaml.tasks[4]: 出现未声明字段 "notes"
+FAIL tasks/phase-13.yaml.tasks[4].status: 值 "in-progress" 不在枚举 ["pending","in_progress","blocked","done"] 内
+FAIL tasks/phase-13.yaml.tasks[5]: 出现未声明字段 "notes"
+FAIL tasks/phase-13.yaml.tasks[6]: 出现未声明字段 "notes"
+FAIL tasks/phase-13.yaml.tasks[6].status: 值 "todo" 不在枚举 ["pending","in_progress","blocked","done"] 内
+PASS tasks/phase-2.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-3.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-4.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-5.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-6.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-7.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-8.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-9.yaml 符合 WorldX Phase Task File
+PASS spec/001 解析到 6 个 Phase 0 requirement，标题均唯一
+PASS 所有 Phase 0 requirement 均在 traceability 有条目
+
+STRUCTURE VALIDATION FAILED — 6 个问题
+
+[exit 1]
+
+[verify] overall exit 1

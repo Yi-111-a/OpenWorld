@@ -1,0 +1,20 @@
+{
+  "phase": "phase-0",
+  "command": "npm run verify",
+  "cwd": "WorldX",
+  "utc": "2026-07-02T05:51:06.898Z",
+  "gitCommit": "6525867e6a48f230c26262446b1222b1f962804b",
+  "gitShort": "6525867",
+  "gitDirty": true,
+  "node": "v24.14.1",
+  "exitCode": 1,
+  "steps": [
+    {
+      "name": "structure",
+      "exitCode": 1
+    }
+  ],
+  "artifacts": [
+    "verify-log.txt"
+  ]
+}
