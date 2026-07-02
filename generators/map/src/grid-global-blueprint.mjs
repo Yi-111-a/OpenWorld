@@ -13,17 +13,20 @@
 
 import { T, WALKABLE, rnd } from "./grid-content.mjs";
 import { portalsFromRoadCrossings, tileTravelConnectivity, walkableComponents, sealIsolatedNaturalPockets, connectStrandedComponents, isRoadTile } from "./grid-slice.mjs";
-import { paintTerrain, clearAroundRoads } from "./grid-terrain.mjs";
+import { paintTerrain, clearAroundRoads, paintGardenGround } from "./grid-terrain.mjs";
 import { layClusters } from "./grid-clusters.mjs";
+import { detectBridges } from "./grid-bridges.mjs";
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const dist2 = (ax, ay, bx, by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
 
-// 道路分级 → 半径（盘刷半径，单位格；与 SCALE 人物宽匹配：主路宽、支路窄、小径更窄）。
-const ROAD_HALF = { main: 3, secondary: 2, footpath: 1 };
+// 道路分级 → 半径（盘刷半径，单位格；与 SCALE 人物宽匹配：主路略宽，次路/小径基本同宽——
+// 差距收窄到 3/2/2（此前 3/2/1）：小径过窄时给出图 AI 的视觉信号太弱，容易被误画/断续；
+// 仍保留主路更宽的层级感，只是不再窄到近乎单格宽）。
+const ROAD_HALF = { main: 3, secondary: 2, footpath: 2 };
 
-// —— POI：偏心、跨 tile 抖动晶格采样 + 最小间距贪心选取 ——
-function placePOIs(kinds, n, blk, seed) {
+// —— POI：偏心、跨 tile 抖动晶格采样 + 最小间距贪心选取。specs[i]={kind,theme?,area?}，spec[0]→core。——
+function placePOIs(specs, n, blk, seed) {
   const world = n * blk, margin = Math.max(8, blk >> 3);
   const step = Math.max(8, Math.floor(blk * 0.5));
   const cands = [];
@@ -36,7 +39,8 @@ function placePOIs(kinds, n, blk, seed) {
     }
   }
   cands.sort((a, b) => (a.key - b.key) || (a.y - b.y) || (a.x - b.x));
-  const want = kinds.length;
+  const want = specs.length;
+  const specAt = (i) => specs[i % specs.length] || {};
   for (let relax = 0; relax < 4; relax++) {
     const minD = blk * (0.55 - relax * 0.12);
     const chosen = [];
@@ -57,7 +61,7 @@ function placePOIs(kinds, n, blk, seed) {
       });
       const ordered = [chosen[coreIdx], ...chosen.filter((_, i) => i !== coreIdx)];
       return ordered.slice(0, want).map((p, i) => ({
-        id: `poi${i}`, x: p.x, y: p.y, kind: kinds[i % kinds.length],
+        id: `poi${i}`, x: p.x, y: p.y, kind: specAt(i).kind, theme: specAt(i).theme, area: specAt(i).area,
         priority: i === 0 ? 3 : i < Math.ceil(want / 3) ? 2 : 1, // core / hub / leaf
       }));
     }
@@ -69,7 +73,7 @@ function placePOIs(kinds, n, blk, seed) {
     const gx = i % g, gy = Math.floor(i / g);
     out.push({ id: `poi${i}`, x: clamp(margin + Math.floor(((gx + 0.5) / g) * (world - 2 * margin)), margin, world - margin),
       y: clamp(margin + Math.floor(((gy + 0.5) / g) * (world - 2 * margin)), margin, world - margin),
-      kind: kinds[i % kinds.length], priority: i === 0 ? 3 : i < Math.ceil(want / 3) ? 2 : 1 });
+      kind: specAt(i).kind, theme: specAt(i).theme, area: specAt(i).area, priority: i === 0 ? 3 : i < Math.ceil(want / 3) ? 2 : 1 });
   }
   return out;
 }
@@ -159,18 +163,24 @@ export function buildGlobalWorldBlueprint(design = {}, opts = {}) {
   const n = opts.n || 3, blk = opts.blk || 64, world = n * blk;
   const seed = (opts.seed ?? design.seed ?? 0) | 0;
   const loopBudget = opts.loopBudget ?? 2;
+  // 大宅/填空开关（design 或 opts 给定）：mansion=大院落；gardenFill=园林地被加密；keepClear=地形避 POI 半径。
+  const mansion = opts.mansion ?? design.mansion ?? false;
+  const gardenFill = opts.gardenFill ?? design.gardenFill ?? false;
+  const keepClear = opts.keepClear ?? design.keepClear ?? (mansion ? 4 : 7);
 
-  // kinds：创意层给定，或从 prompt 关键词派生（兜底池）。market 永远在最前 → core。
+  // kinds/areas/themes：创意层给定（design.kinds/areas/themes 平行数组，spec[0]→core），或从 prompt 派生（兜底池）。
   const kinds = (design.kinds && design.kinds.length ? design.kinds : deriveKinds(design.originalPrompt || design.paletteHint || "")).slice();
-  const poiCount = clamp(opts.poiCount ?? Math.max(6, Math.min(10, kinds.length)), 3, 12);
+  const areas = design.areas || [], themes = design.themes || [];
+  const poiCount = clamp(opts.poiCount ?? Math.max(6, Math.min(12, kinds.length)), 3, 12);
   while (kinds.length < poiCount) kinds.push(kinds[kinds.length % Math.max(1, kinds.length)] || "village");
+  const specs = kinds.map((k, i) => ({ kind: k, theme: themes[i], area: areas[i] }));
 
   const grid = Array.from({ length: world }, () => new Array(world).fill(T.GRASS));
   const inb = (x, y) => x >= 0 && y >= 0 && x < world && y < world;
   const layRoad = (x, y) => { if (inb(x, y)) grid[y][x] = grid[y][x] === T.WATER ? T.BRIDGE : T.ROAD; };
   const setIf = (x, y, v) => { if (inb(x, y)) grid[y][x] = v; };
 
-  const pois = placePOIs(kinds, n, blk, seed).slice(0, poiCount);
+  const pois = placePOIs(specs, n, blk, seed).slice(0, poiCount);
   // 保证每个 tile 至少一个 POI → MST 必跨每条必要边界 → 每张图可达、无空岛、内容铺满（仍偏心/不规则）。
   const haveTile = new Set(pois.map((p) => `${Math.floor(p.y / blk)},${Math.floor(p.x / blk)}`));
   const FILLER = ["garden", "village", "residential", "garden"];
@@ -208,7 +218,7 @@ export function buildGlobalWorldBlueprint(design = {}, opts = {}) {
   }
 
   // —— ① 全局地形 mask（河/湖/林/花田，跨 tile、不规则；只覆盖草地、避开 POI 邻域）。在刷路前。——
-  const terrain = paintTerrain(grid, { n, blk, seed, pois, design });
+  const terrain = paintTerrain(grid, { n, blk, seed, pois, design, keepClear });
 
   // —— ② 广场：core POI 处不规则 FLOOR 开放空间（偏心，非加宽十字）——
   const core = pois[0];
@@ -224,9 +234,9 @@ export function buildGlobalWorldBlueprint(design = {}, opts = {}) {
   // tile 语义命名：主 POI（idx<poiCount）优先；filler 仅在 tile 尚未命名时补。
   pois.forEach((poi, idx) => {
     const tr = Math.floor(poi.y / blk), tc = Math.floor(poi.x / blk), tile = tiles[tr][tc];
-    if (idx < poiCount || !tile.area) { tile.kind = poi.kind; tile.area = areaName(design, poi, idx); }
+    if (idx < poiCount || !tile.area) { tile.kind = poi.kind; tile.area = poi.area || areaName(design, poi, idx); }
   });
-  const clusters = layClusters(grid, { n, blk, seed, pois, roadMask, blocked: terrain.blocked });
+  const clusters = layClusters(grid, { n, blk, seed, pois, roadMask, blocked: terrain.blocked, mansion });
   for (const [key, cell] of Object.entries(clusters.byTile)) {
     const [r, c] = key.split(",").map(Number);
     tiles[r][c].items.push(...cell.items);
@@ -254,11 +264,30 @@ export function buildGlobalWorldBlueprint(design = {}, opts = {}) {
   }
   // —— ⑤ 路旁清障：去掉贴路的林/石窄缝（不动水，留桥）→ 保证路网连续可走。——
   clearAroundRoads(grid, roadCenters, { clearance: 2 });
+  // —— ⑤.5 园林地被加密（填空）：剩余空草地铺花圃/疏林/假山 → 园子密、不裸。——
+  if (gardenFill) paintGardenGround(grid, { n, blk, seed, roadMask });
   // POI 中心保证可走（接入道路网）。
   for (const poi of pois) { if (grid[poi.y][poi.x] !== T.FLOOR) layRoad(poi.x, poi.y); }
   // —— ⑥ 可走区收敛为单一连通块：先封纯自然孤兜（无需修路），再把含建筑的孤兜碰穿接回主网（建筑入口可达）。——
   const sealReport = sealIsolatedNaturalPockets(grid);
   const linkReport = connectStrandedComponents(grid);
+
+  // —— ⑥.5 路/水边界补桥：圆盘刷路在水岸边缘偶尔会留下"道路格与水域格直接相邻、中间没有桥格"的锯齿——
+  // 语义控制图上会显示成黄色（路）直接贴着蓝色（水），既不像桥也不像路。ROAD 与 BRIDGE 同属 WALKABLE，
+  // 把这类边界 ROAD 格顺带转成 BRIDGE 不影响可走性/连通性，只是让路→桥→水的材质过渡更干净、无缝。
+  for (let y = 0; y < world; y++) {
+    for (let x = 0; x < world; x++) {
+      if (grid[y][x] !== T.ROAD) continue;
+      const touchesWater = (x > 0 && grid[y][x - 1] === T.WATER) || (x < world - 1 && grid[y][x + 1] === T.WATER)
+        || (y > 0 && grid[y - 1][x] === T.WATER) || (y < world - 1 && grid[y + 1][x] === T.WATER);
+      if (touchesWater) grid[y][x] = T.BRIDGE;
+    }
+  }
+
+  // —— ⑥.6 桥梁物化：把最终 grid 里连续的 BRIDGE 格聚类成一等结构对象（id/中心/朝向/尺寸/所跨水体/
+  // 两端接岸）。在所有产桥机制（④ 刷路、⑥ 连通碰穿、⑥.5 边界补桥）之后运行，才能一网打尽。
+  // 传入 terrain.water（刷路前的原始水集，此前被丢弃）以区分「真跨水桥」与岸边装饰性桥格。——
+  const bridges = detectBridges(grid, { blk, waterSet: terrain.water });
 
   // —— 切片派生 portal + 连通性 + 评分 ——
   const collision = grid.map((row) => row.map((v) => (WALKABLE.has(v) ? 0 : 1)));
@@ -280,6 +309,7 @@ export function buildGlobalWorldBlueprint(design = {}, opts = {}) {
     contentLanguage: design.contentLanguage || "zh", seed,
     n, blk, gridW: world, gridH: world, grid, collision,
     pois, roads: roadCenters.map((rc) => ({ a: rc.a, b: rc.b, cls: rc.cls, half: rc.half, points: rc.pts.length })),
+    bridges,
     buildings, tiles, portals,
     connectivity: {
       walkableComponents: comps.count, walkableLargestFraction: comps.largest / (world * world),

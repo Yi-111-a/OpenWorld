@@ -80,6 +80,15 @@ const KIND_TERRAIN = {
   temple: "forest", 寺: "forest", 庙: "forest",
 };
 
+// 每 POI 显式地形主题（优先于 kind 派生）：让「潇湘馆专出竹、蘅芜苑专出石、稻香村专出田、藕香榭临池」精准成立。
+const THEME_TO_CAT = {
+  bamboo: "forest", forest: "forest", woods: "forest",
+  rock: "rock", rockery: "rock", stone: "rock", hill: "rock",
+  farm: "farm", field: "farm", rice: "farm",
+  flower: "flower", garden: "flower", blossom: "flower",
+  water: "water", pond: "water", lake: "water",
+};
+
 const TERRAIN_TILE = { forest: T.TREE, flower: T.FLOWER, rock: T.ROCK };
 
 /**
@@ -97,8 +106,8 @@ export function paintTerrain(grid, opts) {
   const water = new Set();
   const inb = (x, y) => x >= 0 && y >= 0 && x < world && y < world;
 
-  // POI 周围保护半径（草地保留，给道路/建筑留地）。
-  const KEEP_CLEAR = 7;
+  // POI 周围保护半径（草地保留，给道路/建筑留地）。dense 模式调小 → 地形贴近院落、少裸边。
+  const KEEP_CLEAR = opts.keepClear ?? 7;
   const keepClear = (x, y) => {
     for (const p of pois) {
       const dx = x - p.x, dy = y - p.y;
@@ -128,19 +137,28 @@ export function paintTerrain(grid, opts) {
 
   // ———————————————————————————— ② 湖泊 ————————————————————————————
   // 偏心的 metaball（高斯和）水团，不规则、不在世界正中。刷 WATER。
+  // 若已有 POI 显式 water 主题（如藕香榭临池）→ 不再加随机湖，避免双湖；由 POI 池替代。
+  const hasWaterTheme = pois.some((p) => p.theme === "water" || p.theme === "pond" || p.theme === "lake");
   const beforeLake = water.size;
-  paintLake(grid, { world, blk, seed, pois, paint, info });
+  if (!hasWaterTheme) paintLake(grid, { world, blk, seed, pois, paint, info });
   info.lake = water.size - beforeLake;
 
-  // ——————————————————— ③ POI 影响区里的自然地形斑块（林/花/农/石）———————————————————
+  // ——————————————————— ③ POI 影响区自然地形（优先 poi.theme，其次 kind 派生）———————————————————
   for (let i = 0; i < pois.length; i++) {
     const poi = pois[i];
-    const cat = KIND_TERRAIN[poi.kind];
+    const cat = poi.theme ? THEME_TO_CAT[poi.theme] : KIND_TERRAIN[poi.kind];
     if (!cat) continue;
     // 影响半径随优先级略增；core(优先级3)较小，叶子较大 → 野地/园林铺得开。
     const pri = poi.priority || 1;
-    const radius = clamp(Math.round(blk * (0.30 - pri * 0.02)), 8, Math.floor(blk * 0.45));
-    const cnt = paintPatch(grid, { cat, poi, radius, world, seed: seed + i * 131 + 7, paint });
+    const radius = clamp(Math.round(blk * (0.32 - pri * 0.02)), 8, Math.floor(blk * 0.46));
+    if (cat === "water") { // 临池：在 POI 旁刷小水团（keepClear 保中心 → 院落临水而非泡水）。
+      const before = water.size;
+      paintPond(grid, { poi, world, blk, seed: seed + i * 131 + 7, paint });
+      info.lake += water.size - before;
+      continue;
+    }
+    const dense = poi.theme === "bamboo"; // 潇湘馆千竿翠竹 → 更密。
+    const cnt = paintPatch(grid, { cat, poi, radius, world, seed: seed + i * 131 + 7, paint, dense });
     info[cat] += cnt;
   }
 
@@ -235,11 +253,12 @@ function paintLake(grid, { world, blk, seed, pois, paint, info }) {
 }
 
 // POI 影响区里的自然地形斑块：在 poi 周围 radius 内，用 fBm 阈值刻不规则斑块（边缘天然毛糙、可跨 tile）。
-function paintPatch(grid, { cat, poi, radius, world, seed, paint }) {
+function paintPatch(grid, { cat, poi, radius, world, seed, paint, dense }) {
   let cnt = 0;
   const r2 = radius * radius;
-  // fBm 阈值：值越高斑块越稀疏；各类别略不同密度。
-  const TH = { forest: 0.50, flower: 0.52, rock: 0.56, farm: 0.48 }[cat] || 0.5;
+  // fBm 阈值：值越高斑块越稀疏；各类别略不同密度。dense（如竹林）阈值下调 → 更茂密。
+  const baseTH = { forest: 0.50, flower: 0.52, rock: 0.56, farm: 0.48 }[cat] || 0.5;
+  const TH = dense ? baseTH - 0.12 : baseTH;
   const tile = TERRAIN_TILE[cat];
 
   for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
@@ -262,6 +281,26 @@ function paintPatch(grid, { cat, poi, radius, world, seed, paint }) {
     }
   }
   return cnt;
+}
+
+// POI 旁小水团（藕香榭临池）：metaball 高斯和，偏 POI 一侧（keepClear 保中心 → 院落临水不泡水）。
+function paintPond(grid, { poi, world, blk, seed, paint }) {
+  const baseR = clamp(blk * 0.22, 6, Math.floor(blk * 0.4));
+  const blobs = [];
+  for (let b = 0; b < 2; b++) {
+    const off = b === 0 ? baseR * 0.6 : baseR * (0.7 + rnd(b * 7 + 1, b * 5 + 3, seed + 61) * 0.6);
+    const a = rnd(b * 11 + 2, b * 9 + 4, seed + 63) * Math.PI * 2;
+    blobs.push({ x: poi.x + Math.cos(a) * off, y: poi.y + Math.sin(a) * off, r: baseR * (b === 0 ? 1 : 0.6) });
+  }
+  const reach = Math.ceil(baseR * 2.2);
+  for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
+    const x = poi.x + dx, y = poi.y + dy;
+    if (x < 0 || y < 0 || x >= world || y >= world) continue;
+    let field = 0;
+    for (const bl of blobs) { const ddx = x - bl.x, ddy = y - bl.y; field += Math.exp(-(ddx * ddx + ddy * ddy) / (2 * bl.r * bl.r * 0.5)); }
+    const edgeJ = (fbm(x * 0.11, y * 0.11, seed + 71, 3) - 0.5) * 0.5;
+    if (field + edgeJ >= 0.6) paint(x, y, T.WATER);
+  }
 }
 
 /**
@@ -290,6 +329,34 @@ export function clearAroundRoads(grid, roadCenters, opts = {}) {
     }
   }
   return cleared;
+}
+
+/**
+ * 园林地被加密（填空）：把剩余空草地铺成「花圃(可走) + 疏林 + 假山」的连续园景，杜绝大片裸草。
+ * **就地修改** grid，只覆写 T.GRASS；阻挡型（疏林/假山）避开道路带 2 格。纯确定性。
+ * 在 roads-last + clearAroundRoads 之后调用（roadMask 已知）；之后由 seal/connect 收敛连通。
+ * @param {number[][]} grid
+ * @param {{ n:number, blk:number, seed:number, roadMask?:Set<number> }} opts
+ * @returns {{ flowers:number, trees:number, rocks:number }}
+ */
+export function paintGardenGround(grid, opts) {
+  const n = opts.n, blk = opts.blk, seed = (opts.seed | 0), world = n * blk;
+  const roadMask = opts.roadMask instanceof Set ? opts.roadMask : new Set();
+  const nearRoad = (x, y, r) => {
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (roadMask.has((y + dy) * world + (x + dx))) return true;
+    return false;
+  };
+  let flowers = 0, trees = 0, rocks = 0;
+  for (let y = 0; y < world; y++) for (let x = 0; x < world; x++) {
+    if (grid[y][x] !== T.GRASS) continue;
+    const region = fbm(x * 0.045, y * 0.045, seed + 777, 4); // 大尺度园区
+    const fine = fbm(x * 0.16, y * 0.16, seed + 888, 3);     // 细部点缀
+    if (fine > 0.80 && !nearRoad(x, y, 2)) { grid[y][x] = T.ROCK; rocks++; }       // 假山点
+    else if (fine < 0.18 && !nearRoad(x, y, 2)) { grid[y][x] = T.TREE; trees++; }  // 疏林点
+    else if (region > 0.55) { grid[y][x] = T.FLOWER; flowers++; }                  // 花圃斑块（可走）
+    // 其余留作开敞草坪（呼吸感）→ 花圃/草坪/疏林/假山 拼花，非整片粉。
+  }
+  return { flowers, trees, rocks };
 }
 
 // 备注：WALKABLE 仅在此处引用以声明本模块与可走语义对齐（地形 tile 的可走性由 grid-content 单一真相决定）。

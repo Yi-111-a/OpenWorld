@@ -109,6 +109,25 @@
       .custom-scrollbar::-webkit-scrollbar-thumb:hover {
         background: rgba(255, 255, 255, 0.25);
       }
+      /* 穿门切图过渡遮罩：跨整页重载存活（由 sessionStorage 标记 + 内联脚本驱动），加载好再淡出。 */
+      #travel-overlay {
+        position: fixed; inset: 0; z-index: 999999; display: none;
+        flex-direction: column; align-items: center; justify-content: center;
+        background: radial-gradient(circle at 50% 38%, rgba(72,112,180,0.22), rgba(8,10,18,0.97) 60%, rgba(4,6,12,0.99));
+        opacity: 0; transition: opacity .35s ease; pointer-events: auto;
+      }
+      #travel-overlay .tv-ring {
+        width: 54px; height: 54px; border-radius: 50%;
+        border: 4px solid rgba(255,255,255,0.14); border-top-color: #74b9ff;
+        animation: tv-spin .9s linear infinite;
+      }
+      #travel-overlay .tv-text {
+        margin-top: 18px; color: #cfe0ff; font-size: 16px; letter-spacing: 4px;
+        font-family: 'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif;
+        animation: tv-pulse 1.2s ease-in-out infinite;
+      }
+      @keyframes tv-spin { to { transform: rotate(360deg); } }
+      @keyframes tv-pulse { 0%,100%{opacity:.5} 50%{opacity:1} }
     </style>
   </head>
   <body>
@@ -116,6 +135,31 @@
     <div id="game-root"></div>
     <div id="label-root"></div>
     <div id="ui-root"></div>
+    <div id="travel-overlay"><div class="tv-ring"></div><div class="tv-text">切换中…</div></div>
+    <script>
+      // 切图过渡遮罩控制：内联（解析即执行）→ 重载后能在 Phaser/React 起来前就盖住空窗；加载好由场景调用 hide。
+      (function () {
+        var el = document.getElementById("travel-overlay");
+        var t = null;
+        function show() {
+          if (!el) return;
+          el.style.display = "flex";
+          requestAnimationFrame(function () { el.style.opacity = "1"; });
+          clearTimeout(t);
+          t = setTimeout(hide, 8000); // 安全兜底：异常时最多 8s 自动撤，绝不卡死遮罩。
+        }
+        function hide() {
+          if (!el) return;
+          clearTimeout(t);
+          el.style.opacity = "0";
+          setTimeout(function () { el.style.display = "none"; }, 380);
+          try { sessionStorage.removeItem("wx_travel_overlay"); } catch (e) {}
+        }
+        window.__wxShowTravelOverlay = show;
+        window.__wxHideTravelOverlay = hide;
+        try { if (sessionStorage.getItem("wx_travel_overlay")) show(); } catch (e) {}
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

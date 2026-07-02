@@ -36,6 +36,15 @@ const ARCHETYPE = {
 };
 function archetypeOf(kind) { return ARCHETYPE[kind] || "commercial"; }
 
+// 大院落（mansion 模式）正房内饰 preset，按 kind 取。
+function mansionPreset(kind) {
+  if (kind === "temple") return "temple_hall";
+  if (kind === "palace" || kind === "courtyard_building") return "study_room";
+  if (kind === "garden" || kind === "water_feature" || kind === "flower_garden" || kind === "path_garden") return "tea_house";
+  if (kind === "village" || kind === "farm" || kind === "orchard") return "house_basic";
+  return "house_bedroom_living"; // residential 等
+}
+
 // 每原型主建筑内饰 preset（复用 KIND_PRESET_POOL；确定性挑一）。
 function pickPreset(kind, poolKey, salt) {
   const pool = KIND_PRESET_POOL[poolKey] || KIND_PRESET_POOL[kind] || KIND_PRESET_POOL.village;
@@ -60,6 +69,7 @@ export function layClusters(grid, opts = {}) {
   const pois = Array.isArray(opts.pois) ? opts.pois : [];
   const roadMask = opts.roadMask instanceof Set ? opts.roadMask : new Set();
   const blocked = opts.blocked instanceof Set ? opts.blocked : new Set();
+  const mansion = !!opts.mansion; // 大宅模式：每院=带外墙的大院落（按等级定尺），门朝路。
 
   const byTile = {};
   const buildings = [];
@@ -261,6 +271,35 @@ export function layClusters(grid, opts = {}) {
     return spot;
   };
 
+  // 大院落（mansion）：按等级定尺的带外墙院落（正房/厢房/倒座+天井），门朝最近道路；放不下则逐级缩小。
+  const stampMansionCompound = (poi, ox, oy, tr, tc, m, preset, salt, rank) => {
+    const TABLE = { super: [38, 34], big: [30, 26], mid: [22, 18] };
+    const seq = rank === "super" ? ["super", "big", "mid"] : rank === "big" ? ["big", "mid"] : ["mid"];
+    for (const rk of seq) {
+      const [cw, ch] = TABLE[rk];
+      const spot = findSpot(poi, cw, ch, ox, oy, m, salt, 1);
+      if (!spot) continue;
+      const { x: wx, y: wy } = spot;
+      const gateSide = doorSideToNearestRoad(wx, wy, cw, ch, ox, oy);
+      const comp = buildCompound(cw, ch, gateSide, preset, salt * 31 + 3);
+      if (!comp.ok) continue;
+      for (const s of comp.stamps) stamp(wx + s.x, wy + s.y, s.tile);
+      markOccupied(wx, wy, cw, ch, 1);
+      const tile = ensureTile(tr, tc);
+      tile.items.push({ kind: "compound", x: wx - ox, y: wy - oy, w: cw, h: ch, tile: T.FLOOR, door: { x: comp.gate.x, y: comp.gate.y, w: SCALE.DOOR_WIDTH, h: 1 } });
+      for (let i = 0; i < comp.anchors.length; i++) { const a = comp.anchors[i]; tile.anchors.push({ id: `${poi.id}-c${i}`, type: a.type, x: wx - ox + a.x, y: wy - oy + a.y }); }
+      // 宅门外引路：朝路碰几格 FLOOR（确保大门接到道路网）。
+      const [gvx, gvy] = DIRV[gateSide];
+      for (let s2 = 1; s2 <= SCALE.OUTSIDE_CLEAR + 3; s2++) {
+        const gfx = wx + comp.gate.x + gvx * s2, gfy = wy + comp.gate.y + gvy * s2;
+        if (inb(gfx, gfy) && !blocked.has(wkey(gfx, gfy)) && grid[gfy][gfx] !== T.WALL && !roadMask.has(wkey(gfx, gfy))) stamp(gfx, gfy, T.FLOOR);
+      }
+      buildings.push({ tileRow: tr, tileCol: tc, x: wx, y: wy, w: cw, h: ch });
+      return { wx, wy, w: cw, h: ch };
+    }
+    return null;
+  };
+
   // —— 主循环：每个 POI 长出一片聚落 ——
   for (let pi = 0; pi < pois.length; pi++) {
     const poi = pois[pi];
@@ -272,6 +311,20 @@ export function layClusters(grid, opts = {}) {
     const arch = archetypeOf(poi.kind);
     const baseSalt = seed * 1009 + pi * 131 + 17;
     ensureTile(tr, tc); // 即便全部失败，至少建立 tile 条目
+
+    // —— 大宅模式：每院 = 带外墙大院落（按 priority 定档），门朝路；商业/码头仍走原型聚落。——
+    if (mansion && arch !== "commercial" && arch !== "dock") {
+      // 等级：core→超大；hub 或 palace(荣/宁国府等大宅)→大；其余→中。
+      const rank = poi.priority === 3 ? "super" : (poi.priority === 2 || poi.kind === "palace") ? "big" : "mid";
+      const preset = mansionPreset(poi.kind);
+      const r = stampMansionCompound(poi, ox, oy, tr, tc, m, preset, baseSalt + 1, rank);
+      if (!r) stampBuilding(poi, ox, oy, tr, tc, m, "large", preset, baseSalt + 1, true); // 兜底：大单栋
+      if (poi.priority === 3) stampLandmark(poi, ox, oy, tr, tc, m, baseSalt + 5); // 牌坊/碑
+      if (arch === "garden") for (let i = 0; i < 2; i++) stampSoft(poi, ox, oy, tr, tc, m, baseSalt + 60 + i);
+      const nProp = pickCount([2, 4], tr, tc, baseSalt + 8);
+      for (let i = 0; i < nProp; i++) stampProp(poi, ox, oy, tr, tc, m, baseSalt + 80 + i);
+      continue;
+    }
 
     // core POI（priority 3）：保持广场开阔——只一座地标 + 少量正面摊位/物件，不填满。
     if (poi.priority === 3) {

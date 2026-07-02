@@ -63,7 +63,7 @@ design.seed = design.seed ?? SEED;
 mkdirSync(OUT, { recursive: true });
 mkdirSync(join(OUT, "sketches"), { recursive: true });
 writeFileSync(join(OUT, "design.json"), JSON.stringify(design, null, 2));
-console.log(`[pipeline] design: ${design.worldName} (${design.cells.length} 格, seed ${design.seed}, style ${STYLE})`);
+console.log(`[pipeline] design: ${design.worldName} (${design.cells?.length ?? design.kinds?.length ?? 0} 处, seed ${design.seed}, style ${STYLE})`);
 if (args["design-only"]) process.exit(0);
 
 // —— 全局 Blueprint 路径（WX-GEN-REQ-012 去棋盘）：连续世界坐标 → 道路/聚落 → 切片 → 道路穿越产 portal ——
@@ -73,7 +73,11 @@ if (args["global-layout"]) {
   const gdesign = {
     worldName: design.worldName, originalPrompt: design.originalPrompt || design.paletteHint || design.worldName,
     paletteHint: design.paletteHint || "", contentLanguage: design.contentLanguage || "zh", seed: design.seed,
-    kinds: Array.isArray(design.cells) && design.cells.length ? [...new Set(design.cells.map((c) => c.kind).filter(Boolean))] : undefined,
+    // 手写 design 直接给 kinds/areas/themes（平行数组，spec[0]→core）；否则从 cells 取 kinds。
+    kinds: design.kinds && design.kinds.length ? design.kinds : (Array.isArray(design.cells) && design.cells.length ? [...new Set(design.cells.map((c) => c.kind).filter(Boolean))] : undefined),
+    areas: design.areas, themes: design.themes,
+    // 大宅/填空开关（直传）。
+    mansion: design.mansion, gardenFill: design.gardenFill, keepClear: design.keepClear,
   };
   const bp = buildGlobalWorldBlueprint(gdesign, { n: 3, blk: 64, seed: design.seed });
   const review = reviewGlobalLayout(bp);

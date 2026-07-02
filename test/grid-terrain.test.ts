@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 // 全局地形掩码层（WX-GEN-REQ-013）——连续世界坐标的不规则、跨 tile 地形（河/湖/林/花/农/石）。
 // 纯逻辑（无 sharp / 无出图 / 无网络 / 无挂钟 / 无 Math.random）。见 generators/map/src/grid-terrain.mjs。
-import { valueNoise, fbm, paintTerrain, clearAroundRoads } from "../generators/map/src/grid-terrain.mjs";
+import { valueNoise, fbm, paintTerrain, clearAroundRoads, paintGardenGround } from "../generators/map/src/grid-terrain.mjs";
 import { T } from "../generators/map/src/grid-content.mjs";
 
 const N = 3;
@@ -161,5 +161,77 @@ describe("grid-terrain 全局地形层（WX-GEN-REQ-013）", () => {
     }
     // half(3)+clearance(2)=5 → ±5 内树/石应被清空。
     expect(blockingNearCenter).toBe(0);
+  });
+});
+
+describe("paintTerrain：每 POI 地形主题（WX-GEN-AC-013②）", () => {
+  // 同坐标不同 theme → 应落不同地形：竹/石/田/花/水。
+  const around = (grid: number[][], px: number, py: number, tile: number, r = 18) => {
+    let n = 0;
+    for (let y = py - r; y <= py + r; y++) for (let x = px - r; x <= px + r; x++) {
+      if (x >= 0 && y >= 0 && x < WORLD && y < WORLD && grid[y][x] === tile) n++;
+    }
+    return n;
+  };
+  const themed = (theme: string | null, kind = "residential") => {
+    const g = freshGrid();
+    paintTerrain(g, { n: N, blk: BLK, seed: 99, pois: [
+      { id: "c", x: 96, y: 40, kind: "palace", priority: 3 },
+      { id: "t", x: 96, y: 130, kind, theme, priority: 1 } as any,
+    ] });
+    return g;
+  };
+
+  it("bamboo→竹(密 TREE)、rock→ROCK、farm→TREE 行、flower→FLOWER、water→WATER（各自主题精准对位）", () => {
+    expect(around(themed("bamboo"), 96, 130, T.TREE)).toBeGreaterThan(0);
+    expect(around(themed("rock"), 96, 130, T.ROCK)).toBeGreaterThan(0);
+    expect(around(themed("farm"), 96, 130, T.TREE)).toBeGreaterThan(0);
+    expect(around(themed("flower"), 96, 130, T.FLOWER)).toBeGreaterThan(0);
+    expect(around(themed("water"), 96, 130, T.WATER)).toBeGreaterThan(0);
+  });
+
+  it("theme 优先于 kind：residential(默认无地形) + theme bamboo → 出竹", () => {
+    const noTheme = themed(null, "residential");
+    const withBamboo = themed("bamboo", "residential");
+    expect(around(noTheme, 96, 130, T.TREE)).toBe(0);
+    expect(around(withBamboo, 96, 130, T.TREE)).toBeGreaterThan(0);
+  });
+
+  it("水主题确定性：两遍逐字节一致", () => {
+    expect(JSON.stringify(themed("water"))).toBe(JSON.stringify(themed("water")));
+  });
+});
+
+describe("paintGardenGround：园林地被填空（WX-GEN-AC-013③）", () => {
+  const run = () => {
+    const g = freshGrid();
+    const roadMask = new Set<number>();
+    // 一条横向道路带（y=96 附近），用于验证「阻挡型疏林/假山避开路 2 格」。
+    for (let x = 0; x < WORLD; x++) for (let dy = -1; dy <= 1; dy++) roadMask.add((96 + dy) * WORLD + x);
+    const info = paintGardenGround(g, { n: N, blk: BLK, seed: 7, roadMask });
+    return { g, info, roadMask };
+  };
+
+  it("空草地被铺成 花圃为主 + 疏林/假山点缀（不再大片裸草）", () => {
+    const { g, info } = run();
+    expect(info.flowers).toBeGreaterThan(500); // 大量花圃
+    expect(info.trees + info.rocks).toBeGreaterThan(0);
+    let grass = 0;
+    for (let y = 0; y < WORLD; y++) for (let x = 0; x < WORLD; x++) if (g[y][x] === T.GRASS) grass++;
+    // 仍留呼吸草坪，但远少于满图（填空生效）。
+    expect(grass).toBeLessThan(WORLD * WORLD * 0.7);
+  });
+
+  it("阻挡型（疏林/假山）避开道路带 2 格 → 不堵路", () => {
+    const { g } = run();
+    for (let x = 0; x < WORLD; x++) for (let dy = -2; dy <= 2; dy++) {
+      const v = g[96 + dy][x];
+      expect(v === T.TREE || v === T.ROCK).toBe(false);
+    }
+  });
+
+  it("只覆写草地、确定性逐字节一致", () => {
+    const a = run().g, b = run().g;
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
   });
 });

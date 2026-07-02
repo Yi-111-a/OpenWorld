@@ -213,8 +213,9 @@ export function buildGlobalMapDesign(blueprint) {
     if (mainAreaPoints.length === 0) collectPoints(() => true); // 兜底：无网络格则退回任意可走格
 
     const items = tile.items || [];
-    const regions = items.filter((it) => it.kind === "building").map((it, i) => ({
-      id: `${id}_b${i}`, name: `${tile.area || "区"}·屋${i + 1}`, description: "", type: "building",
+    // 可进入 region：单栋建筑 + 大院落（compound）皆算（贾府大宅模式下院落是主体）。
+    const regions = items.filter((it) => it.kind === "building" || it.kind === "compound").map((it, i) => ({
+      id: `${id}_b${i}`, name: it.kind === "compound" ? (tile.area || "院落") : `${tile.area || "区"}·屋${i + 1}`, description: "", type: "building",
       topLeft: { x: it.x * TILE, y: it.y * TILE }, bottomRight: { x: (it.x + it.w) * TILE, y: (it.y + it.h) * TILE }, interactions: [],
     }));
     const elName = (k) => k === "stall" ? "摊位" : k === "landmark" ? "地标" : "亭榭";

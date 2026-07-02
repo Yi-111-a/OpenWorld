@@ -1,0 +1,12 @@
+{
+  "worldName": "贾府·大观园",
+  "contentLanguage": "zh",
+  "paletteHint": "红楼梦·古典园林，亭台楼阁、曲径回廊、沁芳溪贯穿、各院主题分明",
+  "originalPrompt": "《红楼梦》贾府大观园：省亲别墅大观楼为主轴地标，怡红院、潇湘馆(竹)、蘅芜苑(石)、稻香村(田)、秋爽斋、藕香榭(临池)、栊翠庵环园而布，沁芳溪蜿蜒贯穿、石桥相连，东北接荣宁二府；曲径环游、各院成落，不作棋盘。",
+  "seed": 1763,
+  "mansion": true,
+  "gardenFill": true,
+  "kinds":  ["palace",   "residential", "residential", "residential", "village",   "residential", "garden",   "temple",   "palace",   "residential"],
+  "areas":  ["省亲别墅·大观楼", "怡红院",      "潇湘馆",       "蘅芜苑",       "稻香村",     "秋爽斋",       "藕香榭",     "栊翠庵",     "荣国府",     "宁国府"],
+  "themes": [null,       "flower",      "bamboo",      "rock",        "farm",      "flower",      "water",    "forest",   null,       null]
+}

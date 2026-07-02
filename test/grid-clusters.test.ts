@@ -155,3 +155,47 @@ describe("grid-clusters：建筑群 / 聚落（沿路与水岸，复用内饰原
     expect(fromItems.size).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe("grid-clusters：大宅模式（贾府院落）", () => {
+  const MPOIS = [
+    { id: "m0", x: 96, y: 96, kind: "palace", priority: 3 },       // core → super 大院
+    { id: "m1", x: 100, y: 30, kind: "residential", priority: 2 },// big 大院
+    { id: "m2", x: 160, y: 160, kind: "temple", priority: 1 },    // mid 院
+  ];
+  const runMansion = () => {
+    const grid = freshGrid();
+    const out = layClusters(grid, { n, blk, seed, pois: MPOIS, roadMask: new Set<number>(), blocked: new Set<number>(), mansion: true });
+    return { grid, out };
+  };
+
+  it("mansion：每院落地为大院落（compound，尺寸远超单栋小屋）+ 含外墙天井内饰", () => {
+    const { grid, out } = runMansion();
+    const compounds = Object.values(out.byTile).flatMap((t: any) => t.items).filter((it: any) => it.kind === "compound");
+    expect(compounds.length).toBeGreaterThanOrEqual(2);
+    // 至少一座超大院（core，w 或 h ≥ 30），远大于旧的 ~9×8 单栋。
+    expect(compounds.some((c: any) => Math.max(c.w, c.h) >= 30)).toBe(true);
+    // 每个院落都 ≥ 18（大院，非小屋）。
+    expect(compounds.every((c: any) => Math.max(c.w, c.h) >= 18)).toBe(true);
+    // 院落含外墙(WALL) + 室内地板(FLOOR) + 家具(SOLID_FURNITURE) → 切顶内饰成立。
+    let wall = 0, floor = 0, furn = 0;
+    for (let y = 0; y < world; y++) for (let x = 0; x < world; x++) {
+      const v = grid[y][x];
+      if (v === T.WALL) wall++; else if (v === T.FLOOR) floor++; else if (SOLID_FURNITURE.has(v)) furn++;
+    }
+    expect(wall).toBeGreaterThan(0); expect(floor).toBeGreaterThan(0); expect(furn).toBeGreaterThan(0);
+    // 门跨度 = DOOR_WIDTH。
+    expect(compounds.every((c: any) => c.door && c.door.w === SCALE.DOOR_WIDTH)).toBe(true);
+  });
+
+  it("mansion：单院 bbox 不跨 tile；确定性逐字节一致", () => {
+    const { out } = runMansion();
+    for (const [, t] of Object.entries(out.byTile)) {
+      for (const it of (t as any).items) {
+        expect(it.x).toBeGreaterThanOrEqual(0); expect(it.y).toBeGreaterThanOrEqual(0);
+        expect(it.x + it.w).toBeLessThanOrEqual(blk); expect(it.y + it.h).toBeLessThanOrEqual(blk);
+      }
+    }
+    const a = runMansion(), b = runMansion();
+    expect(JSON.stringify(a.grid)).toBe(JSON.stringify(b.grid));
+  });
+});

@@ -302,6 +302,8 @@ export class WorldScene extends Phaser.Scene {
     } catch (e) {
       console.warn("[WorldScene] Failed to load characters:", e);
     }
+    // 地图 + 角色已就绪（控制由 maybeReacquireControl 有界重试恢复）→ 撤掉切图过渡遮罩。
+    (window as unknown as { __wxHideTravelOverlay?: () => void }).__wxHideTravelOverlay?.();
 
     try {
       await this.playbackController.initialize();
@@ -437,6 +439,15 @@ export class WorldScene extends Phaser.Scene {
     pos: { x: number; y: number },
     zoom: number,
   ): void {
+    // 被控角色的位置由玩家本地掌控：sync / 回放绝不覆盖它，否则会把玩家拽回旧权威坐标 →
+    // 表现为 WASD「卡 / 走不动 / 弹回」（尤其在时钟运行或场景同步时）。仅同步缩放与元数据。
+    if (this.playerController?.controlledCharacterId === char.id) {
+      sprite.currentLocationId = char.location;
+      sprite.mainAreaPointId = char.mainAreaPointId ?? null;
+      sprite.profileAnchor = char.anchor || null;
+      sprite.syncOverlayZoom(zoom);
+      return;
+    }
     sprite.stopMoving();
     sprite.clearTransientUi();
     sprite.setPosition(pos.x, pos.y);
@@ -480,6 +491,8 @@ export class WorldScene extends Phaser.Scene {
   private handleSimEvent(event: SimulationEvent) {
     switch (event.type) {
       case "movement": {
+        // 玩家正操控该角色时，忽略其回放/模拟移动事件——位置由 WASD 本地掌控，防被拽走（卡/弹回）。
+        if (event.actorId && this.playerController?.controlledCharacterId === event.actorId) break;
         const destination = event.data?.to ?? event.data?.toLocation ?? event.location;
         if (event.actorId && destination) {
           const sprite = this.characterSprites.get(event.actorId);
@@ -1210,7 +1223,18 @@ export class WorldScene extends Phaser.Scene {
     if (this.traveling) return;
     const controlled = this.playerController?.controlledCharacterId;
     if (!controlled) {
-      console.warn("[WorldScene] travel 需要先接管一个角色");
+      // 旁观模式（未附身）：自由直接切换激活图视图——不经 /api/travel、不移动任何角色。
+      // 附身时穿门=角色走门（受控）；未附身=纯换图浏览（玩家预期可随便切）。
+      if (!toMapId || toMapId === getActiveMapId()) return;
+      this.traveling = true;
+      setActiveMapId(toMapId);
+      this.eventBus.emit("map_changed", { mapId: toMapId });
+      try {
+        sessionStorage.setItem("wx_travel_overlay", "1"); // 切图遮罩：跨整页重载盖住空窗。
+        sessionStorage.removeItem("wx_recontrol"); // 旁观无被控角色，确保不残留旧重控标记。
+      } catch { /* sessionStorage 不可用 → 忽略 */ }
+      (window as unknown as { __wxShowTravelOverlay?: () => void }).__wxShowTravelOverlay?.();
+      if (typeof window !== "undefined") window.location.reload();
       return;
     }
     this.traveling = true;
@@ -1226,9 +1250,12 @@ export class WorldScene extends Phaser.Scene {
     // 记住穿行的角色 → 重载后在目标图自动重新接管（保持"边走边控"，落点即门附近）。
     try {
       sessionStorage.setItem("wx_recontrol", controlled);
+      sessionStorage.setItem("wx_travel_overlay", "1"); // 切图过渡遮罩：跨整页重载存活，加载好再撤。
     } catch {
       // sessionStorage 不可用时忽略：重载后需手动再接管。
     }
+    // 立刻盖上「切换中…」遮罩（重载前先显示，重载后由 index.html 内联脚本据标记继续显示）。
+    (window as unknown as { __wxShowTravelOverlay?: () => void }).__wxShowTravelOverlay?.();
     // 整页重载重建场景：按新 mapId 重新加载背景/碰撞/角色。
     // 用整页重载（而非 Phaser 场景重启）以避免共享 EventBus 上的监听器在重启间累积泄漏。
     if (typeof window !== "undefined") {
@@ -1236,7 +1263,10 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  // 穿行重载后：若有待重控角色且其已在本图重建，自动重新接管（清掉标记）。
+  // 穿行重载后：若有待重控角色，自动重新接管。WX-MOVE-REQ：穿门后 WASD 必须恢复操控。
+  // 关键修复：被控角色精灵可能在本次 sync 时尚未就绪（服务端 travel 写入可见性 / 回放帧延迟）。
+  // 旧实现「此刻找不到精灵 → 永久放弃接管」会导致穿门后 WASD 失灵（须手动再附身）。
+  // 现改为**有界轮询重试**：直到精灵出现再接管；接管成功时刷新到达冷却 + 压制落点门，避免反向弹回。
   private maybeReacquireControl(): void {
     let id: string | null = null;
     try {
@@ -1245,20 +1275,32 @@ export class WorldScene extends Phaser.Scene {
     } catch {
       id = null;
     }
-    if (id) {
-      // 穿行刚发生（有待重控标记）→ 进入到达冷却，避免落在返回门点即触发反向穿行。
-      this.doorCooldownUntil = performance.now() + 1500;
-      const sprite = this.characterSprites.get(id);
+    if (!id) return;
+    const targetId = id;
+    // 先进入到达冷却（即便接管尚未完成，也避免误触发）。
+    this.doorCooldownUntil = performance.now() + 1500;
+
+    const tryAcquire = (attemptsLeft: number): void => {
+      const sprite = this.characterSprites.get(targetId);
       if (sprite) {
-        // 压制落点附近的门（如刚走过来的返回门）：必须先走出释放半径，门才重新可触发。
+        // 接管成功：刷新到达冷却（从恢复操控时刻起算）+ 压制落点附近的门（先走出释放半径才重新可触发）。
+        this.doorCooldownUntil = performance.now() + 1500;
         for (const door of this.mapDoors) {
           if (Phaser.Math.Distance.Between(sprite.x, sprite.y, door.x, door.y) <= DOOR_RELEASE_RADIUS) {
             this.suppressedDoorKeys.add(this.doorKey(door));
           }
         }
-        this.eventBus.emit("control_take", id);
+        this.eventBus.emit("control_take", targetId);
+        return;
       }
-    }
+      if (attemptsLeft <= 0) {
+        console.warn("[WorldScene] reacquire control: sprite not ready for", targetId);
+        return;
+      }
+      // 精灵尚未由角色同步 / 回放帧创建 → 150ms 后重试（最多 ~3s），保证穿门后自动恢复操控。
+      this.time.delayedCall(150, () => tryAcquire(attemptsLeft - 1));
+    };
+    tryAcquire(20);
   }
 
   private doorKey(door: { toMapId: string; x: number; y: number }): string {
