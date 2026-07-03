@@ -19,6 +19,7 @@ const TEMPLATE_NAMES = [
   "reactive-decision",
   "dialogue",
   "dialogue-turn",
+  "dialogue-turn-speaker",
   "dialogue-finalize",
   "diary",
   "memory-eval",
@@ -212,6 +213,63 @@ export class PromptBuilder {
       knownCharacters: params.knownCharacters || "（无）",
       knownLocations: params.knownLocations || "（无）",
       iconicCuesBlock: formatIconicCuesBlockForPair(a.profile, b.profile),
+    });
+
+    return [{ role: "user", content }];
+  }
+
+  /**
+   * WX-BRAIN-REQ-013 — 记忆隔离：按说话人分次生成台词。
+   *
+   * 只注入**当前说话人**检索出的记忆 + hearsay + 双方共享的对话历史（transcript），
+   * 绝不注入对方的私有记忆检索结果（方案 §3 第一道墙）。
+   * 对方仅以「名字/角色/ID」出现，模型不得替对方回忆其私事。
+   */
+  buildDialogueTurnMessagesForSpeaker(params: {
+    speaker: { profile: CharacterProfile; state: CharacterState };
+    other: { profile: CharacterProfile };
+    speakerMemories: string;
+    speakerHearsay?: string;
+    motivation: string;
+    location: string;
+    gameTime: GameTime;
+    sharedTranscript: { speaker: string; content: string }[];
+    totalTurns: number;
+    worldSocialContext?: string;
+    knownCharacters?: string;
+    knownLocations?: string;
+  }): Message[] {
+    const { speaker, other, gameTime } = params;
+    const timeString = tickToSceneTimeWithPeriod(gameTime.tick);
+    const sceneEndingHint = getSceneEndingHint(gameTime.tick);
+
+    const content = this.build("dialogue-turn-speaker", {
+      speakerName: speaker.profile.name,
+      speakerId: speaker.profile.id,
+      speakerRole: speaker.profile.role,
+      speakerStyle: speaker.profile.speakingStyle,
+      speakerEmotion: getEmotionLabelSimple(
+        speaker.state.emotionValence,
+        speaker.state.emotionArousal,
+      ),
+      speakerMemories: params.speakerMemories || "（无）",
+      speakerHearsay: params.speakerHearsay || "（无）",
+      motivation: params.motivation,
+
+      otherName: other.profile.name,
+      otherId: other.profile.id,
+      otherRole: other.profile.role,
+
+      worldSocialContext: formatWorldSocialContext(params.worldSocialContext),
+      location: params.location,
+      day: String(gameTime.day),
+      timeString,
+      sceneEndingHint,
+      transcript: formatTranscript(params.sharedTranscript),
+      currentTurnCount: String(params.totalTurns),
+      knownCharacters: params.knownCharacters || "（无）",
+      knownLocations: params.knownLocations || "（无）",
+      iconicCuesBlock: formatIconicCuesBlockForPair(speaker.profile, other.profile),
     });
 
     return [{ role: "user", content }];

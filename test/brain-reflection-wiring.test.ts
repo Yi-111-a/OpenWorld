@@ -95,15 +95,15 @@ function reflectionMemories(memoryManager: any, characterId: string) {
 }
 
 describe("WX-BRAIN-REQ-008 反思接入 tick（AC-BRAIN-008）", () => {
-  it("1a: 累计 importance ≤500 → 不触发（reflectionClient 零调用、零写回）", async () => {
+  it("1a: 累计 importance ≤阈值(150, WX-PLAN-REQ-008) → 不触发（reflectionClient 零调用、零写回）", async () => {
     process.env.WX_AGENT_BRAIN = "1";
     const world = await bootstrapOfflineWorld();
     try {
       delete process.env.WX_OFFLINE;
       const stepAiBrain = await importStepAiBrain();
       const mm = world.characterManager.memoryManager;
-      // 3 × 100 = 300 ≤ 500（加上对话记忆 importance 5 仍 < 500）。
-      seedMemories(mm, INITIATOR, 3, 100);
+      // 2 × 40 = 80 ≤ 150（加上对话记忆 importance 5 仍 < 150）。
+      seedMemories(mm, INITIATOR, 2, 40);
 
       const client = countingReflectionClient(() => [
         { insight: "不该被写入", statementIds: [0] },

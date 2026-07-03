@@ -137,8 +137,8 @@ function idle(reason: string): AgentIntent {
  *  - controlled self → idle (a controlled character is never a decision subject).
  *  - just left a conversation / recently attempted an invite → wander (move_to).
  *  - otherwise, if a nearest eligible peer exists → start_conversation with them
- *    (gated by INVITE_ACCEPT_PROBABILITY using the seeded RNG, matching AI Town's
- *    probabilistic invite), else wander.
+ *    (gated by INVITE_ACCEPT_PROBABILITY + the optional WX-PLAN-REQ-014 acceptModifier,
+ *    using the seeded RNG, matching AI Town's probabilistic invite), else wander.
  *  - no eligible peer / probability declined → wander (move_to interior coord).
  */
 export function deterministicDecision(input: DecisionInput): AgentIntent {
@@ -163,8 +163,15 @@ export function deterministicDecision(input: DecisionInput): AgentIntent {
 
   // Otherwise consider inviting the nearest eligible peer (probabilistic, seeded).
   const candidate = findConversationCandidate(input);
-  if (candidate && rand() < INVITE_ACCEPT_PROBABILITY) {
-    return { kind: "start_conversation", targetId: candidate.characterId };
+  if (candidate) {
+    // WX-PLAN-REQ-014 — relationship-system hook: input.acceptModifier is undefined for every
+    // caller in this codebase today, so `?? 0` keeps this byte-identical to the pre-hook
+    // behaviour. A future caller may inject a (characterId,characterId)=>number nudge.
+    const modifier = input.acceptModifier?.(input.selfId, candidate.characterId) ?? 0;
+    const acceptThreshold = INVITE_ACCEPT_PROBABILITY + modifier;
+    if (rand() < acceptThreshold) {
+      return { kind: "start_conversation", targetId: candidate.characterId };
+    }
   }
 
   // No one to talk to (or invite declined) → wander to an in-bounds destination.

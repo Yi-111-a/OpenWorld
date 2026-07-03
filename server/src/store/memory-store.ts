@@ -20,14 +20,19 @@ function rowToMemory(row: any): MemoryEntry {
     accessCount: row.access_count,
     isLongTerm: row.is_long_term === 1,
     embedding: row.embedding ? JSON.parse(row.embedding) : undefined,
+    // WX-GOSSIP-REQ-002：旧行这三列为 NULL（缺列迁移后默认值）→ 映射为 undefined，向后兼容。
+    sourceCharacterId: row.source_character_id ?? undefined,
+    viaCharacterId: row.via_character_id ?? undefined,
+    generation: row.generation === null || row.generation === undefined ? undefined : row.generation,
   };
 }
 
 const INSERT_SQL = `INSERT INTO memories
   (id, character_id, type, content, game_day, game_tick, importance,
    emotional_valence, emotional_intensity, related_characters, related_location,
-   related_objects, tags, decay_factor, access_count, is_long_term, embedding)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+   related_objects, tags, decay_factor, access_count, is_long_term, embedding,
+   source_character_id, via_character_id, generation)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
 function memoryToParams(m: MemoryEntry): unknown[] {
   return [
@@ -48,6 +53,9 @@ function memoryToParams(m: MemoryEntry): unknown[] {
     m.accessCount,
     m.isLongTerm ? 1 : 0,
     m.embedding ? JSON.stringify(m.embedding) : null,
+    m.sourceCharacterId ?? null,
+    m.viaCharacterId ?? null,
+    m.generation === undefined ? null : m.generation,
   ];
 }
 
@@ -180,6 +188,18 @@ export function updateMemory(id: string, patch: Partial<MemoryEntry>): void {
     sets.push("embedding = ?");
     params.push(patch.embedding ? JSON.stringify(patch.embedding) : null);
   }
+  if ("sourceCharacterId" in patch) {
+    sets.push("source_character_id = ?");
+    params.push(patch.sourceCharacterId ?? null);
+  }
+  if ("viaCharacterId" in patch) {
+    sets.push("via_character_id = ?");
+    params.push(patch.viaCharacterId ?? null);
+  }
+  if ("generation" in patch) {
+    sets.push("generation = ?");
+    params.push(patch.generation === undefined ? null : patch.generation);
+  }
 
   if (sets.length === 0) return;
 
@@ -196,4 +216,21 @@ export function deleteMemory(id: string): void {
 export function countMemoriesByTag(charId: string, tag: string): number {
   const memories = getMemoriesByCharacter(charId);
   return memories.filter((m) => m.tags.includes(tag)).length;
+}
+
+/**
+ * WX-GOSSIP-REQ-005 — 跨全部角色按 tag 精确匹配检索记忆（扩散度量端点用）。
+ * SQLite 的 tags 列是 JSON 字符串，无法用 SQL 层面精确匹配数组元素，故先用 LIKE 粗筛
+ * （减少反序列化量），再在应用层用 JSON.parse 后的数组做精确 `includes` 判定。
+ * 返回按 game_day ASC, game_tick ASC 排序（扩散曲线按时间推导需要的顺序）。
+ */
+export function getMemoriesByTag(tag: string): MemoryEntry[] {
+  const rows = getDb()
+    .prepare(
+      `SELECT * FROM memories WHERE tags LIKE ? ORDER BY game_day ASC, game_tick ASC`,
+    )
+    .all(`%${tag}%`) as any[];
+  return rows
+    .map(rowToMemory)
+    .filter((m) => m.tags.includes(tag));
 }

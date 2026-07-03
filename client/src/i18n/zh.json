@@ -87,6 +87,8 @@
     "godModeTitle": "向世界广播事件或给某个角色植入记忆",
     "sandboxChat": "💬 架空对话",
     "sandboxChatTitle": "把某个角色叫出来单独聊（不进入记忆、不影响世界）",
+    "relationshipGraph": "🕸️ 关系图",
+    "relationshipGraphTitle": "查看角色之间的好感/熟识与关系标签",
     "newWorld": "✦ 新世界",
     "newWorldTitle": "创建一个全新的世界",
     "creatingTimeline": "创建中...",
@@ -127,6 +129,7 @@
     "action": "行动",
     "tabHistory": "历史",
     "tabMemory": "记忆",
+    "tabDiary": "日记",
     "noData": "暂无数据",
     "saved": "已保存",
     "saveFailed": "失败: {{error}}",
@@ -335,6 +338,18 @@
     "emotion": "情绪",
     "dream": "梦境"
   },
+  "diary": {
+    "prevDay": "前一天",
+    "nextDay": "后一天",
+    "loading": "翻日记中…",
+    "loadFailed": "日记加载失败"
+  },
+  "relationships": {
+    "title": "关系图",
+    "loading": "加载关系中…",
+    "loadFailed": "关系数据加载失败",
+    "empty": "暂无关系数据"
+  },
   "time": {
     "day": "第 {{day}} 天",
     "dawn": "清晨",
@@ -418,6 +433,9 @@
       "paused": "已暂停",
       "running": "运行中",
       "speed": "速度",
+      "skipToMorning": "跳到明早",
+      "skipping": "快进中…",
+      "skipFailed": "快进失败，请稍后再试",
       "health": "生命",
       "stamina": "体力",
       "gold": "金币",
@@ -444,7 +462,8 @@
       "godMode": "上帝模式",
       "sandboxChat": "沙盒聊天",
       "settings": "设置",
-      "developerTools": "开发者工具"
+      "developerTools": "开发者工具",
+      "relationshipGraph": "关系图"
     },
     "quest": {
       "journal": "任务委托",

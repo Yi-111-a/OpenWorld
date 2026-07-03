@@ -40,6 +40,7 @@ export function SystemMenu() {
     { key: "timeline", icon: "timeline", labelKey: "ui.system.timeline", run: () => { legacy.openTimeline(); close(); } },
     { key: "god", icon: "godMode", labelKey: "ui.system.godMode", run: () => { legacy.openGodMode(); close(); } },
     { key: "sandbox", icon: "dialogue", labelKey: "ui.system.sandboxChat", run: () => { legacy.openSandboxChat(); close(); } },
+    { key: "relationships", icon: "heart", labelKey: "ui.system.relationshipGraph", run: () => { legacy.openRelationshipGraph?.(); close(); } },
     { key: "settings", icon: "settings", labelKey: "ui.system.settings", run: () => { toast({ variant: "info", title: t("ui.system.settings"), description: t("ui.hud.comingLater") }); } },
     { key: "dev", icon: "debug", labelKey: "ui.system.developerTools", devOnly: true, run: () => { legacy.openDebugTools(); close(); } },
   ];

@@ -20,4 +20,7 @@ export interface HudLegacyActions {
   /** Phase 4 transitional bridge: open the legacy ShopPanel for an NPC, used by
    * a dialogue "open_shop" option. A full ShopWindow lands in Phase 5. */
   openShop(npcId: string): void;
+  /** WX-REL-REQ-006 — open the relationship graph panel (optional: older
+   * mocks/callers without the living-town step-2 windows simply omit it). */
+  openRelationshipGraph?(): void;
 }

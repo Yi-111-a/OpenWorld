@@ -1440,6 +1440,534 @@
       "evidence": [
         "evidence/phase-15"
       ]
+    },
+    {
+      "id": "WX-BRAIN-REQ-009",
+      "status": "verified",
+      "acceptanceCriteria": [
+        "WX-BRAIN-AC-009"
+      ],
+      "tasks": [
+        "TASK-P16-101"
+      ],
+      "tests": [
+        "test/brain-routing.test.ts"
+      ],
+      "evidence": [
+        "evidence/phase-0/latest"
+      ]
+    },
+    {
+      "id": "WX-BRAIN-REQ-010",
+      "status": "verified",
+      "acceptanceCriteria": [
+        "WX-BRAIN-AC-010"
+      ],
+      "tasks": [
+        "TASK-P16-102"
+      ],
+      "tests": [
+        "test/brain-router.test.ts"
+      ],
+      "evidence": [
+        "evidence/phase-0/latest"
+      ]
+    },
+    {
+      "id": "WX-BRAIN-REQ-011",
+      "status": "verified",
+      "acceptanceCriteria": [
+        "WX-BRAIN-AC-011"
+      ],
+      "tasks": [
+        "TASK-P16-103"
+      ],
+      "tests": [
+        "test/brain-budget.test.ts"
+      ],
+      "evidence": [
+        "evidence/phase-0/latest"
+      ]
+    },
+    {
+      "id": "WX-BRAIN-REQ-012",
+      "status": "verified",
+      "acceptanceCriteria": [
+        "WX-BRAIN-AC-012"
+      ],
+      "tasks": [
+        "TASK-P16-104"
+      ],
+      "tests": [
+        "test/brain-routing-endpoint.test.ts"
+      ],
+      "evidence": [
+        "evidence/phase-0/latest"
+      ]
+    },
+    {
+      "id": "WX-BRAIN-REQ-013",
+      "status": "verified",
+      "acceptanceCriteria": [
+        "WX-BRAIN-AC-013"
+      ],
+      "tasks": [
+        "TASK-P16-105"
+      ],
+      "tests": [
+        "test/brain-memory-isolation.test.ts"
+      ],
+      "evidence": [
+        "evidence/phase-0/latest"
+      ]
+    },
+    {
+      "id": "WX-BRAIN-REQ-014",
+      "status": "verified",
+      "acceptanceCriteria": [
+        "WX-BRAIN-AC-014"
+      ],
+      "tasks": [
+        "TASK-P16-106"
+      ],
+      "tests": [
+        "test/brain-sandbox-isolation.test.ts"
+      ],
+      "evidence": [
+        "evidence/phase-0/latest"
+      ]
+    },
+    {
+      "id": "WX-PLAN-REQ-001",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-PLAN-AC-001"
+      ],
+      "tasks": [
+        "TASK-P16-001"
+      ],
+      "tests": [
+        "test/plan-template.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-PLAN-REQ-002",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-PLAN-AC-002"
+      ],
+      "tasks": [
+        "TASK-P16-002"
+      ],
+      "tests": [
+        "test/plan-daily.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-PLAN-REQ-003",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-PLAN-AC-003"
+      ],
+      "tasks": [
+        "TASK-P16-003"
+      ],
+      "tests": [
+        "test/plan-daily.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-PLAN-REQ-004",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-PLAN-AC-004"
+      ],
+      "tasks": [
+        "TASK-P16-004"
+      ],
+      "tests": [
+        "test/plan-daily.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-PLAN-REQ-005",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-PLAN-AC-005"
+      ],
+      "tasks": [
+        "TASK-P16-005"
+      ],
+      "tests": [
+        "test/plan-sim.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-PLAN-REQ-006",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-PLAN-AC-006"
+      ],
+      "tasks": [
+        "TASK-P16-006"
+      ],
+      "tests": [
+        "test/plan-sim.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-PLAN-REQ-007",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-PLAN-AC-007"
+      ],
+      "tasks": [
+        "TASK-P16-007"
+      ],
+      "tests": [
+        "test/plan-template.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-PLAN-REQ-008",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-PLAN-AC-008"
+      ],
+      "tasks": [
+        "TASK-P16-008"
+      ],
+      "tests": [
+        "test/plan-template.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-UX-REQ-001",
+      "status": "verified",
+      "acceptanceCriteria": [
+        "WX-UX-AC-001"
+      ],
+      "tasks": [
+        "TASK-P16-201"
+      ],
+      "tests": [
+        "client/src/systems/playback-degrade.test.ts",
+        "client/src/ui/components/system/__tests__/SpeedMenu.test.tsx"
+      ],
+      "evidence": [
+        "evidence/living-town-step1/playwright"
+      ]
+    },
+    {
+      "id": "WX-UX-REQ-002",
+      "status": "verified",
+      "acceptanceCriteria": [
+        "WX-UX-AC-002"
+      ],
+      "tasks": [
+        "TASK-P16-202"
+      ],
+      "tests": [
+        "test/fast-forward-endpoint.test.ts"
+      ],
+      "evidence": [
+        "evidence/living-town-step1/playwright"
+      ]
+    },
+    {
+      "id": "WX-UX-REQ-003",
+      "status": "verified",
+      "acceptanceCriteria": [
+        "WX-UX-AC-003"
+      ],
+      "tasks": [
+        "TASK-P16-203"
+      ],
+      "tests": [
+        "test/diary-endpoint.test.ts"
+      ],
+      "evidence": [
+        "evidence/living-town-step1/playwright"
+      ]
+    },
+    {
+      "id": "WX-UX-REQ-004",
+      "status": "verified",
+      "acceptanceCriteria": [
+        "WX-UX-AC-004"
+      ],
+      "tasks": [
+        "TASK-P16-204"
+      ],
+      "tests": [
+        "client/src/ui/components/character/__tests__/DiaryView.test.tsx",
+        "client/src/ui/layout/__tests__/ContextLayerDetailsEntry.test.tsx"
+      ],
+      "evidence": [
+        "evidence/living-town-step1/playwright"
+      ]
+    },
+    {
+      "id": "WX-PLAN-REQ-009",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-PLAN-AC-009"
+      ],
+      "tasks": [
+        "TASK-P16-009"
+      ],
+      "tests": [
+        "test/plan-multimap.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-PLAN-REQ-010",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-PLAN-AC-010"
+      ],
+      "tasks": [
+        "TASK-P16-010"
+      ],
+      "tests": [
+        "test/plan-multimap.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-PLAN-REQ-011",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-PLAN-AC-011"
+      ],
+      "tasks": [
+        "TASK-P17-001"
+      ],
+      "tests": [
+        "test/plan-resolver.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-PLAN-REQ-012",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-PLAN-AC-012"
+      ],
+      "tasks": [
+        "TASK-P17-002"
+      ],
+      "tests": [
+        "test/plan-resolver.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-PLAN-REQ-013",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-PLAN-AC-013"
+      ],
+      "tasks": [
+        "TASK-P17-003"
+      ],
+      "tests": [
+        "test/plan-convergence.test.ts",
+        "test/plan-density.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-PLAN-REQ-014",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-PLAN-AC-014"
+      ],
+      "tasks": [
+        "TASK-P17-004"
+      ],
+      "tests": [
+        "test/brain-dialogue-gate.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-REL-REQ-001",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-REL-AC-001"
+      ],
+      "tasks": [
+        "TASK-P17-101"
+      ],
+      "tests": [
+        "test/relationship-store.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-REL-REQ-002",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-REL-AC-002"
+      ],
+      "tasks": [
+        "TASK-P17-102"
+      ],
+      "tests": [
+        "test/relationship-core.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-REL-REQ-003",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-REL-AC-003"
+      ],
+      "tasks": [
+        "TASK-P17-103"
+      ],
+      "tests": [
+        "test/relationship-accumulate.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-REL-REQ-004",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-REL-AC-004"
+      ],
+      "tasks": [
+        "TASK-P17-104"
+      ],
+      "tests": [
+        "test/relationship-seed.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-REL-REQ-005",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-REL-AC-005"
+      ],
+      "tasks": [
+        "TASK-P17-105"
+      ],
+      "tests": [
+        "test/relationship-endpoint.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-REL-REQ-006",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-REL-AC-006"
+      ],
+      "tasks": [
+        "TASK-P17-106"
+      ],
+      "tests": [
+        "client/src/ui/panels/__tests__/RelationshipGraph.test.tsx"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-GOSSIP-REQ-001",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-GOSSIP-AC-001"
+      ],
+      "tasks": [
+        "TASK-P17-201"
+      ],
+      "tests": [
+        "test/gossip-fallback.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-GOSSIP-REQ-002",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-GOSSIP-AC-002"
+      ],
+      "tasks": [
+        "TASK-P17-202"
+      ],
+      "tests": [
+        "test/gossip-provenance.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-GOSSIP-REQ-003",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-GOSSIP-AC-003"
+      ],
+      "tasks": [
+        "TASK-P17-203"
+      ],
+      "tests": [
+        "test/gossip-prefix.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-GOSSIP-REQ-004",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-GOSSIP-AC-004"
+      ],
+      "tasks": [
+        "TASK-P17-204"
+      ],
+      "tests": [
+        "test/gossip-repeat-guard.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-GOSSIP-REQ-005",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-GOSSIP-AC-005"
+      ],
+      "tasks": [
+        "TASK-P17-205"
+      ],
+      "tests": [
+        "test/diffusion-endpoint.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-GOSSIP-REQ-006",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-GOSSIP-AC-006"
+      ],
+      "tasks": [
+        "TASK-P17-206"
+      ],
+      "tests": [
+        "test/gossip-player-dialogue-integration.test.ts",
+        "test/gossip-isolation-combo.test.ts"
+      ],
+      "evidence": []
     }
   ]
 }

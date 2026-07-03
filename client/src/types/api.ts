@@ -183,11 +183,50 @@ export interface DiaryEntry {
   createdAt: string;
 }
 
+/** WX-UX-REQ-003：确定性 NPC 日记（GET /api/diary/:characterId?day=N）。 */
+export interface NpcDiary {
+  characterId: string;
+  characterName: string;
+  day: number;
+  mood: string;
+  counts: {
+    actionsStarted: number;
+    actionsCompleted: number;
+    conversations: number;
+    importantMemories: number;
+  };
+  sections: {
+    id: "schedule" | "dialogue" | "memories" | "mood";
+    title: string;
+    lines: string[];
+  }[];
+  text: string;
+}
+
+/** WX-UX-REQ-002：跳到明早（POST /api/fastforward/skip-to-morning）。 */
+export interface SkipToMorningResult {
+  ok: boolean;
+  gameTime: WorldTimeInfo;
+  ticksAdvanced: number;
+  eventCount: number;
+  targetReached: boolean;
+}
+
 export interface MemoryEntry {
   type: string;
   content: string;
   importance: number;
   createdAt: string;
+}
+
+/** WX-REL-REQ-005：关系图边（GET /api/relationships）。spec/020。 */
+export interface RelationshipEdge {
+  from: string;
+  to: string;
+  affinity: number;
+  familiarity: number;
+  label: string;
+  labelIsFixed: boolean;
 }
 
 export interface DialogueTurn {

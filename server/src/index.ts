@@ -22,11 +22,15 @@ import reputationRoutes from "./api/routes/reputation.js";
 import combatRoutes from "./api/routes/combat.js";
 import playerDialogueRoutes from "./api/routes/player-dialogue.js";
 import eventsRoutes from "./api/routes/events.js";
+import diaryRoutes from "./api/routes/diary.js";
+import fastForwardRoutes from "./api/routes/fast-forward.js";
 import { createPublicContentRouter } from "./api/routes/content.js";
 import simulationRoutes from "./api/routes/simulation.js";
 import godRoutes from "./api/routes/god.js";
 import sandboxChatRoutes from "./api/routes/sandbox-chat.js";
 import timelineRoutes from "./api/routes/timeline.js";
+import relationshipsRoutes from "./api/routes/relationships.js";
+import diffusionRoutes from "./api/routes/diffusion.js";
 import { resolveInitialWorldDir } from "./utils/world-directories.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -119,11 +123,15 @@ async function main() {
   app.use("/api", requireWorld, playerDialogueRoutes); // /api/player-dialogue
   app.use("/api/characters", requireWorld, characterRoutes);
   app.use("/api/events", requireWorld, eventsRoutes);
+  app.use("/api/diary", requireWorld, diaryRoutes); // WX-UX-REQ-003 确定性 NPC 日记（只读）
+  app.use("/api/fastforward", requireWorld, fastForwardRoutes); // WX-UX-REQ-002 跳到明早（引擎零改动）
   app.use("/api/content", requireWorld, createPublicContentRouter());
   app.use("/api/simulation", requireWorld, simulationRoutes);
   app.use("/api/god", requireWorld, godRoutes);
   app.use("/api/sandbox/chat", requireWorld, sandboxChatRoutes);
   app.use("/api/timelines", timelineRoutes);
+  app.use("/api", requireWorld, relationshipsRoutes); // WX-REL-REQ-005 GET /api/relationships
+  app.use("/api/diffusion", requireWorld, diffusionRoutes); // WX-GOSSIP-REQ-005 扩散度量（只读）
 
   app.use("/assets/map", createWorldAssetHandler("map"));
   app.use("/assets/characters", createWorldAssetHandler("characters"));

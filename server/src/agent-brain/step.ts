@@ -42,8 +42,10 @@ import type { CharacterManager } from "../core/character-manager.js";
 import type { WorldManager } from "../core/world-manager.js";
 import type { DialogueGenerator } from "../simulation/dialogue-generator.js";
 
-import { decide, type DecideDeps } from "./decision/index.js";
+import { decide, type DecideDeps, MAX_CONCURRENT_BRAIN_CONVERSATIONS } from "./decision/index.js";
 import type { DecisionInput, PerceivedPeer } from "./decision/index.js";
+import { getRelationship } from "../store/relationship-store.js";
+import { dialogueAcceptModifier, type RelationshipLabel } from "../core/relationship.js";
 import { dispatchIntent, type BridgeContext } from "./bridge/index.js";
 import {
   runAutonomousConversation,
@@ -60,6 +62,14 @@ import {
 import type { MemoryManager } from "../core/memory-manager.js";
 import type { MemoryEntry } from "../types/index.js";
 import type { AgentIntent } from "./intent-schema.js";
+import {
+  ensureDailyPlan,
+  shouldDeliberate,
+  planFollowMove,
+  emitPlanSegmentEvents,
+  mapBoundsOf,
+} from "./planning-step.js";
+import type { DailyPlanClient } from "./planning/index.js";
 
 /** Default global cap on brain actions per tick (bounded work, WX-BRAIN-AC-005). */
 export const DEFAULT_MAX_BRAIN_ACTIONS_PER_TICK = 8;
@@ -136,6 +146,12 @@ export interface StepAiBrainOpts {
    * call, no insight memories written. Presence enables the online reflection path.
    */
   reflectionClient?: ReflectionClient;
+  /**
+   * Optional online daily-plan personalisation client (WX-PLAN-REQ-002). Omitted → offline
+   * deterministic template plan (no LLM). Present → ONE `daily_plan` call per NPC per game day,
+   * validated + fallback-safe (LLM may reword/reorder, never invent locations).
+   */
+  dailyPlanClient?: DailyPlanClient;
   /** Deterministic seed base (mixed with tick + agent id). Default derived from tick. */
   seedBase?: number;
 }
@@ -151,6 +167,14 @@ export interface StepAiBrainResult {
   actions: number;
   /** Reflection insight memories written back this tick (online path only). */
   reflectionsWritten: number;
+  /**
+   * WX-PLAN-REQ-005 — agents that spent this tick on FREE plan-follow (wake gate said
+   * "don't deliberate"). The simulation engine skips these in its own per-tick
+   * reactive_decision wave (the wake-up throttle extends to the engine's DecisionMaker).
+   * Agents the loop never evaluated (budget exhausted) are NOT listed — they keep their
+   * legacy behaviour. Empty when the gate is off (engine then filters nothing).
+   */
+  throttled: string[];
 }
 
 const EMPTY_DISABLED: StepAiBrainResult = {
@@ -159,6 +183,7 @@ const EMPTY_DISABLED: StepAiBrainResult = {
   conversed: [],
   actions: 0,
   reflectionsWritten: 0,
+  throttled: [],
 };
 
 /** Deterministic per-agent seed derived from a tick-derived base and the agent id. */
@@ -190,8 +215,14 @@ export async function stepAiBrain(
 
   const moved: string[] = [];
   const conversed: string[] = [];
+  const throttled: string[] = [];
   let actions = 0;
   let reflectionsWritten = 0;
+  // WX-PLAN-REQ-014 (spec/019) — town-wide cap on conversations OPENED this tick (distinct from
+  // `budget`, which caps total bridge-applied actions). Once this many start_conversation
+  // intents have been opened, any further one is downgraded to idle for the rest of the tick —
+  // the NPC keeps its normal move_to/plan-follow behaviour and may retry later.
+  let conversationsOpenedThisTick = 0;
 
   try {
     const cm = (opts.characterManager ?? appContext.characterManager) as unknown as CharManagerLike;
@@ -204,7 +235,7 @@ export async function stepAiBrain(
       0,
       Math.floor(opts.maxBrainActionsPerTick ?? DEFAULT_MAX_BRAIN_ACTIONS_PER_TICK),
     );
-    if (budget <= 0) return { enabled: true, moved, conversed, actions, reflectionsWritten };
+    if (budget <= 0) return { enabled: true, moved, conversed, actions, reflectionsWritten, throttled };
 
     const controlled = new Set(listControlledCharacterIds());
     const time = wm.getCurrentTime();
@@ -246,9 +277,10 @@ export async function stepAiBrain(
     }
 
     const worldSize = wm.getWorldSize();
-    // Interior bounds for wander destinations (pixel coords). Fall back to a small map
-    // if unknown so move_to still produces in-bounds integer coords (schema-valid).
-    const bounds = {
+    // Global interior bounds for wander destinations (single-map worlds). Multi-map worlds
+    // have NO global worldSize → per-NPC bounds below (WX-PLAN-REQ-009: the old 32×32 guess
+    // sent every NPC to the map origin on structure-play).
+    const globalBounds = {
       width: Math.max(3, worldSize?.width ?? 32),
       height: Math.max(3, worldSize?.height ?? 32),
     };
@@ -261,6 +293,10 @@ export async function stepAiBrain(
         .filter((o) => o.id !== self.id && (o.mapId ?? null) === (self.mapId ?? null))
         .map((o) => ({ characterId: o.id, x: o.x, y: o.y, controlled: false }));
 
+      // WX-PLAN-REQ-009 — per-NPC bounds: the NPC's OWN map size when known (multi-map),
+      // else the global size. Only reached when the brain gate is ON (baseline untouched).
+      const bounds = mapBoundsOf(realWm, self.id) ?? globalBounds;
+
       const input: DecisionInput = {
         selfId: self.id,
         selfX: self.x,
@@ -270,14 +306,16 @@ export async function stepAiBrain(
         peers,
         now: nowMs,
         seed: seedFor(seedBase, self.id),
+        // WX-PLAN-REQ-014 × WX-REL-REQ-002 接线：关系标签 → 邀请接受率修正
+        // （朋友 +0.15 / 仇人 -0.6 / 恋人 +0.25，其余 0）。只读查询、失败回 0，绝不破坏 tick。
+        acceptModifier: (a, b) => {
+          try {
+            return dialogueAcceptModifier(getRelationship(a, b).label as RelationshipLabel);
+          } catch {
+            return 0;
+          }
+        },
       };
-
-      let intent: AgentIntent;
-      try {
-        intent = await decide(input, opts.decideDeps);
-      } catch {
-        intent = { kind: "idle", reason: "decide failed" };
-      }
 
       const ctx: BridgeContext = {
         characterId: self.id,
@@ -286,11 +324,77 @@ export async function stepAiBrain(
         dialogueGenerator: opts.dialogueGenerator,
       };
 
+      // WX-PLAN-REQ-002 — ensure today's DailyPlan exists (idempotent per NPC per game day;
+      // offline template, or one env-gated `daily_plan` personalisation call when a client is
+      // injected). Never throws → returns null on failure and we degrade to the old decision.
+      const planResult = await ensureDailyPlan(
+        self.id,
+        realCm,
+        realWm,
+        time,
+        opts.dailyPlanClient,
+      );
+
+      // WX-PLAN-REQ-010 — segment-boundary events (action_start/action_end with
+      // data.actionType="plan_segment") feed the diary's schedule section. No-op unless the
+      // NPC's current plan segment changed this tick. Never throws.
+      emitPlanSegmentEvents(self.id, realCm, realWm, time);
+
+      // WX-PLAN-REQ-005 — the wake-up gate. When the NPC is NOT at a plan boundary and not
+      // interrupted, it stays on FREE plan-follow (no decide() call → no LLM deliberation this
+      // tick). At a boundary it deliberates (decide may still choose to converse). If no plan
+      // resolved, we always deliberate (safe fallback to the pre-planning behaviour).
+      const perceptionSeed = seedFor(seedBase ^ 0x9e3779b9, self.id);
+      const deliberate = !planResult || shouldDeliberate(self.id, time, realWm);
+
+      let intent: AgentIntent;
+      if (!deliberate) {
+        // WX-PLAN-AC-005.5 — free tick: the engine's own per-tick reactive_decision wave
+        // skips this NPC too (the wake-up throttle extends to DecisionMaker).
+        throttled.push(self.id);
+        // Free tick: plan-follow move (per-map, walkable-validated; unresolvable target →
+        // stay-in-area roam around the current position — never a degenerate coordinate,
+        // WX-PLAN-REQ-009). Only when even that is impossible do we use the legacy decision.
+        const planMove = planFollowMove(self.id, time, realWm, perceptionSeed);
+        if (planMove) {
+          intent = planMove;
+        } else {
+          try {
+            intent = await decide(input, opts.decideDeps);
+          } catch {
+            intent = { kind: "idle", reason: "decide failed" };
+          }
+        }
+      } else {
+        try {
+          intent = await decide(input, opts.decideDeps);
+        } catch {
+          intent = { kind: "idle", reason: "decide failed" };
+        }
+        // WX-PLAN-REQ-003 — a plain move/idle from decide() is replaced by the plan-follow
+        // move so the NPC heads to its current segment's place instead of random wander.
+        // start_conversation is preserved (social behaviour is unchanged by planning).
+        if (planResult && (intent.kind === "move_to" || intent.kind === "idle")) {
+          const planMove = planFollowMove(self.id, time, realWm, perceptionSeed);
+          if (planMove) intent = planMove;
+        }
+      }
+
+      if (intent.kind === "start_conversation" && conversationsOpenedThisTick >= MAX_CONCURRENT_BRAIN_CONVERSATIONS) {
+        // WX-PLAN-REQ-014 — town-wide concurrency cap reached: downgrade to idle rather than
+        // open a 3rd+ simultaneous session this tick. Not a bridge no-op (no dispatch at all),
+        // so it costs neither budget nor an action — the NPC simply stays on its existing
+        // move_to/plan-follow track and may attempt the invite again on a later tick.
+        debug(`start_conversation downgraded to idle: concurrency cap ${MAX_CONCURRENT_BRAIN_CONVERSATIONS} reached`);
+        intent = { kind: "idle", reason: "town-wide conversation concurrency cap reached" };
+      }
+
       if (intent.kind === "start_conversation") {
         const target = snaps.find((o) => o.id === intent.targetId);
         // Open the session via the bridge (creates the DialogueSession + marks both).
         const opened = dispatchIntent(intent, ctx);
         if (!opened.ok || !target) continue;
+        conversationsOpenedThisTick++;
         budget--;
         actions++;
         conversed.push(self.id);
@@ -348,7 +452,7 @@ export async function stepAiBrain(
     console.error("[SimEngine] Autonomous brain step error:", err);
   }
 
-  return { enabled: true, moved, conversed, actions, reflectionsWritten };
+  return { enabled: true, moved, conversed, actions, reflectionsWritten, throttled };
 }
 
 /**

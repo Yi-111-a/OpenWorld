@@ -135,12 +135,19 @@ export class SimulationEngine {
     // 走大脑；needs/combat/quest 仍走各自既有确定性 step（并存）。大脑只出意图，状态变化经桥接→既有
     // 命令/服务→单事务→事件（WX-SEC-REQ-001）。自身单事务落库、追加带 "brain" 标签的既有事件
     // （不并入本 tick 批，避免二次 append）。try/catch 包裹：大脑失败绝不破坏 tick。
+    // WX-PLAN-AC-005.5：门控开时，本 tick 处于「免费 plan-follow」的 NPC（唤醒门判定不慎思）
+    // 也跳过引擎自身的 per-tick reactive_decision（DecisionMaker）——唤醒制覆盖两条慎思通道。
+    // 门控关：stepAiBrain 早返回 throttled=[] → 过滤为空集 → 引擎行为与现在完全一致（硬红线）。
+    let brainThrottled = new Set<string>();
     try {
-      await stepAiBrain(allChars.map((c) => c.id), {
+      const brainResult = await stepAiBrain(allChars.map((c) => c.id), {
         characterManager: this.characterManager,
         worldManager: this.worldManager,
         dialogueGenerator: this.dialogueGenerator,
       });
+      if (brainResult.enabled) {
+        brainThrottled = new Set(brainResult.throttled);
+      }
     } catch (err) {
       console.error("[SimEngine] Autonomous brain step error:", err);
     }
@@ -152,13 +159,14 @@ export class SimulationEngine {
       // 被控角色：AI 不替它决策/移动，其权威 location/position 不被 tick 改动。
       if (this.controlledIds.has(char.id)) continue;
       try {
+        // prepareCharacterForTick 必须照常运行（完成到期动作）；唤醒过滤只影响是否进入决策波。
         const shouldDecide = this.prepareCharacterForTick(
           char.id,
           gameTime,
           absNow,
           events,
         );
-        if (shouldDecide) {
+        if (shouldDecide && !brainThrottled.has(char.id)) {
           decisionEligible.push(char.id);
         }
       } catch (err) {

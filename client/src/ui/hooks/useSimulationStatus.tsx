@@ -16,8 +16,9 @@ import { useEventBus } from "./useEventBus";
 
 export type SimStatus = "idle" | "running" | "pausing" | "paused" | "error";
 
-/** Real, project-supported speed multipliers (mirrors the legacy TopBar). */
-export const SPEED_MULTIPLIERS = [0.5, 1, 2] as const;
+/** Real, project-supported speed multipliers (mirrors the legacy TopBar).
+ *  WX-UX-REQ-001：新增快进档 ×8/×16（间隔 375/188ms，触发演出降级，见 playback-degrade.ts）。 */
+export const SPEED_MULTIPLIERS = [0.5, 1, 2, 8, 16] as const;
 export type SpeedMultiplier = (typeof SPEED_MULTIPLIERS)[number];
 const BASE_TICK_MS = 3000;
 

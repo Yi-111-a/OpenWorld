@@ -218,6 +218,11 @@ export class WorldScene extends Phaser.Scene {
     this.eventBus.on("set_cycle_ticks", (cycleTicks: number) => {
       this.playbackController.setCycleTicks(cycleTicks);
     });
+    // WX-UX-REQ-002：「跳到明早」批量推进后，HUD 用它把播放时钟对齐服务端权威时间
+    //（seekTo 会更新 currentTime 并广播 time_update；角色位置另经 scene_sync_characters 快照刷新）。
+    this.eventBus.on("seek_time", (time: { day: number; tick: number }) => {
+      void this.playbackController.seekTo(time);
+    });
     this.eventBus.on("start_replay", (timelineId: string) => {
       void this.playbackController.startReplay(timelineId);
     });
@@ -1307,11 +1312,30 @@ export class WorldScene extends Phaser.Scene {
     return `${door.toMapId}:${door.x}:${door.y}`;
   }
 
+  // update 子系统异常限流日志(每来源 ≤1 条/2s;不静默吞——CLAUDE.md 红线,打完整堆栈供定位)。
+  private updateErrorLastLogAt: Map<string, number> = new Map();
+  private guardedUpdate(source: string, fn: () => void): void {
+    try {
+      fn();
+    } catch (err) {
+      const now = performance.now();
+      const last = this.updateErrorLastLogAt.get(source) ?? 0;
+      if (now - last > 2000) {
+        this.updateErrorLastLogAt.set(source, now);
+        console.error(`[WorldScene] update 子系统异常(${source})——已隔离,不影响玩家移动:`, err);
+      }
+    }
+  }
+
   update(_time: number, delta: number) {
-    this.cameraController?.update();
-    this.pathfinder?.update();
+    // 各子系统隔离运行:任何一个抛异常都不得中断整个 update(否则 playerController.update
+    // 永远执行不到 → WASD 完全失灵而点击寻路(tween 驱动)仍正常——正是"附身后卡死"的形态)。
+    this.guardedUpdate("camera", () => this.cameraController?.update());
+    this.guardedUpdate("pathfinder", () => this.pathfinder?.update());
     // 对话期间冻结时间：不推进 tick（不产新事件、时钟停住）。玩家对话本身不经此路径，不受影响。
-    if (!this.dialogueFreeze) this.playbackController?.update(delta);
+    this.guardedUpdate("playback", () => {
+      if (!this.dialogueFreeze) this.playbackController?.update(delta);
+    });
     this.playerController?.update(delta);
 
     // 边缘门：被控角色走到门附近自动穿行（WX-MAP-REQ-005 门方式）。

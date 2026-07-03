@@ -15,8 +15,14 @@
 /** Default importance when the LLM output cannot be parsed to a number (AI Town). */
 export const IMPORTANCE_DEFAULT = 5;
 
-/** Minimum accumulated importance (since last reflection) before reflecting (AI Town). */
-export const REFLECTION_IMPORTANCE_THRESHOLD = 500;
+/**
+ * Minimum accumulated importance (since last reflection) before reflecting.
+ * WX-PLAN-REQ-008 (spec/016): lowered from AI Town's 500 to the Stanford Generative
+ * Agents value 150 (docs/living-town-plan.md §6) so reflection triggers after a realistic
+ * accumulation instead of almost never. Reflection remains gated (offline → pure gate, no
+ * writes), so the baseline stays unchanged.
+ */
+export const REFLECTION_IMPORTANCE_THRESHOLD = 150;
 
 /** Vector retrieval overfetch factor before ranking (AI Town MEMORY_OVERFETCH). */
 export const MEMORY_OVERFETCH = 10;

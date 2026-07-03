@@ -36,4 +36,7 @@ export {
   MESSAGE_COOLDOWN,
   ACTIVITY_COOLDOWN,
   INVITE_TIMEOUT,
+  PAIR_DIALOGUE_COOLDOWN_GAME_TICKS,
+  MAX_CONCURRENT_BRAIN_CONVERSATIONS,
 } from "./aitown-constants.js";
+export type { AcceptModifierFn } from "./aitown-constants.js";

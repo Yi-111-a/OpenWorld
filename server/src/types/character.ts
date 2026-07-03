@@ -110,6 +110,21 @@ export interface MemoryEntry {
   accessCount: number;
   isLongTerm: boolean;
   embedding?: number[];
+  /**
+   * WX-GOSSIP-REQ-002 — 溯源：最初亲历此事的角色 id（仅 hearsay 有意义）。
+   * 可选字段，向后兼容：旧记忆无此字段时为 `undefined`。
+   */
+  sourceCharacterId?: string;
+  /**
+   * WX-GOSSIP-REQ-002 — 直接告知当前持有者的角色 id（可能等于 sourceCharacterId，即一手转述）。
+   * 可选字段，向后兼容：旧记忆无此字段时为 `undefined`。
+   */
+  viaCharacterId?: string;
+  /**
+   * WX-GOSSIP-REQ-002 — 代际：0=源头亲历，1=第一手转述，2=再传……仅 hearsay 有意义。
+   * 可选字段，向后兼容：旧记忆无此字段时为 `undefined`。
+   */
+  generation?: number;
 }
 
 /** 日程计划 */

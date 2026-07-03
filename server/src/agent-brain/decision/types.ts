@@ -1,6 +1,6 @@
 // server/src/agent-brain/decision/types.ts
 //
-// Input/output value types for the free-agent decision (WX-BRAIN-REQ-001).
+// Input/output value types for the free-agent decision (WX-BRAIN-REQ-001, WX-PLAN-REQ-014).
 //
 // Design provenance: the free-agent decision model (wander vs. invite-to-talk,
 // nearest-eligible-peer candidate selection, per-pair conversation cooldown) is
@@ -11,6 +11,8 @@
 // builds a DecisionInput from WorldX's authoritative world/character state and
 // passes it to `decide(...)`; the brain returns an AgentIntent and NEVER writes
 // state itself (WX-SEC-REQ-001).
+
+import type { AcceptModifierFn } from "./aitown-constants.js";
 
 /** A peer the deciding agent can perceive on the same map. */
 export interface PerceivedPeer {
@@ -72,4 +74,12 @@ export interface DecisionInput {
    * The sim layer derives this from a world seed + tick + agent id.
    */
   seed: number;
+  /**
+   * WX-PLAN-REQ-014 — optional relationship-system hook (spec/019). Omitted (the default,
+   * and the ONLY path any current caller uses) → behaves exactly as before this field existed
+   * (deterministicDecision treats a missing modifier as +0). Presence lets a future caller
+   * nudge the invite-accept roll based on the relationship between selfId and the candidate;
+   * this codebase provides no non-zero implementation.
+   */
+  acceptModifier?: AcceptModifierFn;
 }

@@ -51,6 +51,10 @@ export class MemoryManager {
     relatedObjects?: string[];
     tags?: string[];
     embedding?: number[];
+    /** WX-GOSSIP-REQ-002：溯源三元组，仅 hearsay 有意义；未传即为 undefined（向后兼容）。 */
+    sourceCharacterId?: string;
+    viaCharacterId?: string;
+    generation?: number;
   }): MemoryEntry {
     const memory: MemoryEntry = {
       id: generateId(),
@@ -70,6 +74,9 @@ export class MemoryManager {
       accessCount: 0,
       isLongTerm: false,
       embedding: params.embedding,
+      sourceCharacterId: params.sourceCharacterId,
+      viaCharacterId: params.viaCharacterId,
+      generation: params.generation,
     };
 
     memoryStore.insertMemory(memory);

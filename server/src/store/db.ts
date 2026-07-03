@@ -200,6 +200,40 @@ CREATE TABLE IF NOT EXISTS reputation (
   PRIMARY KEY (holder_id, toward_id)
 );
 CREATE INDEX IF NOT EXISTS idx_reputation_toward ON reputation(toward_id);
+
+-- 活小镇第二步·关系系统（WX-REL-REQ-001，spec/020）。附加表，既有表零改动。
+-- (from_id 对 to_id) 的有向两轴数值：affinity 好感 [-100,100]、familiarity 熟识 [0,100] 只增；
+-- label 为当前标签（陌生人/熟人/朋友/恋人/仇人，或出生固定标签如 superior/subordinate）；
+-- label_is_fixed=1 时标签恒定不随数值状态机改写（数值仍照常浮动）。
+-- daily_key（"day:<gameDay>"）+ daily_affinity_used/daily_familiarity_used 用于每对每日正向累积封顶。
+-- 运行期由事件驱动纯规则累积（server/src/simulation/relationship-listener.ts），重启从本世界 DB 恢复。
+CREATE TABLE IF NOT EXISTS relationships (
+  from_id TEXT NOT NULL,
+  to_id TEXT NOT NULL,
+  affinity INTEGER NOT NULL DEFAULT 0 CHECK (affinity >= -100 AND affinity <= 100),
+  familiarity INTEGER NOT NULL DEFAULT 0 CHECK (familiarity >= 0 AND familiarity <= 100),
+  label TEXT NOT NULL DEFAULT '陌生人',
+  label_is_fixed INTEGER NOT NULL DEFAULT 0,
+  daily_key TEXT,
+  daily_affinity_used INTEGER NOT NULL DEFAULT 0,
+  daily_familiarity_used INTEGER NOT NULL DEFAULT 0,
+  updated_day INTEGER,
+  updated_tick INTEGER,
+  updated_at TEXT DEFAULT (datetime('now')),
+  PRIMARY KEY (from_id, to_id)
+);
+CREATE INDEX IF NOT EXISTS idx_relationships_to ON relationships(to_id);
+
+-- 单行水位线：已处理到 events 表的最大 rowid（水位线扫描路径用，见 WX-REL-REQ-003）。
+CREATE TABLE IF NOT EXISTS relationship_watermark (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  last_rowid INTEGER NOT NULL DEFAULT 0
+);
+
+-- 已处理事件 id 去重集：防止 tick_events 订阅路径与水位线扫描路径重复应用同一事件。
+CREATE TABLE IF NOT EXISTS relationship_processed_events (
+  event_id TEXT PRIMARY KEY
+);
 `;
 
 export function initDatabase(dbPath?: string): Database.Database {
@@ -255,6 +289,21 @@ function runMigrations(database: Database.Database): void {
   // 多地图（WX-MAP-REQ-003/004）：角色所属图。旧库缺列即补默认 NULL（单图世界恒为 NULL，行为不变）。
   if (!hasCharColumn("map_id")) {
     database.exec(`ALTER TABLE character_states ADD COLUMN map_id TEXT DEFAULT NULL`);
+  }
+
+  // WX-GOSSIP-REQ-002：hearsay 溯源三元组。旧库缺列即补默认 NULL，向后兼容（旧记忆读出后这些字段为 undefined）。
+  const memCols = database
+    .prepare(`PRAGMA table_info(memories)`)
+    .all() as { name: string }[];
+  const hasMemColumn = (name: string) => memCols.some((c) => c.name === name);
+  if (!hasMemColumn("source_character_id")) {
+    database.exec(`ALTER TABLE memories ADD COLUMN source_character_id TEXT DEFAULT NULL`);
+  }
+  if (!hasMemColumn("via_character_id")) {
+    database.exec(`ALTER TABLE memories ADD COLUMN via_character_id TEXT DEFAULT NULL`);
+  }
+  if (!hasMemColumn("generation")) {
+    database.exec(`ALTER TABLE memories ADD COLUMN generation INTEGER DEFAULT NULL`);
   }
 }
 

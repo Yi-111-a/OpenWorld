@@ -22,6 +22,7 @@ import { DialoguePanel } from "./panels/DialoguePanel";
 import { SceneTransition } from "./panels/SceneTransition";
 import { WorldIntroBanner } from "./panels/WorldIntroBanner";
 import { ControlHud } from "./panels/ControlHud";
+import { RelationshipGraph } from "./panels/RelationshipGraph";
 import { ShopPanel } from "./panels/ShopPanel";
 import { CombatPanel } from "./panels/CombatPanel";
 import { QuestPanel } from "./panels/QuestPanel";
@@ -123,6 +124,7 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
   const [shopNpcId, setShopNpcId] = useState<string | null>(null);
   const [godOpen, setGodOpen] = useState(false);
   const [sandboxOpen, setSandboxOpen] = useState(false);
+  const [relGraphOpen, setRelGraphOpen] = useState(false); // WX-REL-REQ-006 关系图（新 HUD 入口）
   const [questOpenSignal, setQuestOpenSignal] = useState<number | undefined>(undefined);
   const [worldMapOpenSignal, setWorldMapOpenSignal] = useState<number | undefined>(undefined);
   const isOverlayRoute =
@@ -456,6 +458,7 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
       // Phase 4 transitional: a dialogue "open_shop" option opens the legacy
       // ShopPanel for an explicit NPC (never single-click). Phase 5 replaces it.
       openShop: (npcId: string) => setShopNpcId(npcId),
+      openRelationshipGraph: () => setRelGraphOpen(true),
     }),
     [navigate, handleToggleDevMode],
   );
@@ -544,6 +547,9 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
             : null}
           {sandboxOpen && typeof document !== "undefined"
             ? createPortal(<SandboxChatPanel onClose={() => setSandboxOpen(false)} />, document.body)
+            : null}
+          {relGraphOpen && typeof document !== "undefined"
+            ? createPortal(<RelationshipGraph onClose={() => setRelGraphOpen(false)} />, document.body)
             : null}
         </>
         ) : (

@@ -286,17 +286,17 @@ describe("reflect() pure function (WX-BRAIN-AC-003)", () => {
     }));
   }
 
-  it("<=500 accumulated importance → no reflection", () => {
-    // 50 statements * 9 = 450 <= 500
-    const s = statements(50, 9);
+  it("<=threshold (150, WX-PLAN-REQ-008) accumulated importance → no reflection", () => {
+    // 16 statements * 9 = 144 <= 150
+    const s = statements(16, 9);
     expect(shouldReflect(s)).toBe(false);
     const r = reflect(s, JSON.stringify([{ insight: "x", statementIds: [0] }]));
     expect(r.reflected).toBe(false);
     expect(r.insights).toEqual([]);
   });
 
-  it(">500 accumulated importance → reflects and returns insights", () => {
-    const s = statements(60, 9); // 540 > 500
+  it(">threshold (150) accumulated importance → reflects and returns insights", () => {
+    const s = statements(60, 9); // 540 > 150
     expect(shouldReflect(s)).toBe(true);
     const raw = JSON.stringify([
       { insight: "Alice values the market", statementIds: [0, 1] },

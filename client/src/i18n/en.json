@@ -87,6 +87,8 @@
     "godModeTitle": "Broadcast events or implant memories into characters",
     "sandboxChat": "💬 Sandbox Chat",
     "sandboxChatTitle": "Pull a character out for a private chat (no memory, no world impact)",
+    "relationshipGraph": "🕸️ Relationships",
+    "relationshipGraphTitle": "View affinity/familiarity and relationship labels between characters",
     "newWorld": "✦ New World",
     "newWorldTitle": "Create a brand-new world",
     "creatingTimeline": "Creating...",
@@ -127,6 +129,7 @@
     "action": "Action",
     "tabHistory": "History",
     "tabMemory": "Memory",
+    "tabDiary": "Diary",
     "noData": "No data yet",
     "saved": "Saved",
     "saveFailed": "Failed: {{error}}",
@@ -335,6 +338,18 @@
     "emotion": "emotion",
     "dream": "dream"
   },
+  "diary": {
+    "prevDay": "Previous day",
+    "nextDay": "Next day",
+    "loading": "Loading diary…",
+    "loadFailed": "Failed to load diary"
+  },
+  "relationships": {
+    "title": "Relationships",
+    "loading": "Loading relationships…",
+    "loadFailed": "Failed to load relationship data",
+    "empty": "No relationship data yet"
+  },
   "time": {
     "day": "Day {{day}}",
     "dawn": "Dawn",
@@ -418,6 +433,9 @@
       "paused": "Paused",
       "running": "Running",
       "speed": "Speed",
+      "skipToMorning": "Skip to morning",
+      "skipping": "Skipping…",
+      "skipFailed": "Skip failed, please retry",
       "health": "HP",
       "stamina": "Stamina",
       "gold": "Gold",
@@ -444,7 +462,8 @@
       "godMode": "God Mode",
       "sandboxChat": "Sandbox Chat",
       "settings": "Settings",
-      "developerTools": "Developer Tools"
+      "developerTools": "Developer Tools",
+      "relationshipGraph": "Relationships"
     },
     "quest": {
       "journal": "Quest Journal",

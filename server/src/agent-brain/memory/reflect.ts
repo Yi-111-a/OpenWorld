@@ -3,7 +3,8 @@
 // Reflection trigger + insight wiring, ported (as a PURE function) from a16z AI Town
 // (https://github.com/a16z-infra/ai-town, MIT License), file `convex/agent/memory.ts`
 // `reflectOnMemories`:
-//   - gate: only reflect when accumulated importance (since last reflection) > 500,
+//   - gate: only reflect when accumulated importance (since last reflection) exceeds the
+//     REFLECTION_IMPORTANCE_THRESHOLD (WX-PLAN-REQ-008 lowered it 500 → 150; spec/016),
 //   - parse the LLM's `[{insight, statementIds}]` JSON,
 //   - map statementIds back to input statement indices; out-of-range ids are dropped.
 //
@@ -40,8 +41,8 @@ export interface ReflectResult {
 }
 
 /**
- * Whether the accumulated importance warrants reflection (AI Town gate: > 500).
- * Pure: same statements → same answer.
+ * Whether the accumulated importance warrants reflection (gate: > REFLECTION_IMPORTANCE_THRESHOLD,
+ * currently 150 per WX-PLAN-REQ-008). Pure: same statements → same answer.
  */
 export function shouldReflect(statements: ReflectionStatement[]): boolean {
   const sum = statements.reduce((acc, s) => acc + (Number.isFinite(s.importance) ? s.importance : 0), 0);
@@ -53,9 +54,9 @@ export function shouldReflect(statements: ReflectionStatement[]): boolean {
  * (the JSON string the model returned, or already-parsed value), decide whether to
  * reflect and, if so, return validated insights.
  *
- * - If accumulated importance <= 500 → `{ reflected: false, insights: [] }`
+ * - If accumulated importance <= REFLECTION_IMPORTANCE_THRESHOLD → `{ reflected: false, insights: [] }`
  *   (no dependence on `rawLLMOutput`; the caller need not even call the LLM).
- * - If > 500 → parse `rawLLMOutput` as `[{insight, statementIds}]`; keep only
+ * - If above the threshold → parse `rawLLMOutput` as `[{insight, statementIds}]`; keep only
  *   insights whose text is a non-empty string and that reference ≥1 in-range
  *   statement index. Out-of-range statementIds are filtered out.
  *

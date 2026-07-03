@@ -156,6 +156,22 @@ export const apiClient = {
     return fetchJSON(`/characters/${id}/diary${q}`);
   },
 
+  // WX-UX-REQ-003：确定性 NPC 日记（记忆+事件模板拼接，只读、零 LLM）。
+  getNpcDiary(id: string, day?: number): Promise<import("../../types/api").NpcDiary> {
+    const q = day != null ? `?day=${day}` : "";
+    return fetchJSON(`/diary/${encodeURIComponent(id)}${q}`);
+  },
+
+  // WX-UX-REQ-002：跳到明早（服务端循环现有单步 tick 至下一游戏日 tick0）。
+  skipToMorning(): Promise<import("../../types/api").SkipToMorningResult> {
+    return postJSON("/fastforward/skip-to-morning");
+  },
+
+  // WX-REL-REQ-005：关系图全量边（只读，门控关/无数据时为空数组）。
+  getRelationships(): Promise<import("../../types/api").RelationshipEdge[]> {
+    return fetchJSON("/relationships");
+  },
+
   getMemories(id: string): Promise<MemoryEntry[]> {
     return fetchJSON(`/characters/${id}/memories`);
   },

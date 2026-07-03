@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { apiClient } from "../ui/services/api-client";
+import { shouldDegradePlayback } from "./playback-degrade";
 import type {
   GameTime,
   SimulationEvent,
@@ -305,8 +306,12 @@ export class PlaybackController extends Phaser.Events.EventEmitter {
     if (this.mode === "replay") return;
     if (this.playbackInProgress) return;
 
+    // WX-UX-REQ-001：快进档（×8/×16 → 间隔 < 1000ms）演出降级——
+    // 跳过日终幕布等待、不逐事件排演出，改为每 tick 快照刷新（见下方降级分支）。
+    const degraded = shouldDegradePlayback(this.tickIntervalMs);
+
     const isTransitioning = this.currentTime.tick === this.cycleTicks - 1;
-    if (isTransitioning && !this.curtainDropped) {
+    if (isTransitioning && !this.curtainDropped && !degraded) {
       this.curtainDropped = true;
       this.playbackInProgress = true;
       await new Promise<void>((resolve) => {
@@ -333,24 +338,42 @@ export class PlaybackController extends Phaser.Events.EventEmitter {
       this.prefetchedTick = null;
       this.currentTime = result.gameTime;
 
-      this.globalEventBus.emit("tick_playback_started", {
-        gameTime: result.gameTime,
-        eventCount: result.events?.length ?? 0,
-      });
-      for (const event of result.events || []) {
-        this.emit("event", event);
-      }
-      this.globalEventBus.emit("time_update", { ...this.currentTime });
-      this.globalEventBus.emit("tick_playback_events_flushed", {
-        gameTime: result.gameTime,
-        eventCount: result.events?.length ?? 0,
-      });
+      if (degraded) {
+        // 降级路径：0 个演出事件（不 emit 单事件 → WorldScene 不排对话/移动动画队列），
+        // 直接让场景做权威快照刷新（既有 scene_sync_characters → syncCharactersFromServer）。
+        this.globalEventBus.emit("tick_playback_started", {
+          gameTime: result.gameTime,
+          eventCount: 0,
+        });
+        this.globalEventBus.emit("time_update", { ...this.currentTime });
+        this.globalEventBus.emit("scene_sync_characters");
+        this.globalEventBus.emit("tick_playback_events_flushed", {
+          gameTime: result.gameTime,
+          eventCount: 0,
+        });
+        if (this.autoPlay) {
+          this.ensurePrefetch();
+        }
+      } else {
+        this.globalEventBus.emit("tick_playback_started", {
+          gameTime: result.gameTime,
+          eventCount: result.events?.length ?? 0,
+        });
+        for (const event of result.events || []) {
+          this.emit("event", event);
+        }
+        this.globalEventBus.emit("time_update", { ...this.currentTime });
+        this.globalEventBus.emit("tick_playback_events_flushed", {
+          gameTime: result.gameTime,
+          eventCount: result.events?.length ?? 0,
+        });
 
-      if (this.autoPlay) {
-        this.ensurePrefetch();
-      }
+        if (this.autoPlay) {
+          this.ensurePrefetch();
+        }
 
-      await this.waitForTickPlaybackCompletion(result.events?.length ?? 0);
+        await this.waitForTickPlaybackCompletion(result.events?.length ?? 0);
+      }
       this.globalEventBus.emit("simulation_status", {
         status: this.autoPlay ? "running" : this.requestInFlight ? "pausing" : "paused",
         eventCount: result.eventCount,

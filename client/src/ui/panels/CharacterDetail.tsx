@@ -15,8 +15,9 @@ import {
   formatEventSummary,
   formatEventType,
 } from "../utils/event-format";
+import { DiaryView } from "../components/character/DiaryView";
 
-type Tab = "history" | "memory";
+type Tab = "history" | "memory" | "diary";
 type DialogueTurnRecord = {
   kind: "dialogue_turn";
   key: string;
@@ -191,7 +192,7 @@ export function CharacterDetail({
       )}
 
       <div style={{ display: "flex", gap: 4, marginBottom: 8, flexShrink: 0 }}>
-        {(["history", "memory"] as Tab[]).map((tabT) => (
+        {(["history", "memory", "diary"] as Tab[]).map((tabT) => (
           <button
             key={tabT}
             onClick={() => setTab(tabT)}
@@ -206,7 +207,7 @@ export function CharacterDetail({
               fontSize: 11,
             }}
           >
-            {{ history: t("charDetail.tabHistory"), memory: t("charDetail.tabMemory") }[tabT]}
+            {{ history: t("charDetail.tabHistory"), memory: t("charDetail.tabMemory"), diary: t("charDetail.tabDiary") }[tabT]}
           </button>
         ))}
       </div>
@@ -290,6 +291,8 @@ export function CharacterDetail({
               <span style={{ color: "#888" }}>[{t(`memoryType.${m.type}`, { defaultValue: m.type })}]</span> {m.content}
             </div>
           ))}
+        {/* WX-UX-REQ-004：确定性 NPC 日记（按游戏日翻页），数据见 /api/diary。 */}
+        {tab === "diary" && <DiaryView charId={charId} />}
         {((tab === "history" && mergedHistory.length === 0) ||
           (tab === "memory" && memories.length === 0)) && (
           <div style={{ color: "#666", padding: 8, textAlign: "center" }}>{t("charDetail.noData")}</div>

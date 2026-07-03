@@ -8,6 +8,7 @@ import { apiClient } from "../services/api-client";
 import type { WorldInfo, GeneratedWorldSummary } from "../services/api-client";
 import { GodPanel } from "./GodPanel";
 import { SandboxChatPanel } from "./SandboxChatPanel";
+import { RelationshipGraph } from "./RelationshipGraph";
 import { TimelineManagerModal } from "./TimelineManagerModal";
 import { LanguageToggle } from "../components/LanguageToggle";
 import { translatePeriod } from "../utils/time-i18n";
@@ -70,6 +71,7 @@ export function TopBar({
   const [isSwitchingWorld, setIsSwitchingWorld] = useState(false);
   const [godPanelOpen, setGodPanelOpen] = useState(false);
   const [sandboxChatOpen, setSandboxChatOpen] = useState(false);
+  const [relationshipGraphOpen, setRelationshipGraphOpen] = useState(false);
   const [showPauseToast, setShowPauseToast] = useState(false);
   const [isChangingTickGranularity, setIsChangingTickGranularity] = useState(false);
   const [managerModalOpen, setManagerModalOpen] = useState(false);
@@ -334,10 +336,11 @@ export function TopBar({
 
         {/* Right: mode toggle + speed + play/pause */}
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          {/* 时间流速：×0.5 / ×1 / ×2（调每 tick 节流，越大越快）。 */}
+          {/* 时间流速：×0.5 / ×1 / ×2 / ×8 / ×16（调每 tick 节流，越大越快；
+              ×8/×16 为快进档，演出降级见 WX-UX-REQ-001 / playback-degrade.ts）。 */}
           <div style={modeToggleContainerStyle} data-testid="speed-control" title={t("topbar.speedTitle", "时间流速")}>
             <span style={{ alignSelf: "center", padding: "0 8px", fontSize: 11, opacity: 0.6, whiteSpace: "nowrap" }}>⏱</span>
-            {[0.5, 1, 2].map((m) => (
+            {[0.5, 1, 2, 8, 16].map((m) => (
               <button
                 key={m}
                 onClick={() => onSpeedChange(m)}
@@ -505,6 +508,13 @@ export function TopBar({
           >
             {t("topbar.sandboxChat")}
           </button>
+          <button
+            onClick={() => setRelationshipGraphOpen(true)}
+            style={chipBtnStyle(relationshipGraphOpen)}
+            title={t("topbar.relationshipGraphTitle")}
+          >
+            {t("topbar.relationshipGraph")}
+          </button>
 
           {isDevMode && (
             <>
@@ -575,6 +585,9 @@ export function TopBar({
         : null}
       {sandboxChatOpen && typeof document !== "undefined"
         ? createPortal(<SandboxChatPanel onClose={() => setSandboxChatOpen(false)} />, document.body)
+        : null}
+      {relationshipGraphOpen && typeof document !== "undefined"
+        ? createPortal(<RelationshipGraph onClose={() => setRelationshipGraphOpen(false)} />, document.body)
         : null}
       {managerModalOpen && typeof document !== "undefined"
         ? createPortal(<TimelineManagerModal onClose={() => setManagerModalOpen(false)} />, document.body)
