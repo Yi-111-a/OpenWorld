@@ -171,17 +171,46 @@ function buildTmj(wg, backgroundName) {
   };
 }
 
-// ---------- mapGraph portal（复用 build-play-world.mjs 的边缘吸附）----------
+// ---------- mapGraph portal（重叠带街道交叉检测,升级自 build-play-world.mjs 的边缘吸附）----------
 
-/**
- * 为 gridCols×gridRows 相邻格生成成对双向 portal 边，吸附到各自可走格。
- * 对每对相邻格（东西 / 南北），在共享边中点放一个门；坐标落在贴边像素处再 snap 到可走。
- * gridOf: { cellKey -> grid[][] }。
- */
+// 相邻两格共享 OVERLAP 重叠带(画面逐像素一致,FrameRonin/slice 管线保证)。
+// 传送口 = 真实街道穿过接缝的位置:取重叠带中线在两格网格里的对应采样列(行),
+// 找「两侧都可走」的行(列) → 连续段聚簇 = 一条街 → 每簇放一对双向 portal(取最宽的前 2 簇)。
+// 一簇都没有 → 退化为共享边中点 + BFS 吸附(保证每对相邻图至少 1 个口)。
+const OVERLAP_FRAC = 0.15;
+
+/** 找 A/B 两格沿共享边的街道交叉簇。horizontal=true 表示 A|B 左右相邻(扫行),否则上下相邻(扫列)。 */
+function detectCrossings(ga, gb, horizontal) {
+  const n = ga.length; // 64
+  // 重叠带中线:世界位置 = (1-OVERLAP/2) 单位 → A 侧网格坐标 ≈ 59;B 侧 ≈ 4。
+  const aIdx = Math.min(n - 1, Math.round((1 - OVERLAP_FRAC / 2) * n));
+  const bIdx = Math.max(0, Math.round((OVERLAP_FRAC / 2) * n));
+  const hits = [];
+  for (let t = 0; t < n; t++) {
+    const aWalk = horizontal ? ga[t][aIdx] === 0 : ga[aIdx][t] === 0;
+    const bWalk = horizontal ? gb[t][bIdx] === 0 : gb[bIdx][t] === 0;
+    hits.push(aWalk && bWalk);
+  }
+  // 连续 true 聚簇
+  const clusters = [];
+  let start = -1;
+  for (let t = 0; t <= n; t++) {
+    const on = t < n && hits[t];
+    if (on && start === -1) start = t;
+    if (!on && start !== -1) { clusters.push({ start, end: t - 1, width: t - start }); start = -1; }
+  }
+  // 宽度≥2 优先(真街道);全无则放宽到 1。取最宽前 2。
+  let good = clusters.filter((c) => c.width >= 2);
+  if (!good.length) good = clusters;
+  return good.sort((a, b) => b.width - a.width).slice(0, 2).map((c) => ((c.start + c.end) / 2) * TILE + TILE / 2 | 0);
+}
+
 function buildMapGraph(gridCols, gridRows, gridOf) {
   const edges = [];
   const EDGE_IN = 8; // 贴边内缩像素（与 daguanyuan-play 的 8/1016 一致）
   const FAR = PXW - EDGE_IN;
+  const midY = (PXH / 2) | 0;
+  const midX = (PXW / 2) | 0;
 
   function addPair(aId, bId, aSide, bSide, aXY, bXY) {
     const ga = gridOf[aId];
@@ -192,21 +221,28 @@ function buildMapGraph(gridCols, gridRows, gridOf) {
     edges.push({ fromMapId: bId, toMapId: aId, fromSide: bSide, toSide: aSide, fromPortal: bP, toPortal: aP });
   }
 
-  const midY = (PXH / 2) | 0;
-  const midX = (PXW / 2) | 0;
-
   for (let r = 0; r < gridRows; r++) {
     for (let c = 0; c < gridCols; c++) {
       const id = cellKey(r, c);
-      // 东邻（同行右侧）
+      // 东邻（同行右侧）:扫重叠带找街道行
       if (c + 1 < gridCols) {
         const east = cellKey(r, c + 1);
-        addPair(id, east, "east", "west", { x: FAR, y: midY }, { x: EDGE_IN, y: midY });
+        const ys = (gridOf[id] && gridOf[east]) ? detectCrossings(gridOf[id], gridOf[east], true) : [];
+        if (ys.length) {
+          for (const y of ys) addPair(id, east, "east", "west", { x: FAR, y }, { x: EDGE_IN, y });
+        } else {
+          addPair(id, east, "east", "west", { x: FAR, y: midY }, { x: EDGE_IN, y: midY }); // 兜底:中点吸附
+        }
       }
-      // 南邻（同列下方）
+      // 南邻（同列下方）:扫重叠带找街道列
       if (r + 1 < gridRows) {
         const south = cellKey(r + 1, c);
-        addPair(id, south, "south", "north", { x: midX, y: FAR }, { x: midX, y: EDGE_IN });
+        const xs = (gridOf[id] && gridOf[south]) ? detectCrossings(gridOf[id], gridOf[south], false) : [];
+        if (xs.length) {
+          for (const x of xs) addPair(id, south, "south", "north", { x, y: FAR }, { x, y: EDGE_IN });
+        } else {
+          addPair(id, south, "south", "north", { x: midX, y: FAR }, { x: midX, y: EDGE_IN }); // 兜底
+        }
       }
     }
   }

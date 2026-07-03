@@ -36,12 +36,19 @@ const MODEL = process.env.APIMART_MODEL || "gpt-image-2";
 const KEY = process.env.APIMART_API_KEY || "";
 const FAKE = process.env.WORLDGEN_FAKE === "1";
 const ONLY_CENTER = process.env.WORLDGEN_ONLY_CENTER === "1"; // 只出中枢一张(便宜预览),跳过其余格与拼接
-// 出图模式:baseline(默认)=先出一整张连续草图作结构基线,切片喂每格(接缝对齐的根本解);
-//          chain=v2 链式外扩(参考真实邻居,无全局基线)。
-// baseline 思路与本仓库 Phase 11-13 的 grid-global-art-preview + grid-global-seamless-skin 同源:
-// 全局定结构(道路/水系跨格连续,因为来自同一张图),分块出细节;切片只当"结构权威",画风由提示词重绘。
-const MODE = process.env.WORLDGEN_MODE || "baseline";
-const OVERLAP = 0.15, STEP = 1 - OVERLAP, SIZE = "1:1", RESOLUTION = "2k", QUALITY = "medium";
+// 出图模式:
+//   slice(默认)  = 只出一整张连续草图(建议 WORLDGEN_RESOLUTION=4k),按重叠几何**直接切成 9 格当成品**。
+//                  零接缝、色调统一、1 次调用。v3 实测教训:逐格 img2img 细化是"整张重画",每格几何/色调
+//                  各自漂移,相邻格漂移不一致 → 接缝必然重现;草图本身一张图 → 天然无缝。故砍掉细化步。
+//   baseline     = v3:草图作结构基线,每格再 img2img 细化(细节更高但接缝有漂移,1+9 次调用)。
+//   chain        = v2:链式外扩参考真实邻居(无全局基线,接缝最差)。
+const MODE = process.env.WORLDGEN_MODE || "slice";
+// 草图提供方(v5-v7 实测结论):
+//   apimart(默认) = gpt-image-2 构图/画风最精美,但顶格 1254² → 配合下方 Seedream 忠实超分到 4096(v7 配方,共 2 次调用)。
+//   ark          = Seedream 直出 4096(1 次调用),布局准但画风较简明(v6);apimart 通道不可用时的备选。
+const BASELINE_PROVIDER = process.env.WORLDGEN_BASELINE_PROVIDER || "apimart";
+const OVERLAP = 0.15, STEP = 1 - OVERLAP, SIZE = "1:1", QUALITY = "medium";
+const RESOLUTION = process.env.WORLDGEN_RESOLUTION || "2k"; // slice 模式建议 4k(整图切格,每格≈B/2.7px)
 // fake 模式下的单位尺寸(真实模式由中枢图 metadata 决定)
 const FAKE_UNIT = Number(process.env.WORLDGEN_FAKE_UNIT || 256);
 
@@ -117,26 +124,35 @@ function pickPrimaryRef(r, c, done, cr, cc) {
 
 // ============ baseline 模式:全局草图基线 ============
 // 从 layout.json 拼「整幅世界草图」的出图提示词:逐行列出各格身份,强调道路/水系跨区连续。
+// 方位词:把 (r,c) 转成自然方位描述(西北角/正北/正中…),避免"第几行第几列"诱导模型画出九宫格拼板。
+function positionWord(r, c, rows, cols) {
+  const v = r === 0 ? "北" : r === rows - 1 ? "南" : "";
+  const h = c === 0 ? "西" : c === cols - 1 ? "东" : "";
+  if (!v && !h) return "正中央";
+  if (v && h) return `${h === "西" ? "西" : "东"}${v}角`;
+  return `正${v || h}`;
+}
+
+// 硬约束话术源自 generators/map/src/grid-global-art-preview.mjs(针对 Seedream 实战打磨:
+// 反等距/反屋顶/反日式/反分块),v5 教训:提到"3×3/行列"会诱导模型画成九块拼板+格线。
 function buildBaselinePrompt(design, cells, rows, cols) {
   const gs = design.globalStyle || {};
-  const styleLine = `【画风】${gs.artStyle || "高精细像素艺术 / pixel art"};${gs.era || ""};主色 ${gs.palette || ""};${gs.mood || ""}。`;
-  // 每格取 content 的第一小节(如"本格为『潇湘馆』——江南竹院")作为简短身份标签。
-  const rowsDesc = [];
-  for (let r = 0; r < rows; r++) {
-    const parts = [];
-    for (let c = 0; c < cols; c++) {
-      const cell = cells[cellKey(r, c)] || {};
-      const brief = String(cell.content || cell.area || "").split(/[：:]/)[0].replace(/^本格为/, "") || cell.area || `格${r},${c}`;
-      parts.push(`第${c + 1}列=${brief}`);
-    }
-    rowsDesc.push(`第${r + 1}行(从左到右):${parts.join("、")}`);
+  const areaDesc = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const cell = cells[cellKey(r, c)] || {};
+    const brief = String(cell.content || cell.area || "").split(/[：:]/)[0].replace(/^本格为/, "") || cell.area || "";
+    areaDesc.push(`${positionWord(r, c, rows, cols)}是${brief}`);
   }
   return [
-    styleLine,
-    `一整张连续的完整世界正俯视地图(90度垂直俯视、正交投影),不是分块拼贴——如同一位画师一次画完,整图同一套笔触/光照/像素颗粒。`,
-    `整图按 ${rows}×${cols} 个功能区布局:${rowsDesc.join(";")}。每个功能区占据画面对应的均等区域,位置不得互换。`,
-    `【结构要求·最重要】贯通全图的青石板主路网与水系必须跨区域连续:道路从一个区穿入相邻区时必须在同一位置无缝延续,水面/河渠跨区不断流;各功能区之间全部有道路相连,不出现死路与不可达区域。`,
-    `所有建筑去屋顶、作俯视剖面,直接看到室内地面与家具;建筑内部房间用开放缺口连通,每栋建筑至少一个开口接外部道路。`,
+    `【最高优先级、不可违反】视角必须是完全垂直的正上方俯视(90度俯角、正交投影),如同从飞机正下方拍摄地面——不是等距(isometric)、不是45度、不是2.5D、不是任何带透视消失点的斜视角;所有建筑、道路、水体、树木都只能呈现"从正上方看到的平面轮廓",不能有任何一面墙、一个屋顶斜面以立体透视方式向画面内侧倾斜显现,建筑外框必须与画面边缘横平竖直。`,
+    `【最高优先级、不可违反】每一栋建筑都必须是完全去除屋顶的俯视剖面图——从正上方直接看到室内地板、家具与墙体轮廓,绝对不能画出完整屋顶、瓦片、屋脊、坡面或任何遮盖建筑内部的顶面结构;即使是佛庵/寺庙也一律切顶,没有例外。`,
+    `【最高优先级、不可违反】这是一整张连续的世界地图,如同一位画师一次画完——绝对不得把画面分成若干块/格/面板,不得出现任何笔直的分界线、画框、边框或独立的小方框区域;草地、水面、道路、树林在整幅画面内自然连续过渡,禁止在任何位置出现把画面切开的直线接缝。`,
+    `【最高优先级、不可违反】所有建筑一律为中国清代古典园林风格——朱漆或原木廊柱、雕花木窗棂、白墙灰砖回廊;绝不允许日式神社元素(鸟居/石灯笼/白砂庭院/注连绳)。`,
+    `【最高优先级、不可违反·全图无门】整张图上绝对不能出现任何"门"物件——没有门扇、门板、门框、门槛、门楼;中式园林最常见的月洞门(圆形门圈)、垂花门、牌坊、影壁挡门也一律禁止画出。所有出入口一律画成围墙或外墙上的开放缺口:缺口处墙体自上而下整段切除、完全中断,缺口上方不得有门楣/横梁/牌匾等任何东西(是开放的"| |"型豁口,不是"n"型门洞),并且路面材质必须从缺口外一直连续铺进院内直到室内地板,让人一眼看出可以直接走进去、没有任何东西挡着。`,
+    `【最高优先级、不可违反·全图连通】青石板主路网必须触达每一个院落和每一栋建筑:每个院落的围墙至少开 1~2 个缺口,并有一条支路从主路穿过缺口、延伸进院内、直达建筑室内地板;绝不允许出现四面围墙完全封闭、没有任何缺口的院子,也绝不允许任何一栋建筑、一个房间与道路网隔绝——从图上任何一个房间出发,沿"室内地板→墙体缺口→院内小径→围墙缺口→主路"必须能走到图上任何其他院落;道路跨越水面处必须画桥,全图不存在死路、孤岛与不可达区域。`,
+    `【画风】${gs.artStyle || "高精细像素艺术 / pixel art"};${gs.era || ""};主色 ${gs.palette || ""};${gs.mood || ""}。像素颗粒统一、描边清晰、色彩柔和;地表大面积区域用 2~3 阶明暗的成簇色块表现质感,不用细碎噪点。`,
+    `世界地标方位(大致合理即可,自然融为一片园林,不要为每处地标画边界框):${areaDesc.join(";")}。`,
+    `【结构要求】一张贯通全图的青石板主路网把所有院落连起来,并有连续水系蜿蜒穿过多个区域(跨区不断流、道路过水处有桥);建筑内部房间之间也用开放缺口连通,不画任何门。`,
     `无人物,无动物,无文字,无UI,无水印;画面铺满整幅、不留白。`,
     NEGATIVE,
   ].join(" ");
@@ -274,16 +290,26 @@ export async function runArt({ runDir }) {
 
   console.log(`[worldgen-art] ${rows}×${cols} 网格;中枢=${centerKey};模式=${FAKE ? "FAKE(离线)" : `apimart·${MODE}`}`);
 
-  // —— baseline 模式:先拿到「整幅世界草图」(1 次调用;runDir/baseline.png 存在则复用,支持续跑) ——
+  // —— baseline/slice 模式:先拿到「整幅世界草图」(1 次调用;runDir/baseline.png 存在则复用,支持续跑) ——
   let baselineBuf = null;
-  if (!FAKE && MODE === "baseline") {
+  if (!FAKE && (MODE === "baseline" || MODE === "slice")) {
     const baselinePath = join(runDir, "baseline.png");
     if (existsSync(baselinePath)) {
       console.log(`[worldgen-art] 复用已存在的全局草图 baseline.png`);
       baselineBuf = readFileSync(baselinePath);
+    } else if (BASELINE_PROVIDER === "ark" && process.env.IMAGE_GEN_API_KEY) {
+      // 火山 Seedream:显式像素尺寸(默认 4096x4096,可用 IMAGE_GEN_SIZE 覆盖),复用仓库现成 provider。
+      if (!process.env.IMAGE_GEN_SIZE) process.env.IMAGE_GEN_SIZE = "4096x4096";
+      const bPrompt = buildBaselinePrompt(design, cells, rows, cols);
+      console.log(`[worldgen-art] 出全局草图基线(1 张整图,Seedream ${process.env.IMAGE_GEN_SIZE})…`);
+      const { generateImage } = await import("../map/src/models/gemini-flash-img.mjs");
+      const raw = await generateImage(bPrompt, { aspectRatio: "1:1", logStep: "worldgen-baseline", requestTimeoutMs: 300000 });
+      writeFileSync(baselinePath, raw);
+      baselineBuf = raw;
+      console.log(`[worldgen-art] 全局草图已存 -> ${baselinePath}`);
     } else {
       const bPrompt = buildBaselinePrompt(design, cells, rows, cols);
-      console.log(`[worldgen-art] 出全局草图基线(1 张整图,纯文生图)…`);
+      console.log(`[worldgen-art] 出全局草图基线(1 张整图,apimart 纯文生图)…`);
       const submit = curlJson("POST", `${BASE}/images/generations`, { model: MODEL, prompt: bPrompt, n: 1, size: SIZE, resolution: RESOLUTION, quality: QUALITY }, runDir);
       const taskId = submit?.data?.[0]?.task_id;
       if (!taskId) throw new Error("草图无 task_id: " + JSON.stringify(submit).slice(0, 160));
@@ -300,6 +326,55 @@ export async function runArt({ runDir }) {
       baselineBuf = readFileSync(baselinePath);
       console.log(`[worldgen-art] 全局草图已存 -> ${baselinePath}`);
     }
+
+    // v7 配方:草图分辨率不足(apimart 顶格 1254²)→ Seedream img2img「忠实超分」到 4096(构图不动、只提细节)。
+    // WORLDGEN_UPSCALE=0 可关。失败降级用原分辨率继续,不抛。
+    if (MODE === "slice" && process.env.WORLDGEN_UPSCALE !== "0" && process.env.IMAGE_GEN_API_KEY) {
+      const meta0 = await sharp(baselineBuf).metadata();
+      if (meta0.width < 3000) {
+        console.log(`[worldgen-art] 草图 ${meta0.width}² 分辨率不足 → Seedream 忠实超分到 4096…`);
+        if (!process.env.IMAGE_GEN_SIZE) process.env.IMAGE_GEN_SIZE = "4096x4096";
+        try {
+          const { editImage } = await import("../map/src/models/gemini-flash-img.mjs");
+          const instr = [
+            "把这张俯视像素地图以更高分辨率精细重绘(超分细化)。",
+            "总原则:构图、布局、建筑/道路/水体/院墙的位置、形状、走向与整体配色保持与原图一致。",
+            "但必须同时完成两类定向修正(这是任务的一部分,不算违背一致性):",
+            "①【拆门】原图中所有门扇、门板、门框、门楼、月洞门(圆形门圈)、垂花门、牌坊,一律改画为围墙上的开放缺口——缺口处墙体自上而下整段切除、上方无门楣横梁(开放的\"| |\"型豁口),路面材质从缺口外连续铺进院内直到室内地板;",
+            "②【打通】若原图中存在四面围墙封闭、没有任何缺口的院落,或没有开口接路的建筑/房间,必须在其朝向最近道路的一侧墙上开出缺口,并画一条支路把它接进主路网——保证每个院落、每栋建筑、每个房间都与道路连通,全图无死路、无孤岛、无不可达区域;",
+            "除上述两类修正外,不得移动/增删/变形任何结构。",
+            "同时提升细节:更细腻统一的像素颗粒、更清晰的描边、更丰富的室内家具陈设与植被纹理;",
+            "保持90度正上方俯视与去屋顶剖面;整张图连续、无分块边界线;无人物、无文字、无UI、无水印。",
+          ].join("");
+          const refined = await editImage(instr, baselineBuf, { imageSize: "4K", logStep: "worldgen-upscale", requestTimeoutMs: 280000 });
+          writeFileSync(join(runDir, "baseline-raw.png"), baselineBuf);
+          writeFileSync(baselinePath, refined);
+          baselineBuf = refined;
+          console.log(`[worldgen-art] 超分完成 → baseline.png(原低清图存 baseline-raw.png)`);
+        } catch (e) {
+          console.log(`[worldgen-art] 超分失败(${e.message})→ 用原分辨率草图继续`);
+        }
+      }
+    }
+  }
+
+  // —— slice 模式:草图按重叠几何直接切格当成品(零接缝,不再逐格重画),切完即返回 ——
+  if (!FAKE && MODE === "slice" && baselineBuf) {
+    const bMeta = await sharp(baselineBuf).metadata();
+    const fW = 1 + (cols - 1) * STEP, fH = 1 + (rows - 1) * STEP;
+    const unit = Math.floor(Math.min(bMeta.width / fW, bMeta.height / fH));
+    const SWP = Math.round(fW * unit), SHP = Math.round(fH * unit);
+    console.log(`[worldgen-art] slice:草图 ${bMeta.width}×${bMeta.height} → 每格 ${unit}×${unit},直接切 ${rows}×${cols} 格`);
+    const canvas = await sharp(baselineBuf).resize(SWP, SHP, { fit: "fill" }).png().toBuffer();
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const left = Math.min(SWP - unit, Math.round(c * STEP * unit));
+      const top = Math.min(SHP - unit, Math.round(r * STEP * unit));
+      await sharp(canvas).extract({ left, top, width: unit, height: unit }).png().toFile(join(tilesDir, `${cellKey(r, c)}.png`));
+    }
+    const stitchedPath = join(runDir, "stitched.png");
+    await sharp(canvas).png().toFile(stitchedPath);
+    console.log(`[worldgen-art] ✓ slice 完成:${rows * cols} 格 + stitched.png (${SWP}×${SHP}),接缝逐像素为零`);
+    return { runDir, unit: { W: unit, H: unit }, tiles: rows * cols, ok: rows * cols, fb: 0, mode: "slice", stitched: stitchedPath, stitchedSize: { W: SWP, H: SHP } };
   }
 
   // 决定单位尺寸 W×H:真实模式由中枢图决定;fake 模式用 FAKE_UNIT。
