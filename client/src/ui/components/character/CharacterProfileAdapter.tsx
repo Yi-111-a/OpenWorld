@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PixelModal } from "../primitives/PixelModal";
 import { CharacterDetail } from "../../panels/CharacterDetail";
 import { useEventBus } from "../../hooks/useEventBus";
 import { useEventsList } from "../../hooks/useUnreadEvents";
 import { useCharactersList } from "../../queries/character-queries";
+import { readFollowedCharId } from "../../../systems/follow-state";
 
 // Phase 3 active "Details" entry. Wraps the EXISTING CharacterDetail (history /
 // memory / persona editor — unchanged API) in a PixelModal. It is opened ONLY
@@ -26,7 +27,17 @@ export function CharacterProfileAdapter({ characterId, open, onClose }: Characte
   const bus = useEventBus();
   const liveEvents = useEventsList();
   const { data: characters = [] } = useCharactersList();
-  const [followedCharId, setFollowedCharId] = useState<string | null>(null);
+  // WX-UX-REQ-007：跟拍状态的权威在 WorldScene（含持久化/Esc 取消/重载恢复）——
+  // 初值取持久化记录，此后跟随 followed_character_changed 回发同步，避免本地态漂移
+  // （例如 Esc 取消跟拍后按钮仍显示「取消跟随」）。
+  const [followedCharId, setFollowedCharId] = useState<string | null>(() => readFollowedCharId());
+  useEffect(() => {
+    const onChanged = (id: string | null) => setFollowedCharId(id);
+    bus.on("followed_character_changed", onChanged);
+    return () => {
+      bus.off("followed_character_changed", onChanged);
+    };
+  }, [bus]);
 
   const onToggleFollow = (id: string) => {
     if (followedCharId === id) {

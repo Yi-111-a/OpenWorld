@@ -35,6 +35,7 @@ import {
   hashString,
   periodForTick,
   nextPeriodBoundaryTick,
+  pickCrossMapEveningTarget,
   type DailyPlanClient,
   type PlaceResolver,
   type PlanResult,
@@ -46,7 +47,11 @@ import {
 } from "./planning/index.js";
 import * as economyStore from "../store/economy-store.js";
 import * as needsStore from "../store/needs-store.js";
-import { getCharacterPosition, getCharacterMapId } from "../store/character-state-store.js";
+import {
+  getCharacterPosition,
+  getCharacterMapId,
+  getCharacterIdsByMap,
+} from "../store/character-state-store.js";
 import { appendEvent } from "../store/event-store.js";
 import { getDb } from "../store/db.js";
 import { isPixelWalkable } from "../api/walkability.js";
@@ -343,12 +348,58 @@ export function planFollowMove(
   const walkable = walkableOn(ctx);
 
   const segment = currentSegment(entry.result.segments, time, wm);
+
+  // WX-PLAN-REQ-015 (spec/023 §2) — cross-map evening convergence: an NPC alone on its own map
+  // (docs/living-town-plan.md §3 tail: 苏姐@cell_0_1/铁锤@cell_1_1) never accumulates any
+  // conversation because start_conversation requires same-map co-location. During the evening
+  // convergence window ONLY, an isolated NPC may travel to an adjacent map instead of its normal
+  // same-map plan-follow move. Non-isolated NPCs / other periods are completely unaffected
+  // (pickCrossMapEveningTarget returns null for both cases → falls straight through to the
+  // existing same-map decidePlanMove path, byte-identical to before this change).
+  if (segment?.period === "evening") {
+    const crossMapIntent = crossMapEveningIntent(characterId, ctx.mapId, wm, seed);
+    if (crossMapIntent) return crossMapIntent;
+  }
+
   const move = decidePlanMove(segment, bounds, seed, walkable);
   if (!move.fallback && move.intent) return move.intent;
 
   // Stay-in-area fallback around the current authoritative position (WX-PLAN-AC-009.3).
   const pos = safe(() => getCharacterPosition(characterId), null);
   return stayInAreaMove(pos, bounds, seed, walkable);
+}
+
+/**
+ * WX-PLAN-REQ-015 (spec/023 §2) — evening-only cross-map convergence decision for one NPC.
+ * Isolation = this NPC is the ONLY character currently on its own map (getCharacterIdsByMap
+ * length <= 1). Adjacency comes from the world's mapGraph (outgoing edges from mapId). Both
+ * reads are per-tick snapshots — never throws, degrades to null (→ caller falls through to the
+ * existing same-map behaviour) on any lookup failure.
+ */
+function crossMapEveningIntent(
+  characterId: string,
+  mapId: string | null,
+  wm: WorldManager,
+  seed: number,
+): AgentIntent | null {
+  if (!mapId) return null;
+  try {
+    const residents = getCharacterIdsByMap(mapId);
+    const isIsolated = residents.length <= 1; // only self (or a stale/empty read) present
+    if (!isIsolated) return null;
+
+    const view = wm.getMultiMapView();
+    const adjacentMapIds = view.mapGraph
+      .filter((e) => e.fromMapId === mapId)
+      .map((e) => e.toMapId);
+
+    const target = pickCrossMapEveningTarget(mapId, isIsolated, adjacentMapIds, seed);
+    if (!target) return null;
+
+    return { kind: "travel_to_map", toMapId: target.mapId };
+  } catch {
+    return null;
+  }
 }
 
 /**

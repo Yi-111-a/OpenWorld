@@ -27,9 +27,18 @@ import {
   setWatermark,
 } from "../store/relationship-store.js";
 import { appendEvent } from "../store/event-store.js";
-import { resolveRelationshipDelta, resolveRelationshipLabel, applyDailyCap } from "../core/relationship.js";
+import {
+  resolveRelationshipDelta,
+  resolveRelationshipLabel,
+  applyDailyCap,
+  buildAttackMemoryTags,
+  parseAttackMemoryTags,
+  resolveHearsayAttackPenalty,
+} from "../core/relationship.js";
+import { insertMemory } from "../store/memory-store.js";
 import { generateId } from "../utils/id-generator.js";
 import type { SimulationEvent } from "../types/index.js";
+import type { MemoryEntry } from "../types/character.js";
 
 /** Gate check — mirrors agent-brain/step.ts's isAgentBrainEnabled (spec/018 precedent). */
 export function isRelationshipSystemEnabled(): boolean {
@@ -171,6 +180,13 @@ export function applyEventForRelationships(event: SimulationEvent): void {
       const { affinity, familiarity } = resolveRelationshipDelta("combat_attack");
       // 单向：受害者对攻击者计负分（daily cap 不适用于负向来源）。
       applyDeltaToPair({ fromId: victimId, toId: attackerId, affinityDelta: affinity, familiarityDelta: familiarity, gameTime, location: event.location });
+
+      // WX-EXP-REQ-003（spec/022）——为受害者写入一条带**机器可读攻击语义 tags** 的亲历记忆
+      // （合法知识入口「亲身经历」；LLM 不参与，内容确定性模板）。确定性八卦兜底透传源记忆
+      // tags（gossip.ts sourceTags），因此这条记忆经对话传播出去的每一代 hearsay 都携带
+      // attack:<施暴者>/victim:<受害者>，供 scanHearsayForRelationshipPenalties 消费。
+      // 幂等：本函数已按事件 id 去重（isEventProcessed），同一攻击事件只写一次。
+      writeVictimAttackMemory({ attackerId, victimId, gameTime, location: event.location });
     }
   } else if (event.type === "npc_goods_sold" || event.type === "npc_goods_bought") {
     const a = event.actorId;
@@ -183,6 +199,126 @@ export function applyEventForRelationships(event: SimulationEvent): void {
   }
 
   markEventProcessed(event.id);
+}
+
+/** WX-EXP-REQ-003 — 受害者「被攻击」亲历记忆的 importance（高于对话记忆的 5，保证确定性八卦优先传播遭遇而非日常寒暄）。 */
+export const VICTIM_ATTACK_MEMORY_IMPORTANCE = 8;
+
+/**
+ * WX-EXP-REQ-003 — 为受害者落一条带攻击语义 tags 的亲历记忆（确定性模板，不经 LLM）。
+ * 直接走 memory-store（与 memoryManager.addMemory 同一 INSERT 契约与缺省值）；
+ * 本模块无 characterManager 依赖，内容以角色 id 指代施暴者（确定性、可审计）。
+ */
+function writeVictimAttackMemory(params: {
+  attackerId: string;
+  victimId: string;
+  gameTime: { day: number; tick: number };
+  location: string;
+}): void {
+  const { attackerId, victimId, gameTime, location } = params;
+  const memory: MemoryEntry = {
+    id: generateId(),
+    characterId: victimId,
+    type: "experience",
+    content: `遭到「${attackerId}」的攻击，受了伤，心有余悸`,
+    gameDay: gameTime.day,
+    gameTick: gameTime.tick,
+    importance: VICTIM_ATTACK_MEMORY_IMPORTANCE,
+    emotionalValence: -4,
+    emotionalIntensity: 5,
+    relatedCharacters: [attackerId],
+    relatedLocation: location,
+    relatedObjects: [],
+    tags: buildAttackMemoryTags(attackerId, victimId),
+    decayFactor: 1.0,
+    accessCount: 0,
+    isLongTerm: false,
+  };
+  insertMemory(memory);
+}
+
+/** scanHearsayForRelationshipPenalties 的去重键（复用 relationship_processed_events 表）。 */
+function hearsayPenaltyDedupKey(memoryId: string): string {
+  return `hearsay-penalty:${memoryId}`;
+}
+
+interface DbMemoryRow {
+  id: string;
+  character_id: string;
+  type: string;
+  game_day: number;
+  game_tick: number;
+  related_location: string;
+  tags: string;
+}
+
+/**
+ * WX-EXP-REQ-003（spec/022）——「hearsay 获知好友被攻击 → 对施暴者 -15」消费编排。
+ * 扫描 memories 表中带攻击语义 tags 的 hearsay 记忆（LIKE 粗筛 + 应用层精确解析），
+ * 对每条：持有者 ∉ {施暴者, 受害者} 且持有者对受害者标签 ∈ {朋友, 恋人} →
+ * 持有者对施暴者 affinity -15（负向来源，不受每日封顶），状态机重判（可跌入仇人）。
+ * 幂等：按记忆 id 去重（relationship_processed_events，键前缀 hearsay-penalty:）。
+ * 门控关时立即返回 { applied: 0 }，零查询、零写入。
+ */
+export function scanHearsayForRelationshipPenalties(): { applied: number } {
+  if (!isRelationshipSystemEnabled()) return { applied: 0 };
+
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT id, character_id, type, game_day, game_tick, related_location, tags
+       FROM memories
+       WHERE type = 'hearsay' AND tags LIKE '%attack:%'
+       ORDER BY rowid ASC`,
+    )
+    .all() as DbMemoryRow[];
+
+  let applied = 0;
+  for (const row of rows) {
+    const dedupKey = hearsayPenaltyDedupKey(row.id);
+    if (isEventProcessed(dedupKey)) continue;
+
+    let tags: string[];
+    try {
+      tags = JSON.parse(row.tags) as string[];
+    } catch {
+      // tags 列损坏（非法 JSON）：标记已处理防止每次扫描重复解析失败，并记录告警（不吞异常语义：留痕）。
+      // eslint-disable-next-line no-console
+      console.warn(`[relationship-listener] hearsay memory ${row.id} has unparseable tags, skipping`);
+      markEventProcessed(dedupKey);
+      continue;
+    }
+
+    const parsed = parseAttackMemoryTags(tags);
+    if (!parsed) {
+      markEventProcessed(dedupKey);
+      continue;
+    }
+
+    const holderId = row.character_id;
+    const holderToVictim = getRelationship(holderId, parsed.victimId);
+    const delta = resolveHearsayAttackPenalty({
+      holderId,
+      attackerId: parsed.attackerId,
+      victimId: parsed.victimId,
+      holderToVictimLabel: holderToVictim.label,
+    });
+
+    if (delta) {
+      applyDeltaToPair({
+        fromId: holderId,
+        toId: parsed.attackerId,
+        affinityDelta: delta.affinity,
+        familiarityDelta: delta.familiarity,
+        // 负向来源：不传 dailyKey（与 combat_attack 同款，不受每日封顶）。
+        gameTime: { day: row.game_day, tick: row.game_tick },
+        location: row.related_location,
+      });
+      applied++;
+    }
+    markEventProcessed(dedupKey);
+  }
+  return { applied };
 }
 
 let listenerRegistered = false;
@@ -200,6 +336,9 @@ export function registerRelationshipListener(eventBus: EventEmitter): void {
     for (const event of payload.events ?? []) {
       applyEventForRelationships(event);
     }
+    // WX-EXP-REQ-003：每个 tick 批次后消费新出现的攻击语义 hearsay（对话 finalize 在
+    // tick 内写入的 hearsay 记忆在此被结算；按记忆 id 去重，重复调用零效果）。
+    scanHearsayForRelationshipPenalties();
   });
 }
 
@@ -230,5 +369,10 @@ export function scanAndApplyNewEvents(): { processed: number } {
     if (row.rowid > maxRowid) maxRowid = row.rowid;
   }
   if (maxRowid > watermark) setWatermark(maxRowid);
+
+  // WX-EXP-REQ-003：与 tick_events 路径对称——读路径（GET /api/relationships 等）扫描后
+  // 同样消费新出现的攻击语义 hearsay（按记忆 id 去重，幂等）。
+  scanHearsayForRelationshipPenalties();
+
   return { processed };
 }

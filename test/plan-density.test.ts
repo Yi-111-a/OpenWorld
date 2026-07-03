@@ -25,11 +25,14 @@
 //
 // Honesty note (recorded here + in the task report): structure-play currently has TWO maps
 // with only a single resident NPC each (苏姐@cell_0_1, 铁锤@cell_1_1) — since start_conversation
-// requires same-map co-location and this spec's scope explicitly EXCLUDES cross-map travel
-// convergence ("明确不做"), those two NPCs cannot accumulate conversations under the current
-// world population; assertion (3) is therefore scoped to the two 2-NPC maps
+// requires same-map co-location, those two NPCs cannot accumulate conversations WITHIN THIS
+// FILE'S SCOPE (spec/019, REQ-011..014); assertion (3) is therefore scoped to the two 2-NPC maps
 // (cell_0_0: 老周+小蕾, cell_1_0: 陈叔+阿海), which is where REQ-011..014 is mechanically
 // exercised. This is a pre-existing world-population fact, not a regression introduced here.
+//
+// UPDATE (spec/023 §2, WX-PLAN-REQ-015): the isolation gap for 苏姐/铁锤 is no longer permanent —
+// they now travel to the populated cell_0_0 during their evening segment (see the test below and
+// test/plan-cross-map-convergence.test.ts for the full 2-game-day dialogue acceptance).
 
 import { describe, it, expect, afterEach } from "vitest";
 import path from "node:path";
@@ -157,7 +160,17 @@ describe("WX-PLAN-REQ-014 (spec/019) — 2-NPC maps accumulate ≥4 conversation
     }
   });
 
-  it("known gap (documented, not asserted as a failure): the two SINGLE-NPC maps (苏姐/cell_0_1, 铁锤/cell_1_1) cannot converse — no same-map peer exists, and cross-map convergence is out of spec/019's scope", async () => {
+  it("WX-PLAN-REQ-015 (spec/023 §2) — gap CLOSED: the two SINGLE-NPC maps (苏姐/cell_0_1, 铁锤/cell_1_1) now travel to the populated cell_0_0 during the evening convergence window instead of staying permanently isolated", async () => {
+    // Historically (spec/019 scope) this test documented a structural gap: npc_5/npc_6 have no
+    // same-map peer so start_conversation could never fire for them. spec/023 §2
+    // (WX-PLAN-REQ-015) closes it by letting an isolated NPC travel to an adjacent map during
+    // its evening segment. This file's OWN 44-tick single-day budget (comment above, staying
+    // clear of the 48-tick day boundary) only reaches a few ticks into the evening window, which
+    // is enough to observe the cross-map hop but not necessarily a full dialogue exchange on the
+    // SAME day — the dedicated 2-game-day acceptance test for the dialogue outcome is
+    // test/plan-cross-map-convergence.test.ts (mirrors this file's own note above about deferring
+    // multi-day scenarios to a separate test). Here we assert the structural fact that matters at
+    // this budget: at least one of the two previously-isolated NPCs has left its home map.
     process.env.WX_AGENT_BRAIN = "1";
     const world = await bootstrapOfflineWorld({ worldDir: STRUCTURE_PLAY_DIR });
     try {
@@ -166,13 +179,15 @@ describe("WX-PLAN-REQ-014 (spec/019) — 2-NPC maps accumulate ≥4 conversation
 
       for (let i = 0; i < ONE_GAME_DAY_TICKS; i++) await world.engine.simulateTick();
 
-      const dialogues = dialogueEvents(world.modules.db);
-      const perActor = new Map<string, number>();
-      for (const e of dialogues) perActor.set(e.actorId, (perActor.get(e.actorId) ?? 0) + 1);
-
-      // This documents (rather than silently hides) the structural gap: these two remain at 0.
-      expect(perActor.get("npc_5") ?? 0).toBe(0);
-      expect(perActor.get("npc_6") ?? 0).toBe(0);
+      const rows = world.modules.db
+        .getDb()
+        .prepare(`SELECT character_id as id, map_id as mapId FROM character_states WHERE character_id IN ('npc_5','npc_6')`)
+        .all() as { id: string; mapId: string | null }[];
+      const stillIsolated = rows.every((r) => r.mapId === "cell_0_1" || r.mapId === "cell_1_1");
+      expect(
+        stillIsolated,
+        `expected npc_5 or npc_6 to have left its home map by tick ${ONE_GAME_DAY_TICKS}; rows=${JSON.stringify(rows)}`,
+      ).toBe(false);
     } finally {
       world.teardown();
     }

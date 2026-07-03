@@ -16,6 +16,23 @@ import path from "node:path";
 export interface MultimapWorldOpts {
   /** Character specs: id/role/mapId. */
   characters?: { id: string; role: string; mapId: string }[];
+  /**
+   * WX-EXP-REQ-001（活小镇第三步实验 harness）：开启多游戏日循环（scene.multiDay.enabled=true）。
+   * 缺省 false（既有坐标退化复现测试零变化）。涌现实验需要推进 ≥2 游戏日，须开启。
+   */
+  multiDay?: boolean;
+  /**
+   * WX-EXP-REQ-003：出生关系种子（写 `config/relationships.json`，spec/020 §2 契约，
+   * 由 relationship-store.seedFromWorldConfig 加载）。缺省不写文件（既有测试零变化）。
+   */
+  relationships?: Array<{
+    fromId: string;
+    toId: string;
+    label: string;
+    fixed?: boolean;
+    affinity?: number;
+    familiarity?: number;
+  }>;
 }
 
 const DEFAULT_CHARS = [
@@ -65,7 +82,12 @@ export function createMultimapWorldDir(opts: MultimapWorldOpts = {}): string {
     maxTicks: 96,
     displayFormat: "modern",
     description: "多图 fixture 的一天。",
-    multiDay: { enabled: false, endOfDayText: "", newDayText: "", nextDayStartTime: "08:00" },
+    multiDay: {
+      enabled: opts.multiDay === true,
+      endOfDayText: "",
+      newDayText: "",
+      nextDayStartTime: "08:00",
+    },
   };
   fs.writeFileSync(path.join(cfgDir, "scene.json"), JSON.stringify(scene, null, 2));
 
@@ -95,6 +117,13 @@ export function createMultimapWorldDir(opts: MultimapWorldOpts = {}): string {
       initialMemories: [],
     };
     fs.writeFileSync(path.join(charDir, `${c.id}.json`), JSON.stringify(profile, null, 2));
+  }
+
+  if (opts.relationships && opts.relationships.length > 0) {
+    fs.writeFileSync(
+      path.join(cfgDir, "relationships.json"),
+      JSON.stringify(opts.relationships, null, 2),
+    );
   }
 
   return dir;

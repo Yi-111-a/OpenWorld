@@ -13,3 +13,4 @@ export * from "./daily-plan.js";
 export * from "./plan-follow.js";
 export * from "./subscription.js";
 export * from "./world-resolver.js";
+export * from "./cross-map.js";

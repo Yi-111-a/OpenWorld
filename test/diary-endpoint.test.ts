@@ -8,6 +8,7 @@ import {
   composeDiary,
   createDiaryRouter,
   eventTouchesCharacter,
+  pairActions,
   type DiaryEventInput,
   type DiaryMemoryInput,
   type DiaryRouterDeps,
@@ -147,6 +148,7 @@ describe("GET /api/diary/:characterId —— 四节内容", () => {
     expect(body.counts).toEqual({
       actionsStarted: 1,
       actionsCompleted: 1,
+      carriedOverFromYesterday: 0,
       conversations: 1,
       importantMemories: 1,
     });
@@ -264,5 +266,101 @@ describe("composeDiary 纯函数（排序决胜与阈值）", () => {
       eventTouchesCharacter({ ...base, data: { turns: [{ speaker: "npc_1", content: "x" }] } }, "npc_1"),
     ).toBe(true);
     expect(eventTouchesCharacter({ ...base, actorId: "npc_2" }, "npc_1")).toBe(false);
+  });
+});
+
+// WX-UX-REQ-009 / WX-UX-TEST-009 —— 「着手 N 件 / 做完 M 件」按 actionName 当日配对，
+// 修复 completed 可能大于 started 的语义矛盾（跨日孤立 action_end 不再计入完成数）。
+describe("pairActions（WX-UX-REQ-009 配对计数）", () => {
+  it("同名 start/end 一对 → started=1, completed=1, carriedOverFromYesterday=0", () => {
+    const events: DiaryEventInput[] = [
+      makeEvent({ id: "s1", type: "action_start", actorId: "npc_1", gameTick: 2, data: { actionName: "开酒馆门" } }),
+      makeEvent({ id: "e1", type: "action_end", actorId: "npc_1", gameTick: 6, data: { actionName: "开酒馆门" } }),
+    ];
+    expect(pairActions(events, "npc_1")).toEqual({
+      started: 1,
+      completed: 1,
+      carriedOverFromYesterday: 0,
+      carriedOverActionName: null,
+    });
+  });
+
+  it("孤立 action_end（当日无同名 start）不计入 completed，计入 carriedOverFromYesterday", () => {
+    // 复现瑕疵场景：昨天开始的「关酒馆门」今天才 end（孤立），今天新开始的「扫地」还没做完。
+    const events: DiaryEventInput[] = [
+      makeEvent({ id: "carry-end", type: "action_end", actorId: "npc_1", gameTick: 1, data: { actionName: "关酒馆门" } }),
+      makeEvent({ id: "s-sweep", type: "action_start", actorId: "npc_1", gameTick: 3, data: { actionName: "扫地" } }),
+    ];
+    const result = pairActions(events, "npc_1");
+    expect(result).toEqual({
+      started: 1,
+      completed: 0,
+      carriedOverFromYesterday: 1,
+      carriedOverActionName: "关酒馆门",
+    });
+    // 语义不变量：做完的事不能比着手的还多。
+    expect(result.completed).toBeLessThanOrEqual(result.started + result.carriedOverFromYesterday);
+    expect(result.completed).toBeLessThanOrEqual(result.started);
+  });
+
+  it("同一 actionName 当日出现两组 start/end 交错 → 按 tick 就近配对，互不混淆", () => {
+    const events: DiaryEventInput[] = [
+      makeEvent({ id: "s1", type: "action_start", actorId: "npc_1", gameTick: 1, data: { actionName: "摆摊" } }),
+      makeEvent({ id: "e1", type: "action_end", actorId: "npc_1", gameTick: 3, data: { actionName: "摆摊" } }),
+      makeEvent({ id: "s2", type: "action_start", actorId: "npc_1", gameTick: 5, data: { actionName: "摆摊" } }),
+      makeEvent({ id: "e2", type: "action_end", actorId: "npc_1", gameTick: 8, data: { actionName: "摆摊" } }),
+    ];
+    expect(pairActions(events, "npc_1")).toEqual({
+      started: 2,
+      completed: 2,
+      carriedOverFromYesterday: 0,
+      carriedOverActionName: null,
+    });
+  });
+
+  it("其他角色的 start/end 不串味", () => {
+    const events: DiaryEventInput[] = [
+      makeEvent({ id: "s1", type: "action_start", actorId: "npc_2", gameTick: 1, data: { actionName: "摆摊" } }),
+      makeEvent({ id: "e1", type: "action_end", actorId: "npc_2", gameTick: 3, data: { actionName: "摆摊" } }),
+    ];
+    expect(pairActions(events, "npc_1")).toEqual({
+      started: 0,
+      completed: 0,
+      carriedOverFromYesterday: 0,
+      carriedOverActionName: null,
+    });
+  });
+});
+
+describe("composeDiary 日记文案（WX-UX-REQ-009 回归：延续昨天的事）", () => {
+  const noMem: DiaryMemoryInput[] = [];
+  const nameOf = (id: string) => NAMES[id];
+
+  it("孤立 action_end + 未完成 action_start → 文案「做完了 0 件」+ 追加延续行", () => {
+    const events: DiaryEventInput[] = [
+      makeEvent({ id: "carry-end", type: "action_end", actorId: "npc_1", gameTick: 1, data: { actionName: "关酒馆门" } }),
+      makeEvent({ id: "s-sweep", type: "action_start", actorId: "npc_1", gameTick: 3, data: { actionName: "扫地" } }),
+    ];
+    const result = composeDiary({ characterId: "npc_1", characterName: "老周", day: 1, memories: noMem, events, nameOf });
+    expect(result.counts).toEqual({
+      actionsStarted: 1,
+      actionsCompleted: 0,
+      carriedOverFromYesterday: 1,
+      conversations: 0,
+      importantMemories: 0,
+    });
+    const schedule = result.sections[0].lines.join("\n");
+    expect(schedule).toContain("着手了 1 件事，做完了 0 件");
+    expect(schedule).toContain("昨天的「关酒馆门」今天才算结束。");
+  });
+
+  it("无延续事件时不追加延续行", () => {
+    const events: DiaryEventInput[] = [
+      makeEvent({ id: "s1", type: "action_start", actorId: "npc_1", gameTick: 2, data: { actionName: "开酒馆门" } }),
+      makeEvent({ id: "e1", type: "action_end", actorId: "npc_1", gameTick: 6, data: { actionName: "开酒馆门" } }),
+    ];
+    const result = composeDiary({ characterId: "npc_1", characterName: "老周", day: 1, memories: noMem, events, nameOf });
+    const schedule = result.sections[0].lines.join("\n");
+    expect(schedule).not.toContain("今天才算结束");
   });
 });

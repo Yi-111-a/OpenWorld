@@ -53,6 +53,15 @@ export const AgentIntentSchema = z.discriminatedUnion("kind", [
     targetId: z.string().min(1),
   }),
 
+  // WX-PLAN-REQ-015 (spec/023) — cross-map travel via the existing portal mechanism (mirrors
+  // POST /api/travel's resolveTravel, called directly as a trusted sim-layer request). Emitted
+  // ONLY by planning-step.ts's evening-convergence cross-map decision (pickCrossMapEveningTarget);
+  // never produced by decide()/the LLM directly (WX-SEC-REQ-001 — no LLM-authored map jumps).
+  z.object({
+    kind: z.literal("travel_to_map"),
+    toMapId: z.string().min(1),
+  }),
+
   // Speak the next line while a conversation is in progress.
   z.object({
     kind: z.literal("say"),

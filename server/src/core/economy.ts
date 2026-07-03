@@ -59,6 +59,12 @@ export interface ResolveBuyParams {
   interactRadiusPx?: number;
   /** seller 对 buyer 的声望（WX-REP-REQ-004）；缺省 0 → 单价 == 基准价（Phase 3 不变）。 */
   reputationScore?: number;
+  /**
+   * WX-ECON-REQ-012（spec/023 §3）：买家对卖家关系标签的物价修正（如"仇人"+0.3）；缺省/0 →
+   * 单价不变（现状回归）。由调用方读取 relationship-store 传入 —— 本模块零 IO，不直接查库/
+   * 查关系。叠加在声望调价 factor 之上：effective = round(声望调价单价 * (1 + relMod))。
+   */
+  relationshipPriceModifier?: number;
 }
 
 export type ResolveBuyResult =
@@ -124,7 +130,10 @@ export function resolveBuy(params: ResolveBuyParams): ResolveBuyResult {
   }
 
   // WX-REP-REQ-004：按 seller 对 buyer 的声望调价（缺省 0 → 等于基准价）。
-  const effectiveUnitPrice = adjustUnitPrice(good.unitPrice, params.reputationScore ?? 0);
+  const reputationAdjusted = adjustUnitPrice(good.unitPrice, params.reputationScore ?? 0);
+  // WX-ECON-REQ-012：叠加买家对卖家的关系物价修正（仇人 +30% 等；缺省/0 → 不变，逐字节回归现状）。
+  const relMod = params.relationshipPriceModifier ?? 0;
+  const effectiveUnitPrice = relMod === 0 ? reputationAdjusted : Math.max(1, Math.round(reputationAdjusted * (1 + relMod)));
   const totalPrice = effectiveUnitPrice * qty;
   if (buyer.gold < totalPrice) {
     return { ok: false, code: "insufficient_gold", message: "金币不够" };

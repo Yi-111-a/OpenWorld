@@ -8,6 +8,9 @@ import { CameraController } from "../systems/CameraController";
 import { PlayerController } from "../systems/PlayerController";
 import { CharacterSprite } from "../objects/CharacterSprite";
 import { getCharacterColor, actionToEmoji, createCharacterDisplayMetrics } from "../config/game-config";
+import { emotionToEmoji } from "../config/emotion-emoji";
+import { countVisibleBubbles, shouldDeferDialogueTurn } from "./dialogue-bubble-cap";
+import { readFollowedCharId, writeFollowedCharId, shouldSwitchMapForFollow } from "../systems/follow-state";
 import { apiClient } from "../ui/services/api-client";
 import {
   isMultiMap,
@@ -32,6 +35,8 @@ type DialoguePlaybackLane = {
 // Frontend-only dialogue playback tuning. Search these names to adjust pacing.
 const FRONTEND_DIALOGUE_BUBBLE_MS = 5000;
 const FRONTEND_DIALOGUE_INNER_MONOLOGUE_TAIL_MS = 1500;
+// WX-UX-REQ-005：气泡并发上限达到时，隔多久重新检查一次是否有空位。
+const DIALOGUE_BUBBLE_CAP_RETRY_MS = 400;
 
 // 边缘门自动穿行的近邻触发半径 / 离开再武装半径（像素）。释放半径 > 触发半径，形成迟滞，避免门口抖动。
 const DOOR_TRIGGER_RADIUS = 36;
@@ -195,12 +200,19 @@ export class WorldScene extends Phaser.Scene {
     // 受控时"确认单击"另一个角色 → 玩家主动发起对话（WX-MOVE-REQ-006），双击则取消该对话、改为切换控制。
     // 见 onSpriteClick / toggleControlByDoubleClick / onConfirmedSingleClick。
 
+    // WX-UX-REQ-007：跟拍意图跨整页重载持久化（sessionStorage），供跨图换页/重载后恢复。
+    // "followed_character_changed" 回发给 React（App.tsx）同步 followedCharId 高亮态——
+    // follow_character/unfollow_character 本身只是单向指令（App→Scene），没有回路。
     this.eventBus.on("follow_character", (charId: string) => {
       const sprite = this.characterSprites.get(charId);
       if (sprite) this.cameraController.followCharacter(sprite);
+      writeFollowedCharId(charId);
+      this.eventBus.emit("followed_character_changed", charId);
     });
     this.eventBus.on("unfollow_character", () => {
       this.cameraController.stopFollowing();
+      writeFollowedCharId(null);
+      this.eventBus.emit("followed_character_changed", null);
     });
     this.eventBus.on("dev_advance_tick", () => {
       this.playbackController.devAdvanceTick();
@@ -304,6 +316,7 @@ export class WorldScene extends Phaser.Scene {
     try {
       await this.initCharacters();
       this.maybeReacquireControl();
+      this.maybeReacquireFollow();
     } catch (e) {
       console.warn("[WorldScene] Failed to load characters:", e);
     }
@@ -444,6 +457,9 @@ export class WorldScene extends Phaser.Scene {
     pos: { x: number; y: number },
     zoom: number,
   ): void {
+    // WX-UX-REQ-006：心情表情与位置/控制权无关，两个分支都同步。
+    sprite.setEmotionIcon(emotionToEmoji(char.emotion));
+
     // 被控角色的位置由玩家本地掌控：sync / 回放绝不覆盖它，否则会把玩家拽回旧权威坐标 →
     // 表现为 WASD「卡 / 走不动 / 弹回」（尤其在时钟运行或场景同步时）。仅同步缩放与元数据。
     if (this.playerController?.controlledCharacterId === char.id) {
@@ -626,6 +642,21 @@ export class WorldScene extends Phaser.Scene {
         this.pendingDialogueCleanupTimers = Math.max(0, this.pendingDialogueCleanupTimers - 1);
         this.scheduleTickPlaybackCompletionCheck();
       });
+      // WX-UX-REQ-006：对话是情绪的主要变动源——会话收尾后刷新一次心情表情
+      //（快照同步只在开场/日切发生，不刷新的话名牌表情会滞后一整天）。只读、不阻塞播放。
+      void this.refreshEmotionIcons();
+    }
+  }
+
+  /** WX-UX-REQ-006：从权威 /api/characters 拉一次 emotion 并更新所有精灵的心情表情。 */
+  private async refreshEmotionIcons(): Promise<void> {
+    try {
+      const characters = await apiClient.getCharacters();
+      for (const char of characters) {
+        this.characterSprites.get(char.id)?.setEmotionIcon(emotionToEmoji(char.emotion));
+      }
+    } catch (error) {
+      console.warn("[WorldScene] Failed to refresh emotion icons:", error);
     }
   }
 
@@ -684,6 +715,17 @@ export class WorldScene extends Phaser.Scene {
         this.dialoguePlaybackLanes.delete(laneKey);
         this.scheduleTickPlaybackCompletionCheck();
       }
+      return;
+    }
+
+    // WX-UX-REQ-005：同屏气泡并发上限——达到上限时本轮延后（不出队、不丢弃），
+    // 短延时后重新检查，避免多组对话同时刷屏。
+    const visibleCount = countVisibleBubbles(this.characterSprites.values());
+    if (shouldDeferDialogueTurn(visibleCount)) {
+      lane.timer = this.time.delayedCall(DIALOGUE_BUBBLE_CAP_RETRY_MS, () => {
+        lane.timer = null;
+        this.playNextDialogueTurn(laneKey);
+      });
       return;
     }
 
@@ -1306,6 +1348,32 @@ export class WorldScene extends Phaser.Scene {
       this.time.delayedCall(150, () => tryAcquire(attemptsLeft - 1));
     };
     tryAcquire(20);
+  }
+
+  // WX-UX-REQ-007：重载后恢复跟拍（镜像 maybeReacquireControl 的有界重试，
+  // 因为角色精灵可能在本次 sync 完成前尚未就绪）。读取一次即视为已消费，
+  // 不清除 sessionStorage 记录本身——跟拍是持续意图，直到用户主动取消/Esc 才清除
+  // （区别于 wx_recontrol 的一次性重控）。
+  private maybeReacquireFollow(): void {
+    const followedId = readFollowedCharId();
+    if (!followedId) return;
+
+    const tryFollow = (attemptsLeft: number): void => {
+      const sprite = this.characterSprites.get(followedId);
+      if (sprite) {
+        this.cameraController.followCharacter(sprite);
+        this.eventBus.emit("followed_character_changed", followedId);
+        return;
+      }
+      if (attemptsLeft <= 0) {
+        // 角色不在当前激活图快照里（可能已换到别的图，或已离线）——不视为错误，
+        // 保留 sessionStorage 记录：后续 syncCharactersFromServer 快照若发现该角色
+        // 出现在别的图，由 App.tsx 的跨图检测（shouldSwitchMapForFollow）接手换图。
+        return;
+      }
+      this.time.delayedCall(150, () => tryFollow(attemptsLeft - 1));
+    };
+    tryFollow(20);
   }
 
   private doorKey(door: { toMapId: string; x: number; y: number }): string {

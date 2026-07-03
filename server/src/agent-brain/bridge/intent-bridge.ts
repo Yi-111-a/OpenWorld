@@ -44,8 +44,11 @@ import {
   setCharacterPosition,
   getCharacterMapId,
   listControlledCharacterIds,
+  updateCharacterState,
 } from "../../store/character-state-store.js";
 import { getReputation } from "../../store/reputation-store.js";
+import { getRelationship } from "../../store/relationship-store.js";
+import { priceModifier, type RelationshipLabel } from "../../core/relationship.js";
 import { appendEvent } from "../../store/event-store.js";
 import { applyReputationForEvent } from "../../services/reputation-service.js";
 import { acceptQuest, completeQuest } from "../../services/quest-service.js";
@@ -66,6 +69,7 @@ import {
   DEFAULT_INTERACT_RADIUS_PX,
   type PartyState,
 } from "../../core/economy.js";
+import { resolveTravel } from "../../core/map-travel.js";
 
 /** AI Town MAX_CONVERSATION_MESSAGES analogue — a self-driven conversation ends at ≤8 turns. */
 export const MAX_BRAIN_CONVERSATION_TURNS = 8;
@@ -133,6 +137,19 @@ function rowOrFull(id: string, tick: number): NeedsRow {
 }
 
 /**
+ * WX-ECON-REQ-012 (spec/023 §3) — (seller 对 buyer) 关系标签 → 物价修正。Read-only lookup;
+ * never throws (a store/lookup failure degrades to 0, i.e. no price change — mirrors the
+ * acceptModifier pattern in agent-brain/step.ts).
+ */
+function safeRelationshipPriceModifier(sellerId: string, buyerId: string): number {
+  try {
+    return priceModifier(getRelationship(sellerId, buyerId).label as RelationshipLabel);
+  } catch {
+    return 0;
+  }
+}
+
+/**
  * Dispatch ONE AgentIntent through WorldX's existing services. This is the
  * function SA-8's stepAiBrain calls (once per selected brain action, inside its
  * own bounded loop). It never throws: on any illegal/unroutable/failed intent
@@ -153,6 +170,8 @@ export function dispatchIntent(intent: AgentIntent, ctx: BridgeContext): BridgeR
     switch (intent.kind) {
       case "move_to":
         return handleMoveTo(intent, ctx, controlled);
+      case "travel_to_map":
+        return handleTravelToMap(intent, ctx);
       case "buy":
         return handleBuy(intent, ctx);
       case "use_item":
@@ -239,6 +258,81 @@ function handleMoveTo(
 }
 
 // ---------------------------------------------------------------------------
+// travel_to_map — WX-PLAN-REQ-015 (spec/023 §2): cross-map travel via the EXISTING pure
+// resolveTravel() (server/src/core/map-travel.ts), the SAME resolver POST /api/travel uses for
+// player-controlled characters. This handler is the trusted sim-layer equivalent: it calls the
+// pure function directly (isControlled:true is this call's own legitimacy declaration — the
+// bridge already bypasses the controlled-only 409 HTTP gate the same way for move_to/buy, see
+// this file's header comment), then performs the SAME authoritative writes travel.ts's route
+// does (map_id + landing position + main_area reset), in one transaction, plus a `movement`
+// event tagged crossMap:true so downstream diffusion/diary tooling can see the hop.
+//
+// map-travel.ts / travel.ts are NOT modified by this spec (spec/023 §5 forbidden paths) —
+// resolveTravel's existing isControlled:false behaviour for the player HTTP endpoint is
+// untouched (test/travel.test.ts's assertions keep passing unchanged).
+// ---------------------------------------------------------------------------
+function handleTravelToMap(
+  intent: Extract<AgentIntent, { kind: "travel_to_map" }>,
+  ctx: BridgeContext,
+): BridgeResult {
+  const { characterId, characterManager, worldManager } = ctx;
+
+  if (!stateOf(characterManager, characterId)) {
+    return noop("travel_to_map", "actor_unknown", characterId);
+  }
+
+  const currentMapId = getCharacterMapId(characterId);
+  const view = worldManager.getMultiMapView();
+  const result = resolveTravel({
+    view,
+    currentMapId,
+    toMapId: intent.toMapId,
+    isControlled: true,
+    viaPortal: true,
+  });
+  if (!result.ok) {
+    return noop("travel_to_map", "resolve_failed", result.error);
+  }
+
+  const eventId = generateId();
+  const time: GameTime = worldManager.getCurrentTime();
+  const tx = getDb().transaction(() => {
+    updateCharacterState(characterId, {
+      mapId: result.toMapId ?? null,
+      location: result.location ?? "main_area",
+      mainAreaPointId: null,
+    });
+    if (result.landing) {
+      setCharacterPosition(characterId, result.landing.x, result.landing.y);
+    }
+    appendEvent({
+      id: eventId,
+      gameDay: time.day,
+      gameTick: time.tick,
+      type: "movement",
+      actorId: characterId,
+      location: result.location ?? "main_area",
+      data: {
+        from: currentMapId,
+        to: result.toMapId,
+        crossMap: true,
+        reason: "plan_follow_cross_map",
+      },
+      tags: ["movement", "cross_map", "plan"],
+    });
+  });
+  tx();
+
+  return {
+    ok: true,
+    kind: "travel_to_map",
+    eventType: "movement",
+    eventId,
+    detail: { toMapId: result.toMapId, landing: result.landing },
+  };
+}
+
+// ---------------------------------------------------------------------------
 // buy — resolveBuy + the SAME single transaction as the manual /api/buy path
 // (economy.ts:164) and stepAiNeeds. Reputation-adjusted price applies because
 // we pass getReputation(seller, buyer) into resolveBuy, exactly like the manual
@@ -273,6 +367,11 @@ function handleBuy(
     interactRadiusPx: DEFAULT_INTERACT_RADIUS_PX,
     // Same reputation-adjusted pricing as the manual buy command.
     reputationScore: getReputation(npcId, characterId),
+    // WX-ECON-REQ-012 (spec/023 §3) — relationship-label price modifier (仇人 +30%), stacked on
+    // top of the reputation factor. Read-only import of the already-exported priceModifier/
+    // getRelationship (core/relationship.ts / store/relationship-store.ts are NOT modified by
+    // this spec). Never throws; a lookup failure degrades to 0 (no price change).
+    relationshipPriceModifier: safeRelationshipPriceModifier(npcId, characterId),
   });
   if (!result.ok) return noop("buy", result.code, result.message);
 

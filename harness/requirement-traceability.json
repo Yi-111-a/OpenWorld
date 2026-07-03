@@ -1968,6 +1968,190 @@
         "test/gossip-isolation-combo.test.ts"
       ],
       "evidence": []
+    },
+    {
+      "id": "WX-DIR-REQ-001",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-DIR-AC-001"
+      ],
+      "tasks": [
+        "TASK-P18-001"
+      ],
+      "tests": [
+        "test/director-seeds.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-DIR-REQ-002",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-DIR-AC-002"
+      ],
+      "tasks": [
+        "TASK-P18-002"
+      ],
+      "tests": [
+        "test/director-trigger.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-PLAN-REQ-015",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-PLAN-AC-015"
+      ],
+      "tasks": [
+        "TASK-P18-003"
+      ],
+      "tests": [
+        "test/plan-cross-map-convergence.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-ECON-REQ-012",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-ECON-AC-012"
+      ],
+      "tasks": [
+        "TASK-P18-004"
+      ],
+      "tests": [
+        "test/economy-relationship-price.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-EXP-REQ-001",
+      "status": "verified",
+      "acceptanceCriteria": [
+        "WX-EXP-AC-001"
+      ],
+      "tasks": [
+        "TASK-P18-101"
+      ],
+      "tests": [
+        "test/experiment-bar-night.test.ts"
+      ],
+      "evidence": [
+        "evidence/living-town-step3/2026-07-03_13-47-00-e3a583f"
+      ]
+    },
+    {
+      "id": "WX-EXP-REQ-002",
+      "status": "verified",
+      "acceptanceCriteria": [
+        "WX-EXP-AC-002"
+      ],
+      "tasks": [
+        "TASK-P18-102"
+      ],
+      "tests": [
+        "test/experiment-density.test.ts"
+      ],
+      "evidence": [
+        "evidence/living-town-step3/2026-07-03_13-47-00-e3a583f"
+      ]
+    },
+    {
+      "id": "WX-EXP-REQ-003",
+      "status": "verified",
+      "acceptanceCriteria": [
+        "WX-EXP-AC-003"
+      ],
+      "tasks": [
+        "TASK-P18-103"
+      ],
+      "tests": [
+        "test/experiment-bad-reputation.test.ts"
+      ],
+      "evidence": [
+        "evidence/living-town-step3/2026-07-03_13-47-00-e3a583f"
+      ]
+    },
+    {
+      "id": "WX-UX-REQ-005",
+      "status": "verified",
+      "acceptanceCriteria": [
+        "WX-UX-AC-005"
+      ],
+      "tasks": [
+        "TASK-P18-201"
+      ],
+      "tests": [
+        "client/src/scenes/dialogue-bubble-cap.test.ts"
+      ],
+      "evidence": [
+        "evidence/living-town-step3-ux/playwright"
+      ]
+    },
+    {
+      "id": "WX-UX-REQ-006",
+      "status": "verified",
+      "acceptanceCriteria": [
+        "WX-UX-AC-006"
+      ],
+      "tasks": [
+        "TASK-P18-202"
+      ],
+      "tests": [
+        "client/src/config/emotion-emoji.test.ts"
+      ],
+      "evidence": [
+        "evidence/living-town-step3-ux/playwright"
+      ]
+    },
+    {
+      "id": "WX-UX-REQ-007",
+      "status": "verified",
+      "acceptanceCriteria": [
+        "WX-UX-AC-007"
+      ],
+      "tasks": [
+        "TASK-P18-203"
+      ],
+      "tests": [
+        "client/src/systems/follow-state.test.ts"
+      ],
+      "evidence": [
+        "evidence/living-town-step3-ux/playwright"
+      ]
+    },
+    {
+      "id": "WX-UX-REQ-008",
+      "status": "verified",
+      "acceptanceCriteria": [
+        "WX-UX-AC-008"
+      ],
+      "tasks": [
+        "TASK-P18-204"
+      ],
+      "tests": [
+        "e2e/living-town-stage.spec.ts"
+      ],
+      "evidence": [
+        "evidence/living-town-step3-ux/playwright"
+      ]
+    },
+    {
+      "id": "WX-UX-REQ-009",
+      "status": "verified",
+      "acceptanceCriteria": [
+        "WX-UX-AC-009"
+      ],
+      "tasks": [
+        "TASK-P18-205"
+      ],
+      "tests": [
+        "test/diary-endpoint.test.ts"
+      ],
+      "evidence": [
+        "evidence/living-town-step3-ux/playwright"
+      ]
     }
   ]
 }

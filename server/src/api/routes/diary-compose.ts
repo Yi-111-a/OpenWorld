@@ -53,6 +53,8 @@ export interface DiaryResult {
   counts: {
     actionsStarted: number;
     actionsCompleted: number;
+    /** WX-UX-REQ-009：当日无匹配 action_start 的 action_end 数（跨日结束的事）。可选，向后兼容旧消费方。 */
+    carriedOverFromYesterday?: number;
     conversations: number;
     importantMemories: number;
   };
@@ -91,6 +93,52 @@ export function eventTouchesCharacter(event: DiaryEventInput, characterId: strin
     );
   }
   return false;
+}
+
+/**
+ * WX-UX-REQ-009 — 按 actionName 配对当日 action_start/action_end，得到语义一致的
+ * 「着手 N 件 / 做完 M 件」（恒 completed <= started）与「延续了昨天的事」计数。
+ *
+ * 配对规则：每个 start 最多配一个晚于等于它（gameTick 更大或相等、且尚未被占用）的
+ * 同 actionName 的 end；当日无法配对到 start 的 end 视为跨日延续（carriedOverFromYesterday）；
+ * 当日未配到 end 的 start 视为仍在进行（计入 started，不计入 completed）。
+ * 事件已按 gameTick 升序排序（调用方保证，composeDiary 内的 events 已排序）。
+ */
+export interface PairActionsResult {
+  started: number;
+  completed: number;
+  carriedOverFromYesterday: number;
+  /** 跨日延续事件里第一条（tick 最早）的动作名，供文案使用；无则 null。 */
+  carriedOverActionName: string | null;
+}
+
+export function pairActions(events: DiaryEventInput[], characterId: string): PairActionsResult {
+  const starts = events.filter((e) => e.type === "action_start" && e.actorId === characterId);
+  const ends = events.filter((e) => e.type === "action_end" && e.actorId === characterId);
+
+  const usedEndIds = new Set<string>();
+  let completed = 0;
+
+  for (const start of starts) {
+    const name = actionLabel(start);
+    const match = ends.find(
+      (end) =>
+        !usedEndIds.has(end.id) && actionLabel(end) === name && end.gameTick >= start.gameTick,
+    );
+    if (match) {
+      usedEndIds.add(match.id);
+      completed++;
+    }
+  }
+
+  const carriedOver = ends.filter((e) => !usedEndIds.has(e.id)).sort(byTickThenId);
+
+  return {
+    started: starts.length,
+    completed,
+    carriedOverFromYesterday: carriedOver.length,
+    carriedOverActionName: carriedOver.length > 0 ? actionLabel(carriedOver[0]) : null,
+  };
 }
 
 function actionLabel(e: DiaryEventInput): string {
@@ -161,17 +209,22 @@ export function composeDiary(input: ComposeDiaryInput): DiaryResult {
     .sort(byTickThenId);
   const nameOf = (id: string): string => input.nameOf(id) ?? id;
 
-  // 1) 作息完成情况
-  const started = events.filter((e) => e.type === "action_start" && e.actorId === characterId);
-  const completed = events.filter((e) => e.type === "action_end" && e.actorId === characterId);
+  // 1) 作息完成情况（WX-UX-REQ-009：按 actionName 当日配对 start/end，保证 completed <= started）
+  const startedEvents = events.filter(
+    (e) => e.type === "action_start" && e.actorId === characterId,
+  );
+  const pairing = pairActions(events, characterId);
   const scheduleLines: string[] = [];
-  if (started.length === 0 && completed.length === 0) {
+  if (pairing.started === 0 && pairing.completed === 0 && pairing.carriedOverFromYesterday === 0) {
     scheduleLines.push("今天没有按点做什么正经事，就这么晃过去了。");
   } else {
-    for (const e of started.slice(0, MAX_SCHEDULE_LINES)) {
+    for (const e of startedEvents.slice(0, MAX_SCHEDULE_LINES)) {
       scheduleLines.push(`${timeLabel(e)}，我开始${actionLabel(e)}。`);
     }
-    scheduleLines.push(`这一天我着手了 ${started.length} 件事，做完了 ${completed.length} 件。`);
+    scheduleLines.push(`这一天我着手了 ${pairing.started} 件事，做完了 ${pairing.completed} 件。`);
+    if (pairing.carriedOverFromYesterday > 0 && pairing.carriedOverActionName) {
+      scheduleLines.push(`昨天的「${pairing.carriedOverActionName}」今天才算结束。`);
+    }
   }
 
   // 2) 对话摘要（按会话去重，首现 tick 排序）
@@ -248,8 +301,9 @@ export function composeDiary(input: ComposeDiaryInput): DiaryResult {
     day,
     mood,
     counts: {
-      actionsStarted: started.length,
-      actionsCompleted: completed.length,
+      actionsStarted: pairing.started,
+      actionsCompleted: pairing.completed,
+      carriedOverFromYesterday: pairing.carriedOverFromYesterday,
       conversations: conversations.length,
       importantMemories: important.length,
     },

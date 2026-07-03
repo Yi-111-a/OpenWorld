@@ -27,8 +27,9 @@ import * as memoryStore from "../store/memory-store.js";
 import { listControlledCharacterIds } from "../store/character-state-store.js";
 import { stepAiNeeds } from "../services/needs-ai.js";
 import { stepAiCombat } from "../services/combat-ai.js";
-import { stepAiBrain } from "../agent-brain/index.js";
+import { stepAiBrain, isBrainEnabled } from "../agent-brain/index.js";
 import { stepVendorRestock } from "../services/vendor-restock.js";
+import { maybeDirect } from "./director.js";
 import {
   absoluteTick,
   getBatchTicksForOneCycle,
@@ -94,6 +95,24 @@ export class SimulationEngine {
       try { stepVendorRestock(gameTime); } catch (err) { console.error("[SimEngine] Vendor restock error:", err); }
       events.push(...await this.runCycleTransition(previousTime));
       return this.finalizeTickEvents(events);
+    }
+
+    // WX-DIR-REQ-001/002（spec/023）— 导演系统：新一天的第一个非过渡 tick（gameTime.tick===0，
+    // 因为 didAdvanceDay 分支已经消费了"日边界"那一 tick 并 return，走到这里就是新一天真正开始
+    // 后的第一次 simulateTick 主体）尝试一次 drama 低迷检测 + 种子事件注入。门控关（默认）时
+    // isBrainEnabled() 为 false，整个块不执行、不读取任何状态——基线逐字节不变。try/catch 包裹：
+    // 导演失败绝不破坏 tick（镜像 stepAiBrain 的 house style）。
+    if (gameTime.tick === 0 && isBrainEnabled()) {
+      try {
+        const directorResult = await maybeDirect({
+          worldManager: this.worldManager,
+          characterManager: this.characterManager,
+          gameTime,
+        });
+        if (directorResult.event) events.push(directorResult.event);
+      } catch (err) {
+        console.error("[SimEngine] Director step error:", err);
+      }
     }
 
     // 被控角色排除出 AI 决策（WX-MOVE-REQ-003）：每 tick 读一次权威被控集合。

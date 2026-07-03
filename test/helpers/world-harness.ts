@@ -105,6 +105,19 @@ function stripIds(value: unknown): unknown {
 export async function bootstrapOfflineWorld(opts?: {
   worldDir?: string;
   seed?: number;
+  /**
+   * WX-EXP-REQ-001（活小镇第三步实验 harness）：跨游戏日推进会触发日终快照
+   * （snapshot-store 按 DB 文件复制实现），`:memory:` 库无法被复制。多游戏日实验
+   * 须传一个临时目录里的 DB 文件路径；缺省仍为 ":memory:"（既有测试零变化）。
+   */
+  dbPath?: string;
+  /**
+   * WX-EXP-REQ-001：把 crypto.getRandomValues 也替换为按 seed 复位的 PRNG，使 nanoid
+   * 生成的事件/记忆 id 逐 run 一致。确定性八卦兜底在 importance 并列时按记忆 id 字典序
+   * 打破平局（gossip.ts pickGossipCandidate），不播种 id 时同一实验两跑可能选中不同记忆、
+   * 传播结果发散。缺省 false（既有测试零变化）。teardown 恢复原实现。
+   */
+  seedIds?: boolean;
 }): Promise<OfflineWorld> {
   const worldDir = opts?.worldDir ?? DEFAULT_WORLD_DIR;
   const seed = opts?.seed ?? 12345;
@@ -125,6 +138,20 @@ export async function bootstrapOfflineWorld(opts?: {
   const rng = mulberry32(seed);
   Math.random = () => rng();
 
+  // WX-EXP-REQ-001：可选播种 crypto.getRandomValues（nanoid 的熵源），使 id 逐 run 一致。
+  const cryptoObj = globalThis.crypto as unknown as {
+    getRandomValues: <T extends ArrayBufferView>(arr: T) => T;
+  };
+  const prevGetRandomValues = cryptoObj.getRandomValues;
+  if (opts?.seedIds) {
+    const idRng = mulberry32((seed ^ 0x5f356495) >>> 0);
+    cryptoObj.getRandomValues = (<T extends ArrayBufferView>(arr: T): T => {
+      const bytes = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength);
+      for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(idRng() * 256);
+      return arr;
+    }) as typeof cryptoObj.getRandomValues;
+  }
+
   // 必须先 chdir，再动态 import server 模块（让 CONFIGS_DIR 指向 server/configs）。
   process.chdir(SERVER_DIR);
 
@@ -133,6 +160,7 @@ export async function bootstrapOfflineWorld(opts?: {
     globalThis.fetch = prevFetch;
     Date.now = prevDateNow;
     Math.random = prevRandom;
+    cryptoObj.getRandomValues = prevGetRandomValues;
     if (prevOffline === undefined) delete process.env.WX_OFFLINE;
     else process.env.WX_OFFLINE = prevOffline;
   };
@@ -161,8 +189,21 @@ export async function bootstrapOfflineWorld(opts?: {
     } catch {
       // 尚未初始化，忽略。
     }
-    db.initDatabase(":memory:");
+    db.initDatabase(opts?.dbPath ?? ":memory:");
     configLoader.reloadConfigs();
+
+    // WX-EXP-REQ-001：同进程内多次 bootstrap（实验两跑对比）时，复位各模块级
+    // 「已检测列/已注册」缓存，避免上一个 DB 的检测结果泄漏到新 DB
+    // （如 vendor_stock.seed_qty 的 ALTER TABLE 只在首次 ensure 时执行）。
+    const economyStore = await imp("store/economy-store.ts");
+    const questStore = await imp("store/quest-store.ts");
+    const planningStep = await imp("agent-brain/planning-step.ts");
+    const relationshipListener = await imp("simulation/relationship-listener.ts");
+    economyStore.__resetSeedQtyCacheForTests();
+    charStore.__resetControlColumnCacheForTests();
+    questStore.__resetAcceptedColumnCacheForTests();
+    planningStep.__resetPlanningCacheForTests();
+    relationshipListener.__resetListenerRegistrationForTests();
 
     const worldManager = new WorldManager();
     worldManager.initialize(worldDir);

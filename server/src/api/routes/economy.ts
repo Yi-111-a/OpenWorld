@@ -18,6 +18,8 @@ import {
 } from "../../store/character-state-store.js";
 import * as economyStore from "../../store/economy-store.js";
 import { getReputation } from "../../store/reputation-store.js";
+import { getRelationship } from "../../store/relationship-store.js";
+import { priceModifier, type RelationshipLabel } from "../../core/relationship.js";
 import { appendEvent } from "../../store/event-store.js";
 import { applyReputationForEvent } from "../../services/reputation-service.js";
 import { generateId } from "../../utils/id-generator.js";
@@ -30,16 +32,34 @@ import {
 } from "../../core/economy.js";
 import { adjustUnitPrice, reputationTier, reputationLabel } from "../../core/reputation.js";
 
+/**
+ * WX-ECON-REQ-012（spec/023 §3）— (seller 对 buyer) 关系标签 → 物价修正。Read-only lookup;
+ * never throws (a store/lookup failure degrades to 0, i.e. no price change).
+ */
+function safeRelationshipPriceModifier(sellerId: string, buyerId: string): number {
+  try {
+    return priceModifier(getRelationship(sellerId, buyerId).label as RelationshipLabel);
+  } catch {
+    return 0;
+  }
+}
+
 const router = Router();
 
-/** WX-REP-REQ-004/005/006：构造商铺响应（货物附实收价 + seller 对 buyer 的声望）。 */
+/**
+ * WX-REP-REQ-004/005/006 + WX-ECON-REQ-012：构造商铺响应（货物附实收价 + seller 对 buyer 的声望）。
+ * effectiveUnitPrice 叠加关系物价修正（仇人 +30%），与 POST /api/buy 实际结算价保持一致
+ * （否则商铺预览价会比实付价低，误导玩家）。relationshipPriceModifier 缺省/0 → 与现状相同。
+ */
 function buildVendorPayload(npcId: string, buyerId: string | null) {
   const score = buyerId ? getReputation(npcId, buyerId) : 0;
-  const goods = economyStore.getVendorGoods(npcId).map((g) => ({
-    ...g,
-    basePrice: g.unitPrice,
-    effectiveUnitPrice: adjustUnitPrice(g.unitPrice, score),
-  }));
+  const relMod = buyerId ? safeRelationshipPriceModifier(npcId, buyerId) : 0;
+  const goods = economyStore.getVendorGoods(npcId).map((g) => {
+    const reputationAdjusted = adjustUnitPrice(g.unitPrice, score);
+    const effectiveUnitPrice =
+      relMod === 0 ? reputationAdjusted : Math.max(1, Math.round(reputationAdjusted * (1 + relMod)));
+    return { ...g, basePrice: g.unitPrice, effectiveUnitPrice };
+  });
   const tier = reputationTier(score);
   return {
     npcId,
@@ -150,6 +170,10 @@ router.post("/buy", (req: Request, res: Response) => {
     interactRadiusPx: DEFAULT_INTERACT_RADIUS_PX,
     // WX-REP-REQ-004：按 seller 对 buyer 的当前声望调价（购买前读取，购买后再 +3）。
     reputationScore: getReputation(npcId, buyerId),
+    // WX-ECON-REQ-012：叠加买家对卖家的关系物价修正（仇人 +30%）。不受 WX_AGENT_BRAIN 门控——
+    // 关系数值本身（spec/020）常驻，这里只是新增一个消费方，读取已存在的关系行不需要额外门控
+    // （与 getReputation 读取声望定价同理）。
+    relationshipPriceModifier: safeRelationshipPriceModifier(npcId, buyerId),
   });
 
   if (!result.ok) {

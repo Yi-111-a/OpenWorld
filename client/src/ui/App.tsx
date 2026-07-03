@@ -34,6 +34,10 @@ import { CreateWorldBackground } from "./pages/CreateWorldBackground";
 import type { SimulationEvent, DialogueEventData, WorldTimeInfo } from "../types/api";
 import { apiClient } from "./services/api-client";
 import type { GeneratedWorldSummary, WorldInfo } from "./services/api-client";
+import { isMultiMap, getActiveMapId, setActiveMapId } from "../systems/map-state";
+import { shouldSwitchMapForFollow, shouldEscCancelFollow } from "../systems/follow-state";
+import { isModalInteractionActive } from "./input/input-guards";
+import { DailyHeadline } from "./panels/DailyHeadline";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -311,6 +315,27 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
     };
   }, []);
 
+  // WX-UX-REQ-008：头条角色名解析（id → 显示名）。名字不随 tick 变化，加载一次即可。
+  const [charNames, setCharNames] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let cancelled = false;
+    apiClient
+      .getCharacters()
+      .then((chars) => {
+        if (cancelled) return;
+        const names: Record<string, string> = {};
+        for (const c of chars) names[c.id] = c.name;
+        setCharNames(names);
+      })
+      .catch((error) => {
+        console.warn("[App] Failed to load character names for headline:", error);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const headlineNameOf = useCallback((id: string) => charNames[id], [charNames]);
+
   // Auto-enter replay mode when ?mode=replay is in the URL
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -365,7 +390,11 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
     const onReplayFinished = () => {
       setIsReplaying(false);
     };
+    // WX-UX-REQ-007：WorldScene 是跟拍状态唯一权威（持久化 + 相机），本回路只同步高亮态
+    //（含整页重载后 maybeReacquireFollow 的恢复通知）。
+    const onFollowedChanged = (id: string | null) => setFollowedCharId(id);
 
+    eventBus.on("followed_character_changed", onFollowedChanged);
     eventBus.on("time_update", onTimeUpdate);
     eventBus.on("character_clicked", onCharClick);
     eventBus.on("sim_event", onSimEvent);
@@ -377,6 +406,7 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
     eventBus.on("replay_finished", onReplayFinished);
 
     return () => {
+      eventBus.off("followed_character_changed", onFollowedChanged);
       eventBus.off("time_update", onTimeUpdate);
       eventBus.off("character_clicked", onCharClick);
       eventBus.off("sim_event", onSimEvent);
@@ -389,6 +419,57 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
     };
   }, [eventBus]);
 
+  // WX-UX-REQ-007：跨图跟拍——被跟拍 NPC 换图（服务端自主移动）时自动切激活图视图。
+  // 每 tick（gameTime 变化沿）查一次权威 /api/characters（仅跟拍中且多图世界才发起请求）；
+  // 命中则走旁观模式换图的既有通道（wx_travel_overlay + 整页重载，见 WorldScene.travelToMap
+  // 未接管分支），跟拍意图经 sessionStorage（wx_followed_char）跨重载保留、重载后由
+  // WorldScene.maybeReacquireFollow 恢复。
+  const mapSwitchInFlightRef = useRef(false);
+  useEffect(() => {
+    if (!followedCharId || !isMultiMap() || mapSwitchInFlightRef.current) return;
+    let cancelled = false;
+    apiClient
+      .getCharacters()
+      .then((chars) => {
+        if (cancelled || mapSwitchInFlightRef.current) return;
+        const followed = chars.find((c) => c.id === followedCharId);
+        if (!followed) return;
+        if (!shouldSwitchMapForFollow(followed.mapId ?? null, getActiveMapId(), true)) return;
+        mapSwitchInFlightRef.current = true;
+        setActiveMapId(followed.mapId as string);
+        try {
+          sessionStorage.setItem("wx_travel_overlay", "1");
+          sessionStorage.removeItem("wx_recontrol"); // 旁观换图，不残留旧重控标记。
+        } catch (err) {
+          console.warn("[App] follow map switch: sessionStorage unavailable:", err);
+        }
+        (window as unknown as { __wxShowTravelOverlay?: () => void }).__wxShowTravelOverlay?.();
+        window.location.reload();
+      })
+      .catch((err) => {
+        if (!cancelled) console.warn("[App] follow map check failed:", err);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [followedCharId, gameTime.day, gameTime.tick]);
+
+  // WX-UX-REQ-007（WX-UX-AC-007d）：跟拍中按 Esc 取消跟拍。window 捕获相（先于 document
+  // 捕获相的模态 useOnEscape 与快捷键仲裁器收到事件），但显式让位给打开中的模态/抽屉
+  //（isModalInteractionActive，与仲裁器同一 DOM 判据）——它们的 Esc 语义优先。
+  useEffect(() => {
+    if (!followedCharId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (!shouldEscCancelFollow(true, isModalInteractionActive())) return;
+      e.preventDefault();
+      e.stopImmediatePropagation(); // 本次 Esc 只消费为「取消跟拍」，不再落到选中清除/Phaser。
+      eventBus.emit("unfollow_character");
+      setFollowedCharId(null);
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [followedCharId, eventBus]);
 
   const handleToggleDevMode = useCallback(() => {
     const params = new URLSearchParams(location.search);
@@ -541,6 +622,8 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
             variant={worldInfo?.sceneConfig.sceneType === "open" ? "open" : "closed"}
             onCovered={() => eventBus.emit("scene_covered")}
           />
+          {/* WX-UX-REQ-008：今日头条弹报（叠加在日切幕布上，无 highlights 不渲染）。 */}
+          <DailyHeadline phase={transitionPhase} day={gameTime.day} nameOf={headlineNameOf} />
           <GameUiRoot eventBus={eventBus} legacyActions={legacyActions} events={events} />
           {godOpen && typeof document !== "undefined"
             ? createPortal(<GodPanel onClose={() => setGodOpen(false)} />, document.body)
@@ -620,6 +703,8 @@ function AppContent({ eventBus }: { eventBus: Phaser.Events.EventEmitter }) {
             variant={worldInfo?.sceneConfig.sceneType === "open" ? "open" : "closed"}
             onCovered={() => eventBus.emit("scene_covered")}
           />
+          {/* WX-UX-REQ-008：今日头条弹报（legacy HUD 同样挂载）。 */}
+          <DailyHeadline phase={transitionPhase} day={gameTime.day} nameOf={headlineNameOf} />
         </>
         ))}
         {overlay}

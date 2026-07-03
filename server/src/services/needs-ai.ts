@@ -13,6 +13,8 @@ import {
   listControlledCharacterIds,
 } from "../store/character-state-store.js";
 import { getReputation } from "../store/reputation-store.js";
+import { getRelationship } from "../store/relationship-store.js";
+import { priceModifier, type RelationshipLabel } from "../core/relationship.js";
 import { appendEvent } from "../store/event-store.js";
 import { applyReputationForEvent } from "./reputation-service.js";
 import { generateId } from "../utils/id-generator.js";
@@ -36,6 +38,18 @@ import { decideNeedsAction, type VendorGoodLite } from "../core/needs-ai.js";
 export interface StepAiNeedsResult {
   used: string[];
   bought: string[];
+}
+
+/**
+ * WX-ECON-REQ-012（spec/023 §3）— (seller 对 buyer) 关系标签 → 物价修正。Read-only lookup;
+ * never throws (a store/lookup failure degrades to 0, i.e. no price change).
+ */
+function safeRelationshipPriceModifier(sellerId: string, buyerId: string): number {
+  try {
+    return priceModifier(getRelationship(sellerId, buyerId).label as RelationshipLabel);
+  } catch {
+    return 0;
+  }
 }
 
 /** 最小角色/世界依赖接口（默认取全局 appContext；模拟引擎可注入自己的实例，离线引导器亦然）。 */
@@ -159,6 +173,9 @@ export function stepAiNeeds(aiIds: string[], opts: StepAiNeedsOpts = {}): StepAi
         qty: 1,
         interactRadiusPx: DEFAULT_INTERACT_RADIUS_PX,
         reputationScore: getReputation(action.npcId, ai),
+        // WX-ECON-REQ-012（spec/023 §3）：NPC 自主购买同样叠加关系物价修正，与玩家/brain 购买
+        // 路径保持一致（不出现"AI 内部购买不涨价、玩家购买才涨价"的不一致）。
+        relationshipPriceModifier: safeRelationshipPriceModifier(action.npcId, ai),
       });
       if (!result.ok) continue;
 

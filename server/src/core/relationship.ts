@@ -156,3 +156,73 @@ export function dialogueAcceptModifier(label: RelationshipLabel): number {
 export function priceModifier(label: RelationshipLabel): number {
   return label === "仇人" ? 0.3 : 0;
 }
+
+/* ------------------------------------------------------------------------------------------ *
+ * WX-EXP-REQ-003（spec/022）——「hearsay 获知好友被攻击 → 对施暴者 -15」纯规则。
+ * 归属说明：spec/020 §1 规则表（对应方案 §4.3「目击好友被攻击(对施暴者) −15，走感知/八卦」）
+ * 本期此前未实现；spec/022 以 WX-EXP-REQ-003 正式立项并在此落地。零 IO、零 LLM、零随机。
+ * 消费编排在 relationship-listener.ts（扫描带攻击语义 tags 的 hearsay 记忆）。
+ * ------------------------------------------------------------------------------------------ */
+
+/** hearsay 获知好友被攻击时，听者对施暴者的好感 delta（方案 §4.3 表定值）。 */
+export const HEARSAY_FRIEND_ATTACKED_AFFINITY_DELTA = -15;
+
+/** 「好友」判定：听者对受害者的当前标签属于此集合才触发惩罚（朋友/恋人）。 */
+export const HEARSAY_ATTACK_FRIEND_LABELS: readonly string[] = ["朋友", "恋人"];
+
+/** 攻击语义 tag 前缀（机器可读溯源：施暴者/受害者 id 直接编码进记忆 tags）。 */
+export const ATTACK_TAG_PREFIX = "attack:";
+export const VICTIM_TAG_PREFIX = "victim:";
+
+/**
+ * 构造「被攻击」记忆的攻击语义 tags。确定性八卦兜底透传源记忆 tags（gossip.ts
+ * FallbackHearsay.sourceTags），故受害者记忆带上这组 tags 后，传播出去的每一代
+ * hearsay 都保留施暴者/受害者的机器可读标识。
+ */
+export function buildAttackMemoryTags(attackerId: string, victimId: string): string[] {
+  return ["combat", `${ATTACK_TAG_PREFIX}${attackerId}`, `${VICTIM_TAG_PREFIX}${victimId}`];
+}
+
+/**
+ * 从记忆 tags 解析攻击语义。两个前缀 tag 均存在且非空 → 返回 {attackerId, victimId}；
+ * 否则 null（非攻击相关记忆）。同前缀出现多条时取第一条（确定性：按数组顺序）。
+ */
+export function parseAttackMemoryTags(
+  tags: readonly string[],
+): { attackerId: string; victimId: string } | null {
+  const attackTag = tags.find((t) => t.startsWith(ATTACK_TAG_PREFIX));
+  const victimTag = tags.find((t) => t.startsWith(VICTIM_TAG_PREFIX));
+  if (!attackTag || !victimTag) return null;
+  const attackerId = attackTag.slice(ATTACK_TAG_PREFIX.length);
+  const victimId = victimTag.slice(VICTIM_TAG_PREFIX.length);
+  if (!attackerId || !victimId) return null;
+  return { attackerId, victimId };
+}
+
+export interface HearsayAttackPenaltyInput {
+  /** 持有这条 hearsay 的角色（听者）。 */
+  holderId: string;
+  /** 施暴者（从 tags 解析）。 */
+  attackerId: string;
+  /** 受害者（从 tags 解析）。 */
+  victimId: string;
+  /** 听者对受害者的当前关系标签。 */
+  holderToVictimLabel: RelationshipLabel;
+}
+
+/**
+ * WX-EXP-REQ-003 — hearsay 攻击惩罚判定（纯函数）。
+ * 触发条件（全部满足）：听者 ≠ 施暴者 ≠ 受害者（当事双方不经此规则——受害者本人已由
+ * combat_attack 事件计 -40，施暴者不会因为听说自己打人而讨厌自己）、
+ * 听者对受害者的标签 ∈ HEARSAY_ATTACK_FRIEND_LABELS（好友判定）。
+ * 满足 → { affinity: -15, familiarity: 0 }（负向来源，不受每日封顶）；否则 null。
+ */
+export function resolveHearsayAttackPenalty(
+  input: HearsayAttackPenaltyInput,
+): RelationshipDelta | null {
+  const { holderId, attackerId, victimId, holderToVictimLabel } = input;
+  if (!holderId || !attackerId || !victimId) return null;
+  if (holderId === attackerId || holderId === victimId || attackerId === victimId) return null;
+  if (!HEARSAY_ATTACK_FRIEND_LABELS.includes(holderToVictimLabel)) return null;
+  return { affinity: HEARSAY_FRIEND_ATTACKED_AFFINITY_DELTA, familiarity: 0 };
+}

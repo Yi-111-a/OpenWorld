@@ -5,6 +5,7 @@ import {
   SPRITE_WALK_FRAME_RATE,
   type CharacterDisplayMetrics,
 } from "../config/game-config";
+import { setIconElementEmoji } from "./character-label-dom";
 
 type FacingDirection = "down" | "up" | "left" | "right";
 const WALK_SPEED_BODY_HEIGHT_RATIO = 1.1;
@@ -53,6 +54,8 @@ export class CharacterSprite extends Phaser.GameObjects.Container {
   private nameRowEl: HTMLDivElement | null = null;
   private nameEl: HTMLDivElement | null = null;
   private actionIconEl: HTMLSpanElement | null = null;
+  /** WX-UX-REQ-006：心情表情符号槽位，与 actionIconEl 并列、互不覆盖对方内容。 */
+  private emotionIconEl: HTMLSpanElement | null = null;
   private actionPillEl: HTMLDivElement | null = null;
   private hasSprite = false;
   private facing: FacingDirection = "down";
@@ -164,11 +167,16 @@ export class CharacterSprite extends Phaser.GameObjects.Container {
     icon.className = "character-label__icon";
     icon.style.display = "none";
 
+    // WX-UX-REQ-006：心情表情符号，独立于 action 图标（先心情后动作，视觉上心情贴近名字）。
+    const emotionIcon = document.createElement("span");
+    emotionIcon.className = "character-label__icon character-label__emotion-icon";
+    emotionIcon.style.display = "none";
+
     const actionPill = document.createElement("div");
     actionPill.className = "character-label__action-pill";
     actionPill.style.display = "none";
 
-    nameRow.append(name, icon);
+    nameRow.append(name, emotionIcon, icon);
     root.append(nameRow, actionPill);
     overlayRoot.appendChild(root);
     this.createDomDialogueBubble(overlayRoot);
@@ -177,6 +185,7 @@ export class CharacterSprite extends Phaser.GameObjects.Container {
     this.nameRowEl = nameRow;
     this.nameEl = name;
     this.actionIconEl = icon;
+    this.emotionIconEl = emotionIcon;
     this.actionPillEl = actionPill;
     this.updateDomLabelStyle();
     this.updateDomLabelVisibility();
@@ -574,10 +583,22 @@ export class CharacterSprite extends Phaser.GameObjects.Container {
     this.showBubble("", 7000, {}, text);
   }
 
+  /**
+   * WX-UX-REQ-005：只读——对话气泡当前是否可见（DOM 气泡走 dialogueBubbleVisible，
+   * 无 DOM overlay 时的 Phaser 气泡走 bubbleContainer.visible）。供全局同屏并发上限判定。
+   */
+  isBubbleVisible(): boolean {
+    if (this.dialogueBubbleRoot) return this.dialogueBubbleVisible;
+    return this.bubbleContainer.visible;
+  }
+
   setActionIcon(emoji: string): void {
-    if (!this.actionIconEl) return;
-    this.actionIconEl.textContent = emoji;
-    this.actionIconEl.style.display = emoji ? "inline-block" : "none";
+    setIconElementEmoji(this.actionIconEl, emoji);
+  }
+
+  /** WX-UX-REQ-006：心情表情符号（空串隐藏，与 setActionIcon 同一约定；互不清空对方内容）。 */
+  setEmotionIcon(emoji: string): void {
+    setIconElementEmoji(this.emotionIconEl, emoji);
   }
 
   setActionLabel(text: string | null): void {
@@ -632,6 +653,7 @@ export class CharacterSprite extends Phaser.GameObjects.Container {
     this.nameRowEl.style.gap = `${Math.max(2, gap)}px`;
     this.nameEl.style.fontSize = `${nameSize}px`;
     this.actionIconEl.style.fontSize = `${iconSize}px`;
+    if (this.emotionIconEl) this.emotionIconEl.style.fontSize = `${iconSize}px`;
 
     if (this.actionPillEl) {
       const actionPillSize = Phaser.Math.Clamp(this.displayMetrics.labelNameWorldSize * zoom * 0.75, 9, 18);
@@ -865,6 +887,7 @@ export class CharacterSprite extends Phaser.GameObjects.Container {
     this.nameRowEl = null;
     this.nameEl = null;
     this.actionIconEl = null;
+    this.emotionIconEl = null;
     this.actionPillEl = null;
     super.destroy(fromScene);
   }
