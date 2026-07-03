@@ -1,0 +1,401 @@
+{
+  "generatedAtUtc": "2026-07-03T13:47:00.919Z",
+  "gitCommit": "e3a583fc36323364663f8b3e9f801e30cd442a61",
+  "node": "v24.14.1",
+  "seeds": {
+    "experiment1": 777,
+    "experiment2": 424242,
+    "experiment3": 424242
+  },
+  "experiment1_barNight": {
+    "world": "wx-multimap-world-Rk72oS",
+    "seed": 777,
+    "days": 2,
+    "characterIds": [
+      "npc_ahai",
+      "npc_chenshu",
+      "npc_daniu",
+      "npc_laozhou",
+      "npc_sujie",
+      "npc_xiaoyu"
+    ],
+    "ticksAdvanced": 192,
+    "endTime": {
+      "day": 3,
+      "tick": 0
+    },
+    "dialoguesByDay": {
+      "1": 12,
+      "2": 12
+    },
+    "dialoguePairsByDay": {
+      "1": [
+        "npc_ahai+npc_chenshu",
+        "npc_ahai+npc_daniu",
+        "npc_ahai+npc_laozhou",
+        "npc_ahai+npc_sujie",
+        "npc_ahai+npc_xiaoyu"
+      ],
+      "2": [
+        "npc_ahai+npc_chenshu",
+        "npc_ahai+npc_daniu",
+        "npc_ahai+npc_laozhou",
+        "npc_ahai+npc_sujie",
+        "npc_ahai+npc_xiaoyu"
+      ]
+    },
+    "densityByDay": {
+      "1": {
+        "mutualPairs": 5,
+        "possiblePairs": 15,
+        "density": 0.3333333333333333
+      },
+      "2": {
+        "mutualPairs": 5,
+        "possiblePairs": 15,
+        "density": 0.3333333333333333
+      }
+    },
+    "diffusion": {
+      "exp:bar-night": {
+        "tag": "exp:bar-night",
+        "knownBy": [
+          {
+            "characterId": "npc_ahai",
+            "generation": 1,
+            "via": "npc_laozhou",
+            "atTick": 100041
+          },
+          {
+            "characterId": "npc_chenshu",
+            "generation": 2,
+            "via": "npc_ahai",
+            "atTick": 200084
+          },
+          {
+            "characterId": "npc_laozhou",
+            "generation": 0,
+            "via": null,
+            "atTick": 100000
+          },
+          {
+            "characterId": "npc_xiaoyu",
+            "generation": 2,
+            "via": "npc_ahai",
+            "atTick": 200026
+          }
+        ],
+        "curve": [
+          {
+            "day": 1,
+            "knownCount": 2
+          },
+          {
+            "day": 2,
+            "knownCount": 4
+          }
+        ]
+      }
+    },
+    "interviews": [
+      {
+        "characterId": "npc_ahai",
+        "keywordHit": true
+      },
+      {
+        "characterId": "npc_chenshu",
+        "keywordHit": true
+      },
+      {
+        "characterId": "npc_daniu",
+        "keywordHit": false
+      },
+      {
+        "characterId": "npc_laozhou",
+        "keywordHit": true
+      },
+      {
+        "characterId": "npc_sujie",
+        "keywordHit": false
+      },
+      {
+        "characterId": "npc_xiaoyu",
+        "keywordHit": true
+      }
+    ],
+    "relationships": [
+      {
+        "fromId": "npc_ahai",
+        "toId": "npc_chenshu",
+        "affinity": 12,
+        "familiarity": 6,
+        "label": "陌生人"
+      },
+      {
+        "fromId": "npc_ahai",
+        "toId": "npc_daniu",
+        "affinity": 6,
+        "familiarity": 3,
+        "label": "陌生人"
+      },
+      {
+        "fromId": "npc_ahai",
+        "toId": "npc_laozhou",
+        "affinity": 10,
+        "familiarity": 5,
+        "label": "陌生人"
+      },
+      {
+        "fromId": "npc_ahai",
+        "toId": "npc_sujie",
+        "affinity": 4,
+        "familiarity": 2,
+        "label": "陌生人"
+      },
+      {
+        "fromId": "npc_ahai",
+        "toId": "npc_xiaoyu",
+        "affinity": 12,
+        "familiarity": 6,
+        "label": "陌生人"
+      },
+      {
+        "fromId": "npc_chenshu",
+        "toId": "npc_ahai",
+        "affinity": 12,
+        "familiarity": 6,
+        "label": "陌生人"
+      },
+      {
+        "fromId": "npc_daniu",
+        "toId": "npc_ahai",
+        "affinity": 6,
+        "familiarity": 3,
+        "label": "陌生人"
+      },
+      {
+        "fromId": "npc_laozhou",
+        "toId": "npc_ahai",
+        "affinity": 10,
+        "familiarity": 5,
+        "label": "陌生人"
+      },
+      {
+        "fromId": "npc_sujie",
+        "toId": "npc_ahai",
+        "affinity": 4,
+        "familiarity": 2,
+        "label": "陌生人"
+      },
+      {
+        "fromId": "npc_xiaoyu",
+        "toId": "npc_ahai",
+        "affinity": 12,
+        "familiarity": 6,
+        "label": "陌生人"
+      }
+    ],
+    "hearsayPenaltiesApplied": 0,
+    "attackHearsayHolders": [],
+    "fetchCalls": 0
+  },
+  "experiment2_density": {
+    "world": "world_2026-04-19T08-31-24",
+    "seed": 424242,
+    "days": 3,
+    "characterIds": [
+      "char_1776587555212",
+      "char_1776587577456",
+      "char_1776587596844",
+      "char_1776587617698",
+      "char_1776587634160",
+      "char_1776587650050"
+    ],
+    "ticksAdvanced": 84,
+    "endTime": {
+      "day": 4,
+      "tick": 0
+    },
+    "dialoguesByDay": {
+      "1": 2,
+      "2": 1,
+      "3": 2
+    },
+    "dialoguePairsByDay": {
+      "1": [
+        "char_1776587596844+char_1776587617698"
+      ],
+      "2": [
+        "char_1776587617698+char_1776587634160"
+      ],
+      "3": [
+        "char_1776587577456+char_1776587596844",
+        "char_1776587617698+char_1776587634160"
+      ]
+    },
+    "densityByDay": {
+      "1": {
+        "mutualPairs": 1,
+        "possiblePairs": 15,
+        "density": 0.06666666666666667
+      },
+      "2": {
+        "mutualPairs": 2,
+        "possiblePairs": 15,
+        "density": 0.13333333333333333
+      },
+      "3": {
+        "mutualPairs": 3,
+        "possiblePairs": 15,
+        "density": 0.2
+      }
+    },
+    "diffusion": {},
+    "interviews": [],
+    "relationships": [
+      {
+        "fromId": "char_1776587577456",
+        "toId": "char_1776587596844",
+        "affinity": 2,
+        "familiarity": 1,
+        "label": "陌生人"
+      },
+      {
+        "fromId": "char_1776587596844",
+        "toId": "char_1776587577456",
+        "affinity": 2,
+        "familiarity": 1,
+        "label": "陌生人"
+      },
+      {
+        "fromId": "char_1776587596844",
+        "toId": "char_1776587617698",
+        "affinity": 4,
+        "familiarity": 2,
+        "label": "陌生人"
+      },
+      {
+        "fromId": "char_1776587617698",
+        "toId": "char_1776587596844",
+        "affinity": 4,
+        "familiarity": 2,
+        "label": "陌生人"
+      },
+      {
+        "fromId": "char_1776587617698",
+        "toId": "char_1776587634160",
+        "affinity": 4,
+        "familiarity": 2,
+        "label": "陌生人"
+      },
+      {
+        "fromId": "char_1776587634160",
+        "toId": "char_1776587617698",
+        "affinity": 4,
+        "familiarity": 2,
+        "label": "陌生人"
+      }
+    ],
+    "hearsayPenaltiesApplied": 0,
+    "attackHearsayHolders": [],
+    "fetchCalls": 0
+  },
+  "experiment3_badReputation": {
+    "world": "wx-multimap-world-F8R4tP",
+    "seed": 424242,
+    "days": 1,
+    "characterIds": [
+      "npc_azhen",
+      "npc_daniu",
+      "npc_laozhou",
+      "npc_zhang"
+    ],
+    "ticksAdvanced": 96,
+    "endTime": {
+      "day": 2,
+      "tick": 0
+    },
+    "dialoguesByDay": {
+      "1": 6
+    },
+    "dialoguePairsByDay": {
+      "1": [
+        "npc_azhen+npc_daniu",
+        "npc_azhen+npc_laozhou",
+        "npc_azhen+npc_zhang"
+      ]
+    },
+    "densityByDay": {
+      "1": {
+        "mutualPairs": 4,
+        "possiblePairs": 6,
+        "density": 0.6666666666666666
+      }
+    },
+    "diffusion": {},
+    "interviews": [],
+    "relationships": [
+      {
+        "fromId": "npc_azhen",
+        "toId": "npc_daniu",
+        "affinity": 4,
+        "familiarity": 2,
+        "label": "陌生人"
+      },
+      {
+        "fromId": "npc_azhen",
+        "toId": "npc_laozhou",
+        "affinity": 56,
+        "familiarity": 23,
+        "label": "朋友"
+      },
+      {
+        "fromId": "npc_azhen",
+        "toId": "npc_zhang",
+        "affinity": -13,
+        "familiarity": 1,
+        "label": "陌生人"
+      },
+      {
+        "fromId": "npc_daniu",
+        "toId": "npc_azhen",
+        "affinity": 4,
+        "familiarity": 2,
+        "label": "陌生人"
+      },
+      {
+        "fromId": "npc_laozhou",
+        "toId": "npc_azhen",
+        "affinity": 56,
+        "familiarity": 23,
+        "label": "朋友"
+      },
+      {
+        "fromId": "npc_laozhou",
+        "toId": "npc_zhang",
+        "affinity": -100,
+        "familiarity": 8,
+        "label": "仇人"
+      },
+      {
+        "fromId": "npc_zhang",
+        "toId": "npc_azhen",
+        "affinity": 2,
+        "familiarity": 1,
+        "label": "陌生人"
+      },
+      {
+        "fromId": "npc_zhang",
+        "toId": "npc_laozhou",
+        "affinity": -100,
+        "familiarity": 10,
+        "label": "仇人"
+      }
+    ],
+    "hearsayPenaltiesApplied": 1,
+    "attackHearsayHolders": [
+      "npc_azhen"
+    ],
+    "fetchCalls": 0
+  }
+}

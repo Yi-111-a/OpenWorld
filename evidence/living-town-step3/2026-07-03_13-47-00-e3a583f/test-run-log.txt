@@ -1,0 +1,35 @@
+$ npx vitest run test/experiment-bar-night.test.ts test/experiment-density.test.ts test/experiment-bad-reputation.test.ts --reporter=verbose
+cwd=WorldX  env WX_OFFLINE=1
+exitCode=0
+UTC=2026-07-03T13:47:00.919Z
+node=v24.14.1
+gitCommit=e3a583fc36323364663f8b3e9f801e30cd442a61
+
+
+ RUN  v4.1.9 C:/Users/yiyin/Desktop/openworld/WorldX
+
+stdout | test/experiment-bar-night.test.ts > WX-EXP-REQ-001 「酒吧之夜」口口相传（AC-001） > 注入 1 人 → 2 游戏日 → ≥3/5 知晓且 ≥1 人 gen≥2；访谈命中集合===知晓集合；两跑逐字节一致；零网络
+[WX-EXP-001] knowers=4/6 nonInjectee=3/5 gen>=2:2 curve=[{"day":1,"knownCount":2},{"day":2,"knownCount":4}]
+
+ ✓ test/experiment-bar-night.test.ts > WX-EXP-REQ-001 「酒吧之夜」口口相传（AC-001） > 注入 1 人 → 2 游戏日 → ≥3/5 知晓且 ≥1 人 gen≥2；访谈命中集合===知晓集合；两跑逐字节一致；零网络 4256ms
+ ✓ test/experiment-bad-reputation.test.ts > WX-EXP-AC-003.1 纯规则：攻击语义 tags + 惩罚判定 > buildAttackMemoryTags / parseAttackMemoryTags 往返一致 1ms
+ ✓ test/experiment-bad-reputation.test.ts > WX-EXP-AC-003.1 纯规则：攻击语义 tags + 惩罚判定 > 缺 tag / 空 id → null 0ms
+ ✓ test/experiment-bad-reputation.test.ts > WX-EXP-AC-003.1 纯规则：攻击语义 tags + 惩罚判定 > resolveHearsayAttackPenalty：仅 好友(朋友/恋人) 且 持有者∉{施暴者,受害者} → -15/0 0ms
+ ✓ test/experiment-bad-reputation.test.ts > WX-EXP-AC-003.2/003.4 编排：受害者记忆 + hearsay 扫描 > 门控开：combat_attack 事件 → 受害者获一条带攻击语义 tags 的亲历记忆；事件 id 去重不重复写 22ms
+ ✓ test/experiment-bad-reputation.test.ts > WX-EXP-AC-003.2/003.4 编排：受害者记忆 + hearsay 扫描 > 门控关（默认）：combat_attack 事件不产生任何受害者记忆 12ms
+ ✓ test/experiment-bad-reputation.test.ts > WX-EXP-AC-003.2/003.4 编排：受害者记忆 + hearsay 扫描 > hearsay 扫描：好友持有者 -15（状态机重判）、幂等去重、非好友/当事人不触发 13ms
+stdout | test/experiment-bad-reputation.test.ts > WX-EXP-REQ-003 坏名声传得比人快（AC-003.3 端到端） > A 经命令层攻击 B → 1 游戏日自主传播 → 未在场好友 C 对 A 好感下降；非好友 D 不受罚；零网络
+[WX-EXP-003] C(npc_azhen)->A(npc_zhang) affinity=-13; D(npc_daniu)->A affinity=0; B(npc_laozhou)->A affinity=-100; hearsayPenaltiesApplied=1; attackHearsayHolders=npc_azhen,npc_daniu,npc_zhang
+
+ ✓ test/experiment-bad-reputation.test.ts > WX-EXP-REQ-003 坏名声传得比人快（AC-003.3 端到端） > A 经命令层攻击 B → 1 游戏日自主传播 → 未在场好友 C 对 A 好感下降；非好友 D 不受罚；零网络 1356ms
+stdout | test/experiment-density.test.ts > WX-EXP-REQ-002 关系图密度 D3 > D1（AC-002） > 内置 6-NPC 世界跑 3 游戏日 → 互相 familiarity>0 无向图密度单调不减且 D3 严格大于 D1；零网络
+[WX-EXP-002] D1=1/15=0.0667 D2=2/15=0.1333 D3=3/15=0.2000
+
+ ✓ test/experiment-density.test.ts > WX-EXP-REQ-002 关系图密度 D3 > D1（AC-002） > 内置 6-NPC 世界跑 3 游戏日 → 互相 familiarity>0 无向图密度单调不减且 D3 严格大于 D1；零网络 1453ms
+
+ Test Files  3 passed (3)
+      Tests  9 passed (9)
+   Start at  21:47:02
+   Duration  8.28s (transform 666ms, setup 0ms, import 676ms, tests 7.12s, environment 0ms)
+
+

@@ -1,0 +1,22 @@
+{
+  "phase": "living-town-step3",
+  "command": "npx vitest run test/experiment-*.test.ts --reporter=verbose；随后每实验独立子进程复跑同参数采集结果对象（experiments.json）",
+  "cwd": "WorldX",
+  "utc": "2026-07-03T13:47:00.919Z",
+  "gitCommit": "e3a583fc36323364663f8b3e9f801e30cd442a61",
+  "gitShort": "e3a583f",
+  "gitDirty": true,
+  "node": "v24.14.1",
+  "exitCode": 0,
+  "steps": [
+    {
+      "name": "experiment-tests",
+      "exitCode": 0
+    }
+  ],
+  "artifacts": [
+    "test-run-log.txt",
+    "experiments.json",
+    "notes.md"
+  ]
+}

@@ -1,0 +1,58 @@
+
+===== [verify] structure: node harness/validate-structure.mjs =====
+PASS harness/status.json 符合 WorldX Harness Status
+PASS harness/requirement-traceability.json 符合 WorldX Requirement Traceability
+PASS tasks/phase-0.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-1.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-10.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-11.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-12.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-13.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-14.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-15.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-2.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-3.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-4.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-5.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-6.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-7.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-8.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-9.yaml 符合 WorldX Phase Task File
+PASS spec/001 解析到 6 个 Phase 0 requirement，标题均唯一
+PASS 所有 Phase 0 requirement 均在 traceability 有条目
+
+STRUCTURE VALIDATION OK — 20 项通过
+
+[exit 0]
+
+===== [verify] trace-links: node scripts/harness/verify-spec-links.mjs =====
+TRACE-LINK CHECK OK（含负向自检通过）
+
+[exit 0]
+
+===== [verify] typecheck-server: npm --prefix server run typecheck =====
+
+> typecheck
+> tsc --noEmit
+
+
+[exit 0]
+
+===== [verify] typecheck-client: npx tsc --noEmit -p client =====
+
+[exit 0]
+
+===== [verify] tests: npx vitest run =====
+
+ RUN  v4.1.9 C:/Users/yiyin/Desktop/openworld/WorldX
+
+
+ Test Files  125 passed (125)
+      Tests  947 passed (947)
+   Start at  22:02:09
+   Duration  59.50s (transform 4.72s, setup 0ms, import 12.18s, tests 28.02s, environment 8ms)
+
+
+[exit 0]
+
+[verify] overall exit 0

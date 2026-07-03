@@ -47,10 +47,10 @@ TRACE-LINK CHECK OK（含负向自检通过）
  RUN  v4.1.9 C:/Users/yiyin/Desktop/openworld/WorldX
 
 
- Test Files  117 passed (117)
-      Tests  893 passed (893)
-   Start at  16:52:50
-   Duration  46.03s (transform 4.10s, setup 0ms, import 11.11s, tests 16.38s, environment 8ms)
+ Test Files  125 passed (125)
+      Tests  947 passed (947)
+   Start at  22:06:36
+   Duration  58.74s (transform 5.03s, setup 0ms, import 12.49s, tests 26.90s, environment 8ms)
 
 
 [exit 0]
