@@ -1,0 +1,166 @@
+
+===== [verify] structure: node harness/validate-structure.mjs =====
+PASS harness/status.json 符合 WorldX Harness Status
+PASS harness/requirement-traceability.json 符合 WorldX Requirement Traceability
+PASS tasks/phase-0.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-1.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-10.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-11.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-12.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-13.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-14.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-15.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-2.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-3.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-4.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-5.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-6.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-7.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-8.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-9.yaml 符合 WorldX Phase Task File
+PASS spec/001 解析到 6 个 Phase 0 requirement，标题均唯一
+PASS 所有 Phase 0 requirement 均在 traceability 有条目
+
+STRUCTURE VALIDATION OK — 20 项通过
+
+[exit 0]
+
+===== [verify] trace-links: node scripts/harness/verify-spec-links.mjs =====
+TRACE-LINK CHECK OK（含负向自检通过）
+
+[exit 0]
+
+===== [verify] typecheck-server: npm --prefix server run typecheck =====
+
+> typecheck
+> tsc --noEmit
+
+
+[exit 0]
+
+===== [verify] typecheck-client: npx tsc --noEmit -p client =====
+
+[exit 0]
+
+===== [verify] tests: npx vitest run =====
+
+ RUN  v4.1.9 C:/Users/yiyin/Desktop/openworld/WorldX
+
+ ❯ test/plan-density.test.ts (5 tests | 4 failed) 1344ms
+     × AC-011/012 — after 2 game days, same-map NPCs are NOT all stuck at the single legacy (512,512) point 772ms
+     × AC-013 — convergence moment: some same-map pair ends within 200px of each other by day's end 176ms
+     × cell_0_0 (老周/npc_1 + 小蕾/npc_2) and cell_1_0 (陈叔/npc_3 + 阿海/npc_4) each log ≥4 dialogue turns per NPC 168ms
+     × known gap (documented, not asserted as a failure): the two SINGLE-NPC maps (苏姐/cell_0_1, 铁锤/cell_1_1) cannot converse — no same-map peer exists, and cross-map convergence is out of spec/019's scope 167ms
+
+ Test Files  1 failed | 116 passed (117)
+      Tests  4 failed | 889 passed (893)
+   Start at  16:34:29
+   Duration  47.72s (transform 5.00s, setup 0ms, import 12.13s, tests 16.69s, environment 7ms)
+
+stderr | test/plan-density.test.ts > WX-PLAN-REQ-011/012/013 (spec/019) — real structure-play world, position spread > AC-013 — convergence moment: some same-map pair ends within 200px of each other by day's end
+[SimEngine] Vendor restock error: SqliteError: no such column: seed_qty
+    at Database.prepare (C:\Users\yiyin\Desktop\openworld\WorldX\server\node_modules\better-sqlite3\lib\methods\wrappers.js:5:21)
+    at getAllVendorStock (C:/Users/yiyin/Desktop/openworld/WorldX/server/src/store/economy-store.ts:158:8)
+    at stepVendorRestock (C:/Users/yiyin/Desktop/openworld/WorldX/server/src/services/vendor-restock.ts:25:17)
+    at SimulationEngine.simulateTick (C:/Users/yiyin/Desktop/openworld/WorldX/server/src/simulation/simulation-engine.ts:94:13)
+    at C:/Users/yiyin/Desktop/openworld/WorldX/test/plan-density.test.ts:97:72
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///C:/Users/yiyin/Desktop/openworld/WorldX/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20 {
+  code: 'SQLITE_ERROR'
+}
+
+stderr | test/plan-density.test.ts > WX-PLAN-REQ-014 (spec/019) — 2-NPC maps accumulate ≥4 conversations across 2 game days > cell_0_0 (老周/npc_1 + 小蕾/npc_2) and cell_1_0 (陈叔/npc_3 + 阿海/npc_4) each log ≥4 dialogue turns per NPC
+[SimEngine] Vendor restock error: SqliteError: no such column: seed_qty
+    at Database.prepare (C:\Users\yiyin\Desktop\openworld\WorldX\server\node_modules\better-sqlite3\lib\methods\wrappers.js:5:21)
+    at getAllVendorStock (C:/Users/yiyin/Desktop/openworld/WorldX/server/src/store/economy-store.ts:158:8)
+    at stepVendorRestock (C:/Users/yiyin/Desktop/openworld/WorldX/server/src/services/vendor-restock.ts:25:17)
+    at SimulationEngine.simulateTick (C:/Users/yiyin/Desktop/openworld/WorldX/server/src/simulation/simulation-engine.ts:94:13)
+    at C:/Users/yiyin/Desktop/openworld/WorldX/test/plan-density.test.ts:131:72
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///C:/Users/yiyin/Desktop/openworld/WorldX/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20 {
+  code: 'SQLITE_ERROR'
+}
+
+stderr | test/plan-density.test.ts > WX-PLAN-REQ-014 (spec/019) — 2-NPC maps accumulate ≥4 conversations across 2 game days > known gap (documented, not asserted as a failure): the two SINGLE-NPC maps (苏姐/cell_0_1, 铁锤/cell_1_1) cannot converse — no same-map peer exists, and cross-map convergence is out of spec/019's scope
+[SimEngine] Vendor restock error: SqliteError: no such column: seed_qty
+    at Database.prepare (C:\Users\yiyin\Desktop\openworld\WorldX\server\node_modules\better-sqlite3\lib\methods\wrappers.js:5:21)
+    at getAllVendorStock (C:/Users/yiyin/Desktop/openworld/WorldX/server/src/store/economy-store.ts:158:8)
+    at stepVendorRestock (C:/Users/yiyin/Desktop/openworld/WorldX/server/src/services/vendor-restock.ts:25:17)
+    at SimulationEngine.simulateTick (C:/Users/yiyin/Desktop/openworld/WorldX/server/src/simulation/simulation-engine.ts:94:13)
+    at C:/Users/yiyin/Desktop/openworld/WorldX/test/plan-density.test.ts:155:72
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at file:///C:/Users/yiyin/Desktop/openworld/WorldX/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20 {
+  code: 'SQLITE_ERROR'
+}
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/plan-density.test.ts > WX-PLAN-REQ-011/012/013 (spec/019) — real structure-play world, position spread > AC-011/012 — after 2 game days, same-map NPCs are NOT all stuck at the single legacy (512,512) point
+Error: ENOENT: no such file or directory, copyfile 'C:\Users\yiyin\Desktop\openworld\WorldX\server\:memory:' -> 'C:\Users\yiyin\Desktop\openworld\WorldX\server\snapshots\snapshot_2_0_lwHCZmpvBLzO.db'
+ ❯ Module.createSnapshot server/src/store/snapshot-store.ts:39:6
+     37|   db.pragma("wal_checkpoint(TRUNCATE)");
+     38|
+     39|   fs.copyFileSync(getDbPath(), filePath);
+       |      ^
+     40|
+     41|   db.prepare(
+ ❯ WorldManager.createSnapshot server/src/core/world-manager.ts:580:26
+ ❯ SimulationEngine.runCycleTransition server/src/simulation/simulation-engine.ts:306:23
+ ❯ SimulationEngine.simulateTick server/src/simulation/simulation-engine.ts:95:22
+ ❯ test/plan-density.test.ts:66:53
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  test/plan-density.test.ts > WX-PLAN-REQ-011/012/013 (spec/019) — real structure-play world, position spread > AC-013 — convergence moment: some same-map pair ends within 200px of each other by day's end
+Error: ENOENT: no such file or directory, copyfile 'C:\Users\yiyin\Desktop\openworld\WorldX\server\:memory:' -> 'C:\Users\yiyin\Desktop\openworld\WorldX\server\snapshots\snapshot_2_0_IB43nMc3SW5f.db'
+ ❯ Module.createSnapshot server/src/store/snapshot-store.ts:39:6
+     37|   db.pragma("wal_checkpoint(TRUNCATE)");
+     38|
+     39|   fs.copyFileSync(getDbPath(), filePath);
+       |      ^
+     40|
+     41|   db.prepare(
+ ❯ WorldManager.createSnapshot server/src/core/world-manager.ts:580:26
+ ❯ SimulationEngine.runCycleTransition server/src/simulation/simulation-engine.ts:306:23
+ ❯ SimulationEngine.simulateTick server/src/simulation/simulation-engine.ts:95:22
+ ❯ test/plan-density.test.ts:97:53
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  test/plan-density.test.ts > WX-PLAN-REQ-014 (spec/019) — 2-NPC maps accumulate ≥4 conversations across 2 game days > cell_0_0 (老周/npc_1 + 小蕾/npc_2) and cell_1_0 (陈叔/npc_3 + 阿海/npc_4) each log ≥4 dialogue turns per NPC
+Error: ENOENT: no such file or directory, copyfile 'C:\Users\yiyin\Desktop\openworld\WorldX\server\:memory:' -> 'C:\Users\yiyin\Desktop\openworld\WorldX\server\snapshots\snapshot_2_0_XT0IOqfnhbG0.db'
+ ❯ Module.createSnapshot server/src/store/snapshot-store.ts:39:6
+     37|   db.pragma("wal_checkpoint(TRUNCATE)");
+     38|
+     39|   fs.copyFileSync(getDbPath(), filePath);
+       |      ^
+     40|
+     41|   db.prepare(
+ ❯ WorldManager.createSnapshot server/src/core/world-manager.ts:580:26
+ ❯ SimulationEngine.runCycleTransition server/src/simulation/simulation-engine.ts:306:23
+ ❯ SimulationEngine.simulateTick server/src/simulation/simulation-engine.ts:95:22
+ ❯ test/plan-density.test.ts:131:53
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  test/plan-density.test.ts > WX-PLAN-REQ-014 (spec/019) — 2-NPC maps accumulate ≥4 conversations across 2 game days > known gap (documented, not asserted as a failure): the two SINGLE-NPC maps (苏姐/cell_0_1, 铁锤/cell_1_1) cannot converse — no same-map peer exists, and cross-map convergence is out of spec/019's scope
+Error: ENOENT: no such file or directory, copyfile 'C:\Users\yiyin\Desktop\openworld\WorldX\server\:memory:' -> 'C:\Users\yiyin\Desktop\openworld\WorldX\server\snapshots\snapshot_2_0_d3TWgLtM-m5_.db'
+ ❯ Module.createSnapshot server/src/store/snapshot-store.ts:39:6
+     37|   db.pragma("wal_checkpoint(TRUNCATE)");
+     38|
+     39|   fs.copyFileSync(getDbPath(), filePath);
+       |      ^
+     40|
+     41|   db.prepare(
+ ❯ WorldManager.createSnapshot server/src/core/world-manager.ts:580:26
+ ❯ SimulationEngine.runCycleTransition server/src/simulation/simulation-engine.ts:306:23
+ ❯ SimulationEngine.simulateTick server/src/simulation/simulation-engine.ts:95:22
+ ❯ test/plan-density.test.ts:155:53
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+[exit 1]
+
+[verify] overall exit 1
