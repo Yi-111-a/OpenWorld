@@ -1,0 +1,157 @@
+
+===== [verify] structure: node harness/validate-structure.mjs =====
+PASS harness/status.json 符合 WorldX Harness Status
+PASS harness/requirement-traceability.json 符合 WorldX Requirement Traceability
+PASS tasks/phase-0.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-1.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-10.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-11.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-12.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-13.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-14.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-15.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-2.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-3.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-4.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-5.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-6.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-7.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-8.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-9.yaml 符合 WorldX Phase Task File
+PASS spec/001 解析到 6 个 Phase 0 requirement，标题均唯一
+PASS 所有 Phase 0 requirement 均在 traceability 有条目
+
+STRUCTURE VALIDATION OK — 20 项通过
+
+[exit 0]
+
+===== [verify] trace-links: node scripts/harness/verify-spec-links.mjs =====
+TRACE-LINK CHECK OK（含负向自检通过）
+
+[exit 0]
+
+===== [verify] typecheck-server: npm --prefix server run typecheck =====
+
+> typecheck
+> tsc --noEmit
+
+
+[exit 0]
+
+===== [verify] typecheck-client: npx tsc --noEmit -p client =====
+
+[exit 0]
+
+===== [verify] tests: npx vitest run =====
+
+ RUN  v4.1.9 C:/Users/yiyin/Desktop/openworld/WorldX
+
+ ❯ test/plan-density.test.ts (5 tests | 1 failed) 1654ms
+     × WX-PLAN-REQ-015 (spec/023 §2) — gap CLOSED: the two SINGLE-NPC maps (苏姐/cell_0_1, 铁锤/cell_1_1) now travel to the populated cell_0_0 during the evening convergence window instead of staying permanently isolated 230ms
+ ❯ test/plan-cross-map-convergence.test.ts (8 tests | 1 failed) 832ms
+     × 跑 2 游戏日：npc_5（苏姐）或 npc_6（铁锤）至少一次出现在 cell_0_0 且发生 ≥1 次对话 741ms
+ ❯ test/plan-convergence.test.ts (6 tests | 2 failed) 9ms
+     × AC-013.2 — foreman/boatman/generic all converge on the SAME '酒吧' anchor in the evening 4ms
+     × AC-013.3 — foreman/mechanic/boatman/generic converge on the SAME '市场' anchor at midday 1ms
+
+ Test Files  3 failed | 125 passed (128)
+      Tests  4 failed | 959 passed (963)
+   Start at  10:27:50
+   Duration  55.35s (transform 3.21s, setup 0ms, import 10.74s, tests 25.44s, environment 8ms)
+
+stderr | test/plan-density.test.ts > WX-PLAN-REQ-014 (spec/019) — 2-NPC maps accumulate ≥4 conversations within 1 game day > WX-PLAN-REQ-015 (spec/023 §2) — gap CLOSED: the two SINGLE-NPC maps (苏姐/cell_0_1, 铁锤/cell_1_1) now travel to the populated cell_0_0 during the evening convergence window instead of staying permanently isolated
+[SimEngine] Background memory evaluation error: Error: Database not initialized. Call initDatabase() first.
+    at getDb (C:/Users/yiyin/Desktop/openworld/WorldX/server/src/store/db.ts:312:11)
+    at Module.getMemoriesByCharacter (C:/Users/yiyin/Desktop/openworld/WorldX/server/src/store/memory-store.ts:132:18)
+    at MemoryManager.getMemoriesByDay (C:/Users/yiyin/Desktop/openworld/WorldX/server/src/core/memory-manager.ts:179:8)
+    at SimulationEngine.evaluateRecentMemories (C:/Users/yiyin/Desktop/openworld/WorldX/server/src/simulation/simulation-engine.ts:1095:60)
+    at C:/Users/yiyin/Desktop/openworld/WorldX/server/src/simulation/simulation-engine.ts:1143:20
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/plan-convergence.test.ts > WX-PLAN-REQ-013 — convergence-window templates + REQ-012 resolution coincide > AC-013.2 — foreman/boatman/generic all converge on the SAME '酒吧' anchor in the evening
+AssertionError: expected Set{ 'point_0', 'point_1' } to deeply equal Set{ 'point_0' }
+
+- Expected
++ Received
+
+  Set {
+    "point_0",
++   "point_1",
+  }
+
+ ❯ test/plan-convergence.test.ts:64:30
+     62|       return segs.find((s) => s.period === "evening")!.place?.pointId;
+     63|     });
+     64|     expect(new Set(anchors)).toEqual(new Set(["point_0"]));
+       |                              ^
+     65|   });
+     66|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  test/plan-convergence.test.ts > WX-PLAN-REQ-013 — convergence-window templates + REQ-012 resolution coincide > AC-013.3 — foreman/mechanic/boatman/generic converge on the SAME '市场' anchor at midday
+AssertionError: expected Set{ 'point_1', 'point_0' } to deeply equal Set{ 'point_1' }
+
+- Expected
++ Received
+
+  Set {
++   "point_0",
+    "point_1",
+  }
+
+ ❯ test/plan-convergence.test.ts:73:30
+     71|       return segs.find((s) => s.period === "midday")!.place?.pointId;
+     72|     });
+     73|     expect(new Set(anchors)).toEqual(new Set(["point_1"])); // "市场"
+       |                              ^
+     74|   });
+     75|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  test/plan-cross-map-convergence.test.ts > WX-PLAN-AC-015 — 端到端：苏姐/铁锤跨图汇聚（真实 structure-play 世界） > 跑 2 游戏日：npc_5（苏姐）或 npc_6（铁锤）至少一次出现在 cell_0_0 且发生 ≥1 次对话
+AssertionError: expected npc_5 or npc_6 to have a crossMap movement event landing on cell_0_0; rows=[{"id":"npc_5","mapId":"cell_1_1"},{"id":"npc_6","mapId":"cell_1_1"}] events=[{"actorId":"npc_5","data":"{\"from\":\"cell_0_1\",\"to\":\"cell_1_1\",\"crossMap\":true,\"reason\":\"plan_follow_cross_map\"}"}]: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ test/plan-cross-map-convergence.test.ts:88:9
+     86|         crossedToMainMap,
+     87|         `expected npc_5 or npc_6 to have a crossMap movement event lan…
+     88|       ).toBe(true);
+       |         ^
+     89|
+     90|       const dialogues = world.modules.db
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  test/plan-density.test.ts > WX-PLAN-REQ-014 (spec/019) — 2-NPC maps accumulate ≥4 conversations within 1 game day > WX-PLAN-REQ-015 (spec/023 §2) — gap CLOSED: the two SINGLE-NPC maps (苏姐/cell_0_1, 铁锤/cell_1_1) now travel to the populated cell_0_0 during the evening convergence window instead of staying permanently isolated
+AssertionError: expected npc_5 or npc_6 to have left its home map by tick 44; rows=[{"id":"npc_5","mapId":"cell_1_1"},{"id":"npc_6","mapId":"cell_1_1"}]: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ test/plan-density.test.ts:190:9
+    188|         stillIsolated,
+    189|         `expected npc_5 or npc_6 to have left its home map by tick ${O…
+    190|       ).toBe(false);
+       |         ^
+    191|     } finally {
+    192|       world.teardown();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+[exit 1]
+
+[verify] overall exit 1
