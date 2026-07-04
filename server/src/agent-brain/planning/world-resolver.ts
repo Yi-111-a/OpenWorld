@@ -89,6 +89,24 @@ export interface NpcResolveContext {
   workLocation?: string | null;
   /** The NPC's initial / current main-area point id, used as a work anchor when present. */
   anchorPointId?: string | null;
+  /**
+   * WX-LOC-REQ-003 — the NPC's own home mainAreaPoint id (from CharacterProfile.homePointId,
+   * spec/025). When it names a real point in the graph, "home" short-circuits to it BEFORE any
+   * zone-fallback logic — this is the fix for "home has no concept of where it is": previously
+   * `home` had no keyword table entry at all and fell straight to the zone pool (spec/016 §…),
+   * which is why every NPC's "night" segment landed on an arbitrary shared point instead of a
+   * personal one. Absent/unmatched → falls through unchanged to the existing zone fallback
+   * (backward compatible with worlds/profiles that don't set this field).
+   */
+  homePointId?: string | null;
+  /**
+   * WX-LOC-REQ-003 — the NPC's own workplace mainAreaPoint id (from CharacterProfile.workPointId,
+   * spec/025). Takes priority over the existing `anchorPointId` short-circuit for "work" (an
+   * explicit profile-level workplace assignment is more authoritative than a transient runtime
+   * anchor). Absent/unmatched → falls through to `anchorPointId`, then to the existing name/zone
+   * logic, unchanged.
+   */
+  workPointId?: string | null;
 }
 
 /**
@@ -125,11 +143,34 @@ export function makePlaceResolver(world: WorldFacade, ctx: NpcResolveContext): P
   function resolveWithGraph(kind: PlaceKind, seed: number): ResolvedPlace | null {
     if (allPoints.length === 0) return null;
 
-    // "work" prefers the NPC's anchor point if it has one (their workplace is fixed).
+    // WX-LOC-REQ-003 — "work" prefers the NPC's own profile-level workPointId FIRST (more
+    // authoritative than the transient anchorPointId below): an explicit occupation assignment
+    // shouldn't be overridden by whatever point the NPC happens to be standing on right now.
+    if (kind === "work" && ctx.workPointId) {
+      const own = allPoints.find((p) => p.id === ctx.workPointId);
+      if (own) {
+        return { location: world.mainLocationId, pointId: own.id, x: own.x, y: own.y };
+      }
+    }
+
+    // "work" falls back to the NPC's anchor point if it has one (their workplace is fixed).
+    // Unchanged from spec/016 — this is the pre-existing behaviour for profiles without a
+    // workPointId (backward compatible).
     if (kind === "work" && ctx.anchorPointId) {
       const anchor = allPoints.find((p) => p.id === ctx.anchorPointId);
       if (anchor) {
         return { location: world.mainLocationId, pointId: anchor.id, x: anchor.x, y: anchor.y };
+      }
+    }
+
+    // WX-LOC-REQ-003 — "home" short-circuits to the NPC's own homePointId when present. Unlike
+    // "work", "home" previously had NO personalisation hook at all (no keyword table entry,
+    // straight to the zone pool) — this is the core fix for NPCs having no real home to go to at
+    // night. Absent/unmatched homePointId falls through unchanged to the zone fallback below.
+    if (kind === "home" && ctx.homePointId) {
+      const own = allPoints.find((p) => p.id === ctx.homePointId);
+      if (own) {
+        return { location: world.mainLocationId, pointId: own.id, x: own.x, y: own.y };
       }
     }
 

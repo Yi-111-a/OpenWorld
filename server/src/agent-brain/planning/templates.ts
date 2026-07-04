@@ -33,6 +33,21 @@
 
 import { PERIODS, type DailyTemplate, type Period, type TemplateItem } from "./types.js";
 import { mulberry32 } from "./seed.js";
+import { shouldConverge } from "./convergence.js";
+
+/**
+ * WX-LOC-REQ-004 (spec/025 §4) — the buckets whose evening/midday "convergence window" segments
+ * are eligible for the probabilistic narrowing below. bartender/vendor are EXCLUDED: their own
+ * evening/midday IS their own workplace already (spec/019's existing design — folding them into
+ * the "go socialise" pattern would erase their profession), so `shouldConverge` never applies to
+ * them; their template segments are returned completely untouched (WX-LOC-AC-004.3).
+ */
+const CONVERGENCE_ELIGIBLE_BUCKETS: ReadonlySet<RoleBucket> = new Set([
+  "foreman",
+  "mechanic",
+  "boatman",
+  "generic",
+]);
 
 /** A role bucket identifier. */
 export type RoleBucket =
@@ -166,4 +181,84 @@ export function buildDailyTemplate(role: string | undefined | null, seed: number
   });
 
   return { roleBucket: bucket, items };
+}
+
+/**
+ * WX-LOC-REQ-007 (spec/025 §7) — away-from-home override: when an NPC's daily plan is being
+ * rebuilt while it is NOT on its own home map (evening convergence travel landed it elsewhere),
+ * its evening segment becomes a generic PUBLIC socialising stop ("出门在外找个热闹地方坐坐")
+ * instead of its occupation template. Rationale (真机 finding): a stranded vendor's evening
+ * `work/open_shop` segment semantic-matched the DESTINATION map's work-keyword building — 苏姐
+ * ended up "tending" 铁锤's shipyard 500px away from everyone, so the travel produced zero
+ * social contact. You travelled to socialise; away from home, evening = the local public anchor
+ * (酒吧/茶室/桥头 keyword pool), which is exactly where the destination's residents converge.
+ * Other segments are untouched (morning triggers the return trip before they matter,
+ * WX-LOC-REQ-007's planFollowMove wiring). Pure; never mutates the input.
+ */
+export function applyAwayFromHomeOverride(template: DailyTemplate): DailyTemplate {
+  const items = template.items.map((it) => {
+    if (it.period === "evening") {
+      return {
+        ...it,
+        placeKind: "public" as const,
+        activityTag: "socialize" as const,
+        wander: false,
+        plan: "出门在外，找个热闹地方坐坐",
+        motivation: "人生地不熟，去人多的地方凑凑热闹",
+      };
+    }
+    return { ...it };
+  });
+  return { roleBucket: template.roleBucket, items };
+}
+
+/**
+ * WX-LOC-REQ-004 (spec/025 §4) — narrow the spec/019 convergence window: for the four
+ * "convergence-eligible" buckets (foreman/mechanic/boatman/generic — see
+ * CONVERGENCE_ELIGIBLE_BUCKETS), on days `shouldConverge(...)` is false, rewrite:
+ *   - the midday segment (was placeKind "market") → placeKind "work", activityTag "work"
+ *     (stay at their own workplace instead of the market run);
+ *   - the evening segment (was placeKind "public") → placeKind "home", activityTag "rest"
+ *     (go home instead of the bar).
+ * bartender/vendor are NEVER touched (their own midday/evening segments were never "market"/
+ * "public" convergence stops to begin with — WX-LOC-AC-004.3). Days where shouldConverge is TRUE
+ * are returned byte-identical to the input template (spec/019 behaviour preserved,
+ * WX-LOC-AC-004.2). Pure; never mutates the input template. Returns a new DailyTemplate.
+ */
+export function applyConvergenceNarrowing(
+  template: DailyTemplate,
+  characterId: string,
+  gameDay: number,
+  worldSeed: number | string,
+): DailyTemplate {
+  const bucket = template.roleBucket as RoleBucket;
+  if (!CONVERGENCE_ELIGIBLE_BUCKETS.has(bucket)) {
+    return { roleBucket: template.roleBucket, items: template.items.map((it) => ({ ...it })) };
+  }
+
+  const converges = shouldConverge(characterId, gameDay, worldSeed);
+  const items = template.items.map((it) => {
+    if (!converges && it.period === "midday" && it.placeKind === "market") {
+      return {
+        ...it,
+        placeKind: "work" as const,
+        activityTag: "work" as const,
+        plan: "在自己的活计上多守一会儿",
+        motivation: "今天不去凑市场的热闹，先把手头的事办好",
+      };
+    }
+    if (!converges && it.period === "evening" && it.placeKind === "public") {
+      return {
+        ...it,
+        placeKind: "home" as const,
+        activityTag: "rest" as const,
+        wander: false,
+        plan: "收工回家歇着",
+        motivation: "今天不去酒吧凑热闹，早点回去歇着",
+      };
+    }
+    return { ...it };
+  });
+
+  return { roleBucket: template.roleBucket, items };
 }

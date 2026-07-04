@@ -18,6 +18,8 @@
 ## 世界背景
 {{worldSocialContext}}
 
+{{worldviewCard}}
+
 ## 已知实体（当前世界中存在的实体）
 已知角色：
 {{knownCharacters}}
@@ -29,6 +31,7 @@
 - 地点：{{location}}
 - 时间：第{{day}}天 {{timeString}}
 {{sceneEndingHint}}
+{{locationLine}}
 - 已进行轮数：{{currentTurnCount}}
 
 ## 已有对话（双方都听得到，是共享的）
@@ -49,6 +52,8 @@
 
 ## 双方的标志性（仅当角色有明确原型时才看这一段）
 {{iconicCuesBlock}}
+
+{{personaCardBlock}}
 
 ## 内心 OS（可选字段 `innerMonologue`）
 - 约 80%-85% 的回合请**留空**；只有真有清晰潜台词/情绪转折时才写一句（第一人称，≤30字）。

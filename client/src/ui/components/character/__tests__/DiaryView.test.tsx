@@ -82,4 +82,34 @@ describe("DiaryView", () => {
     );
     await waitFor(() => expect(screen.getByTestId("diary-error")).toBeInTheDocument());
   });
+
+  // WX-UX-REQ-010（WX-UX-AC-010d）/ WX-UX-TEST-010 —— DiaryView 挂载于人物详情面板
+  // 「日记」tab，宿主背景默认是羊皮纸浅色底（PixelPanel variant="paper"），正文/
+  // 日期/翻页按钮文字须为深色系（相对亮度 < 0.35，disabled 态放宽到 < 0.55）。
+  it("正文、当前日期文字为深色系（WX-UX-REQ-010）", async () => {
+    const { container } = setup(2);
+    await waitFor(() => expect(screen.getByTestId("diary-text")).toBeInTheDocument());
+
+    const relLum = (hex: string) => {
+      const clean = hex.replace("#", "");
+      const r = parseInt(clean.slice(0, 2), 16) / 255;
+      const g = parseInt(clean.slice(2, 4), 16) / 255;
+      const b = parseInt(clean.slice(4, 6), 16) / 255;
+      const f = (c: number) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const isDark = (color: string, threshold = 0.35) => {
+      const m = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      const hex = m
+        ? `#${[m[1], m[2], m[3]].map((v) => Number(v).toString(16).padStart(2, "0")).join("")}`
+        : color;
+      return relLum(hex) < threshold;
+    };
+
+    expect(isDark(getComputedStyle(screen.getByTestId("diary-text")).color)).toBe(true);
+    expect(isDark(getComputedStyle(screen.getByTestId("diary-day")).color)).toBe(true);
+    expect(isDark(getComputedStyle(screen.getByTestId("diary-prev")).color, 0.55)).toBe(true);
+    expect(isDark(getComputedStyle(screen.getByTestId("diary-next")).color, 0.55)).toBe(true);
+    expect(container).toBeTruthy();
+  });
 });

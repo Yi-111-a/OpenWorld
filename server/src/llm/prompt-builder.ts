@@ -8,11 +8,22 @@ import type {
   CharacterState,
   GameTime,
   Perception,
+  PersonaCard,
 } from "../types/index.js";
 
 export interface Message {
   role: "system" | "user" | "assistant";
   content: string;
+}
+
+/**
+ * WX-FLAVOR-REQ-003 — 地点卡：由（未来接线的）地点系统 provider 产出，供对话 prompt 注入
+ * 一行"你现在在【name】——purpose"。`null` = provider 判断当前无卡可用（不注入任何行）。
+ */
+export interface LocationCard {
+  name: string;
+  purpose: string;
+  owner?: string;
 }
 
 const TEMPLATE_NAMES = [
@@ -36,6 +47,19 @@ const ENGLISH_LANG_HINT =
 export class PromptBuilder {
   private contentLanguage: "zh" | "en" = "zh";
 
+  /**
+   * WX-FLAVOR-REQ-001 — 世界观来源（worldSocialContext/worldDescription/originalPrompt），
+   * 由 `app-context.ts` 在构造世界时注入（镜像 `setContentLanguage` 的接线方式），使
+   * `buildDiaryMessages`/`buildReflectionMessages` 等不接受显式 `worldSocialContext` 参数的
+   * 调用方也能拿到世界观卡，而不必改动 `simulation-engine.ts`（禁区）。未调用
+   * `setWorldviewSource` 时三者均为空 → `buildWorldviewCard` 返回空字符串，现状行为不变。
+   */
+  private worldviewSource: {
+    worldSocialContext?: string;
+    worldDescription?: string;
+    originalPrompt?: string;
+  } = {};
+
   initialize(): void {
     for (const name of TEMPLATE_NAMES) {
       loadPromptTemplate(name);
@@ -45,6 +69,26 @@ export class PromptBuilder {
 
   setContentLanguage(lang: "zh" | "en"): void {
     this.contentLanguage = lang;
+  }
+
+  setWorldviewSource(source: {
+    worldSocialContext?: string;
+    worldDescription?: string;
+    originalPrompt?: string;
+  }): void {
+    this.worldviewSource = source;
+  }
+
+  private resolveWorldviewCard(explicit?: {
+    worldSocialContext?: string;
+    worldDescription?: string;
+    originalPrompt?: string;
+  }): string {
+    return buildWorldviewCard({
+      worldSocialContext: explicit?.worldSocialContext ?? this.worldviewSource.worldSocialContext,
+      worldDescription: explicit?.worldDescription ?? this.worldviewSource.worldDescription,
+      originalPrompt: explicit?.originalPrompt ?? this.worldviewSource.originalPrompt,
+    });
   }
 
   build(templateName: string, variables: Record<string, string>): string {
@@ -67,6 +111,8 @@ export class PromptBuilder {
     actionMenu: string;
     currentFocus?: string;
     worldSocialContext?: string;
+    worldDescription?: string;
+    originalPrompt?: string;
   }): Message[] {
     const { profile, state, gameTime, perception } = params;
 
@@ -91,10 +137,12 @@ export class PromptBuilder {
       emotionLabel,
       currentFocus: params.currentFocus || "",
       worldSocialContext: formatWorldSocialContext(params.worldSocialContext),
+      worldviewCard: this.resolveWorldviewCard(params),
       perceptionText,
       relevantMemories: params.relevantMemories || "（无相关记忆）",
       actionMenu: params.actionMenu,
       iconicCuesBlock: formatIconicCuesBlock(profile),
+      personaCardBlock: formatPersonaCardBlock(profile.personaCard),
     });
 
     return [{ role: "user", content }];
@@ -111,6 +159,8 @@ export class PromptBuilder {
     initiatorMotivation: string;
     gameTime: GameTime;
     worldSocialContext?: string;
+    worldDescription?: string;
+    originalPrompt?: string;
   }): Message[] {
     const { participants, location, initiatorId, gameTime } = params;
 
@@ -140,6 +190,7 @@ export class PromptBuilder {
       memoriesBaboutA: b.memoriesAboutOther || "（无）",
 
       worldSocialContext: formatWorldSocialContext(params.worldSocialContext),
+      worldviewCard: this.resolveWorldviewCard(params),
       location,
       day: String(gameTime.day),
       timeString,
@@ -164,8 +215,11 @@ export class PromptBuilder {
     hearsayA?: string;
     hearsayB?: string;
     worldSocialContext?: string;
+    worldDescription?: string;
+    originalPrompt?: string;
     knownCharacters?: string;
     knownLocations?: string;
+    locationCard?: LocationCard;
   }): Message[] {
     const { participants, location, initiatorId, gameTime } = params;
 
@@ -202,6 +256,7 @@ export class PromptBuilder {
       hearsayB: params.hearsayB || "（无）",
 
       worldSocialContext: formatWorldSocialContext(params.worldSocialContext),
+      worldviewCard: this.resolveWorldviewCard(params),
       location,
       day: String(gameTime.day),
       timeString,
@@ -213,6 +268,8 @@ export class PromptBuilder {
       knownCharacters: params.knownCharacters || "（无）",
       knownLocations: params.knownLocations || "（无）",
       iconicCuesBlock: formatIconicCuesBlockForPair(a.profile, b.profile),
+      personaCardBlock: formatPersonaCardBlockForPair(a.profile, b.profile),
+      locationLine: formatLocationLine(params.locationCard),
     });
 
     return [{ role: "user", content }];
@@ -236,8 +293,11 @@ export class PromptBuilder {
     sharedTranscript: { speaker: string; content: string }[];
     totalTurns: number;
     worldSocialContext?: string;
+    worldDescription?: string;
+    originalPrompt?: string;
     knownCharacters?: string;
     knownLocations?: string;
+    locationCard?: LocationCard;
   }): Message[] {
     const { speaker, other, gameTime } = params;
     const timeString = tickToSceneTimeWithPeriod(gameTime.tick);
@@ -261,6 +321,7 @@ export class PromptBuilder {
       otherRole: other.profile.role,
 
       worldSocialContext: formatWorldSocialContext(params.worldSocialContext),
+      worldviewCard: this.resolveWorldviewCard(params),
       location: params.location,
       day: String(gameTime.day),
       timeString,
@@ -270,6 +331,8 @@ export class PromptBuilder {
       knownCharacters: params.knownCharacters || "（无）",
       knownLocations: params.knownLocations || "（无）",
       iconicCuesBlock: formatIconicCuesBlockForPair(speaker.profile, other.profile),
+      personaCardBlock: formatPersonaCardBlockForPair(speaker.profile, other.profile),
+      locationLine: formatLocationLine(params.locationCard),
     });
 
     return [{ role: "user", content }];
@@ -288,6 +351,8 @@ export class PromptBuilder {
     transcript: { speaker: string; content: string }[];
     endReason?: string;
     worldSocialContext?: string;
+    worldDescription?: string;
+    originalPrompt?: string;
   }): Message[] {
     const { participants, location, initiatorId, gameTime } = params;
 
@@ -301,6 +366,7 @@ export class PromptBuilder {
       nameB: b.profile.name,
       idB: b.profile.id,
       worldSocialContext: formatWorldSocialContext(params.worldSocialContext),
+      worldviewCard: this.resolveWorldviewCard(params),
       location,
       day: String(gameTime.day),
       timeString,
@@ -316,6 +382,9 @@ export class PromptBuilder {
     profile: CharacterProfile;
     todayMemories: string;
     gameDay: number;
+    worldSocialContext?: string;
+    worldDescription?: string;
+    originalPrompt?: string;
   }): Message[] {
     const { profile, gameDay } = params;
 
@@ -325,6 +394,8 @@ export class PromptBuilder {
       speakingStyle: profile.speakingStyle,
       day: String(gameDay),
       todayMemories: params.todayMemories || "（今天没什么特别的事）",
+      worldviewCard: this.resolveWorldviewCard(params),
+      personaCardBlock: formatPersonaCardBlock(profile.personaCard),
     });
 
     return [{ role: "user", content }];
@@ -415,6 +486,9 @@ export class PromptBuilder {
     profile: CharacterProfile;
     gameDay: number;
     recentMemories: string;
+    worldSocialContext?: string;
+    worldDescription?: string;
+    originalPrompt?: string;
   }): Message[] {
     const { profile, gameDay } = params;
 
@@ -423,6 +497,7 @@ export class PromptBuilder {
       role: profile.role,
       day: String(gameDay),
       recentMemories: params.recentMemories || "（今天没什么特别的事）",
+      worldviewCard: this.resolveWorldviewCard(params),
     });
 
     return [{ role: "user", content }];
@@ -509,6 +584,98 @@ function formatWorldSocialContext(context?: string): string {
   const trimmed = typeof context === "string" ? context.trim() : "";
   if (trimmed) return trimmed;
   return "这是一个有自身日常秩序的小世界。让背景只作为处事底色，别机械复述设定。";
+}
+
+/**
+ * WX-FLAVOR-REQ-001 — 世界观卡：世界描述文本 + 通用的「时代一致性」硬性约束。
+ *
+ * 来源优先级：worldSocialContext > worldDescription > originalPrompt。三者皆空/空白 →
+ * 返回空字符串（整段省略，不注入任何标题/约束句）。约束句本身完全通用，不含任何世界
+ * 专有名词，可套用到任意世界设定。
+ */
+export function buildWorldviewCard(params: {
+  worldSocialContext?: string;
+  worldDescription?: string;
+  originalPrompt?: string;
+}): string {
+  const text =
+    firstNonEmpty(params.worldSocialContext) ??
+    firstNonEmpty(params.worldDescription) ??
+    firstNonEmpty(params.originalPrompt);
+
+  if (!text) return "";
+
+  return [
+    "## 世界观",
+    text,
+    "",
+    "台词与内心活动必须符合这个世界的时代/科技/社会语感，不要出现与设定明显不符的元素（例如错误时代的称谓、食物、器物、机构）。",
+  ].join("\n");
+}
+
+function firstNonEmpty(value?: string): string | undefined {
+  const trimmed = typeof value === "string" ? value.trim() : "";
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+/**
+ * WX-FLAVOR-REQ-002 — 人设卡补充小节：仅当 profile 携带 personaCard（来自 personas.json）
+ * 时才输出「口头禅/关切/时代特质」小节；缺失时返回空字符串（不注入任何标题）。
+ * speakingStyle 本身已在 config-loader 归一化阶段被 personaCard 覆盖，此处只渲染补充字段。
+ */
+function formatPersonaCardBlock(card?: PersonaCard): string {
+  if (!card) return "";
+  const lines: string[] = [];
+  if (card.catchphrases && card.catchphrases.length > 0) {
+    lines.push(`- 口头禅：${card.catchphrases.join(" / ")}`);
+  }
+  if (card.concerns && card.concerns.length > 0) {
+    lines.push(`- 眼下关切：${card.concerns.join("；")}`);
+  }
+  if (card.cyberpunkTraits && card.cyberpunkTraits.trim()) {
+    lines.push(`- 时代特质：${card.cyberpunkTraits.trim()}`);
+  }
+  if (lines.length === 0) return "";
+  return ["## 人设补充", ...lines].join("\n");
+}
+
+/**
+ * WX-FLAVOR-REQ-002 — 双人对话场景的人设补充小节：每方各自的 personaCard（若有）分别渲染，
+ * 都没有则返回空字符串。
+ */
+function formatPersonaCardBlockForPair(a: CharacterProfile, b: CharacterProfile): string {
+  const blockA = formatPersonaCardBodyLines(a.personaCard);
+  const blockB = formatPersonaCardBodyLines(b.personaCard);
+  if (blockA.length === 0 && blockB.length === 0) return "";
+  const sections: string[] = [];
+  if (blockA.length > 0) sections.push(`### ${a.name}\n${blockA.join("\n")}`);
+  if (blockB.length > 0) sections.push(`### ${b.name}\n${blockB.join("\n")}`);
+  return ["## 人设补充", ...sections].join("\n\n");
+}
+
+function formatPersonaCardBodyLines(card?: PersonaCard): string[] {
+  if (!card) return [];
+  const lines: string[] = [];
+  if (card.catchphrases && card.catchphrases.length > 0) {
+    lines.push(`- 口头禅：${card.catchphrases.join(" / ")}`);
+  }
+  if (card.concerns && card.concerns.length > 0) {
+    lines.push(`- 眼下关切：${card.concerns.join("；")}`);
+  }
+  if (card.cyberpunkTraits && card.cyberpunkTraits.trim()) {
+    lines.push(`- 时代特质：${card.cyberpunkTraits.trim()}`);
+  }
+  return lines;
+}
+
+/**
+ * WX-FLAVOR-REQ-003 — 地点卡渲染成对话 prompt 的一行提示。`undefined`/`null` → 空字符串
+ * （不注入任何行，也不留孤立占位符残留）。
+ */
+function formatLocationLine(card?: LocationCard | null): string {
+  if (!card) return "";
+  const ownerSuffix = card.owner ? `，由${card.owner}打理` : "";
+  return `你现在在【${card.name}】——${card.purpose}${ownerSuffix}`;
 }
 
 function formatIconicCuesBlock(profile: CharacterProfile): string {

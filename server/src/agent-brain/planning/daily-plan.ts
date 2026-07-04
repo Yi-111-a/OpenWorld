@@ -118,6 +118,10 @@ export async function generateDailyPlan(params: {
   survival?: SurvivalSnapshot | null;
   /** Omit → offline template only. Present → one personalisation call (env-gated by caller). */
   client?: DailyPlanClient;
+  /** WX-LOC-REQ-004 (spec/025 §4) — see planner.buildPlan's worldSeed param. Omit → uses `seed`. */
+  worldSeed?: number | string;
+  /** WX-LOC-REQ-007 (spec/025 §7) — see planner.buildPlan's awayFromHome param. Omit → false. */
+  awayFromHome?: boolean;
 }): Promise<{ result: PlanResult; plan: DailyPlan }> {
   const base = buildPlan({
     characterId: params.characterId,
@@ -126,6 +130,8 @@ export async function generateDailyPlan(params: {
     seed: params.seed,
     resolver: params.resolver,
     survival: params.survival ?? null,
+    worldSeed: params.worldSeed,
+    awayFromHome: params.awayFromHome,
   });
 
   if (!params.client) {

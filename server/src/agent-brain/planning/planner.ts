@@ -26,7 +26,11 @@ import {
   type SurvivalSnapshot,
   type TemplateItem,
 } from "./types.js";
-import { buildDailyTemplate } from "./templates.js";
+import {
+  buildDailyTemplate,
+  applyConvergenceNarrowing,
+  applyAwayFromHomeOverride,
+} from "./templates.js";
 import { periodIndex } from "./period.js";
 import { LOW_GOLD_THRESHOLD, LOW_STAMINA_THRESHOLD } from "./survival-constants.js";
 import { mulberry32 } from "./seed.js";
@@ -149,9 +153,28 @@ export function buildPlan(params: {
   seed: number;
   resolver: PlaceResolver;
   survival?: SurvivalSnapshot | null;
+  /**
+   * WX-LOC-REQ-004 (spec/025 §4) — stable per-world seed used ONLY for the convergence-window
+   * probability decision (kept separate from the per-day `seed` so narrowing the window doesn't
+   * couple to wander-destination reproducibility). Omit → defaults to `seed` (harmless: still
+   * deterministic, just shares entropy with the rest of the day's resolution — acceptable for
+   * callers that don't care to keep them independent, e.g. direct unit tests).
+   */
+  worldSeed?: number | string;
+  /**
+   * WX-LOC-REQ-007 (spec/025 §7) — set true when this plan is being built while the NPC is OFF
+   * its own home map (evening convergence travel). Applies applyAwayFromHomeOverride (evening →
+   * public/socialize) AFTER the convergence narrowing, so a traveller socialises at the
+   * destination's public anchor instead of "working" at whatever building semantic-matches its
+   * occupation on the wrong map. Omit/false → behaviour unchanged.
+   */
+  awayFromHome?: boolean;
 }): PlanResult {
   const { characterId, role, gameDay, seed, resolver, survival } = params;
-  const template = buildDailyTemplate(role, seed);
+  const worldSeed = params.worldSeed ?? seed;
+  const rawTemplate = buildDailyTemplate(role, seed);
+  let template = applyConvergenceNarrowing(rawTemplate, characterId, gameDay, worldSeed);
+  if (params.awayFromHome) template = applyAwayFromHomeOverride(template);
   let segments = resolveSegments(template, resolver, seed);
   segments = applySurvival(segments, survival ?? null, resolver, seed);
   return {

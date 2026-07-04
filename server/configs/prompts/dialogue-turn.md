@@ -22,6 +22,8 @@
 ## 世界背景
 {{worldSocialContext}}
 
+{{worldviewCard}}
+
 ## 已知实体（当前世界中存在的实体）
 已知角色：
 {{knownCharacters}}
@@ -33,6 +35,7 @@
 - 地点：{{location}}
 - 时间：第{{day}}天 {{timeString}}
 {{sceneEndingHint}}
+{{locationLine}}
 - 当前指定发言者：{{nextSpeakerName}}（{{nextSpeakerId}}）
 - 已进行轮数：{{currentTurnCount}}
 
@@ -68,6 +71,8 @@
 
 ## 双方的标志性（仅当角色有明确原型时才看这一段）
 {{iconicCuesBlock}}
+
+{{personaCardBlock}}
 
 ## 克制原则
 上面的"标志性"是角色的底色，不是每句台词的主题。让角色 90% 的回合像普通人一样聊天（寒暄、应答、简单交流），只有在**话题真的戳到软肋 / 触发点，或者对方的话激起了对方独有的反应模式**时，标志性的一面才短暂地浮上来——一两句、一个小动作、一个口头禅就够了。过度依赖"标志性"会让人物变成台本。如果上面显示"（无）"，就按照普通角色处理。

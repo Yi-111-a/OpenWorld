@@ -1,5 +1,5 @@
 import type { LLMClient } from "../llm/llm-client.js";
-import type { PromptBuilder } from "../llm/prompt-builder.js";
+import type { PromptBuilder, LocationCard } from "../llm/prompt-builder.js";
 import {
   DialogueFinalizeSchema,
   DialogueTurnSchema,
@@ -15,6 +15,16 @@ import type {
 import type { MemoryEntry } from "../types/character.js";
 import { relativeTimeLabel } from "../utils/time-helpers.js";
 import { getWorldDir } from "../utils/config-loader.js";
+import { getCharacterPosition } from "../store/character-state-store.js";
+
+/** 只读取角色权威像素位置；查询失败（如极早期无表）一律回 null，绝不破坏对话流程。 */
+function safeCharacterPosition(characterId: string): { x: number; y: number } | null {
+  try {
+    return getCharacterPosition(characterId);
+  } catch {
+    return null;
+  }
+}
 import {
   formatHearsayContent,
   runDeterministicGossipExchange,
@@ -23,12 +33,31 @@ import {
   shouldForceWindDown,
 } from "../agent-brain/memory/gossip.js";
 
+/**
+ * WX-FLAVOR-REQ-003 — 地点系统接缝：可选 provider，由主控在真正接线地点系统时注入。
+ * 不传 = 现状（不注入任何地点行）。故意不 import `core/locations.ts`（另一代理并行开发中），
+ * 完全通过参数解耦，避免跨模块编译期依赖。
+ *
+ * 当前调用点暂无独立 x/y 坐标字段（`CharacterState` 只有 `location` 字符串），因此
+ * `buildDialogueContext` 暂以 `0, 0` 占位调用；真实坐标接线由拿到地点系统真实签名的主控完成。
+ */
+export type LocationCardProvider = (
+  mapId: string | null | undefined,
+  x: number,
+  y: number,
+) => LocationCard | null;
+
+export interface DialogueGeneratorDeps {
+  locationCardProvider?: LocationCardProvider;
+}
+
 export class DialogueGenerator {
   constructor(
     private llmClient: LLMClient,
     private promptBuilder: PromptBuilder,
     private characterManager: CharacterManager,
     private worldManager: WorldManager,
+    private deps?: DialogueGeneratorDeps,
   ) {}
 
   async generateNextTurn(params: {
@@ -56,8 +85,11 @@ export class DialogueGenerator {
             hearsayA: context.hearsayA,
             hearsayB: context.hearsayB,
             worldSocialContext: this.worldManager.getWorldSocialContext(),
+            worldDescription: this.worldManager.getWorldDescription(),
+            originalPrompt: this.worldManager.getOriginalPrompt(),
             knownCharacters: this.formatKnownCharacters(),
             knownLocations: this.formatKnownLocations(),
+            locationCard: context.locationCard ?? undefined,
           });
 
       const result = await this.llmClient.call({
@@ -142,6 +174,8 @@ export class DialogueGenerator {
         transcript: session.transcript,
         endReason: session.endReason,
         worldSocialContext: this.worldManager.getWorldSocialContext(),
+        worldDescription: this.worldManager.getWorldDescription(),
+        originalPrompt: this.worldManager.getOriginalPrompt(),
       });
 
       const result = await this.llmClient.call({
@@ -210,8 +244,11 @@ export class DialogueGenerator {
       sharedTranscript: session.transcript,
       totalTurns: session.totalTurns,
       worldSocialContext: this.worldManager.getWorldSocialContext(),
+      worldDescription: this.worldManager.getWorldDescription(),
+      originalPrompt: this.worldManager.getOriginalPrompt(),
       knownCharacters: this.formatKnownCharacters(),
       knownLocations: this.formatKnownLocations(),
+      locationCard: context.locationCard ?? undefined,
     });
   }
 
@@ -250,6 +287,14 @@ export class DialogueGenerator {
     const location = this.worldManager.getLocation(stateA.location);
     const locationName = location?.name ?? stateA.location;
 
+    // WX-FLAVOR-REQ-003 × WX-LOC-REQ-002 — 地点卡钩子：有 provider 才调用，否则 locationCard
+    // 恒为 null（不注入任何地点行，现状行为不变）。坐标取发起者的权威像素位置（character_states
+    // 的 x/y，多图世界持久有值）；无位置记录 → 传 (0,0)，provider 半径匹配自然落空。
+    const posA = safeCharacterPosition(initiatorId);
+    const locationCard = this.deps?.locationCardProvider
+      ? this.deps.locationCardProvider(stateA.mapId, posA?.x ?? 0, posA?.y ?? 0)
+      : null;
+
     // WX-GOSSIP-REQ-003：hearsay 注入 prompt 前统一过一遍"听说/据说"前缀（幂等，已带前缀不重复）。
     const hearsayA = this.characterManager.memoryManager
       .getRecentHearsay(initiatorId, gameTime.day)
@@ -268,6 +313,7 @@ export class DialogueGenerator {
       stateA,
       stateB,
       locationName,
+      locationCard,
       hearsayA,
       hearsayB,
       participants: [

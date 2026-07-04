@@ -17,6 +17,21 @@ import {
 } from "../utils/event-format";
 import { DiaryView } from "../components/character/DiaryView";
 
+// WX-UX-REQ-010：本面板现由两个宿主复用——旧版 HUD 的 SidePanel（深色背景）与
+// 新版 HUD 默认路径 CharacterProfileAdapter → PixelModal → PixelPanel
+// variant="paper"（羊皮纸浅色背景，client/src/ui/styles/tokens.css 的
+// --wx-color-paper-100/200）。历史遗留的白/浅灰内联字色只适配深色宿主，在浅色
+// 羊皮纸底上对比度不足。这里定义一套局部深色调色板（不改全局 token、不改
+// PixelPanel/SidePanel），仅用于本文件与 DiaryView 内的文字，保证新版 HUD 默认
+// 路径可读。数值参考 tokens.css 的 --wx-color-ink-900 (#271c12) 系列但略调浅以
+// 兼顾行内层级区分。
+const DETAIL_INK_PRIMARY = "#3a2f1b"; // 主文（标题、正文、值）
+const DETAIL_INK_SECONDARY = "#6b5b3f"; // 次级文字（说明、时间戳、占位）
+const DETAIL_INK_MUTED = "#8a7a5c"; // 更弱的次级（disabled 态、极弱提示）
+const DETAIL_ACCENT_SPEAKER = "#1f4e8c"; // 说话人名强调色（深蓝，替代原浅蓝 #74b9ff）
+const DETAIL_ACCENT_SUCCESS = "#1e6b4f"; // 保存成功提示（深绿，替代原 #8df3cf）
+const DETAIL_ACCENT_ERROR = "#9b2c2c"; // 保存失败提示（深红，替代原 #ffb0b0）
+
 type Tab = "history" | "memory" | "diary";
 type DialogueTurnRecord = {
   kind: "dialogue_turn";
@@ -137,9 +152,9 @@ export function CharacterDetail({
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0, borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: 10 }}>
+    <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0, borderTop: "1px solid rgba(58,47,27,0.14)", paddingTop: 10 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexShrink: 0 }}>
-        <span style={{ fontSize: 18, fontWeight: 700, color: "#fff" }}>
+        <span style={{ fontSize: 18, fontWeight: 700, color: DETAIL_INK_PRIMARY }}>
           {profile.name}
         </span>
         <button
@@ -149,7 +164,7 @@ export function CharacterDetail({
             border: isFollowing
               ? "1px solid rgba(116,185,255,0.45)"
               : "1px solid rgba(255,255,255,0.2)",
-            color: isFollowing ? "#dff3ff" : "#e0e0e0",
+            color: isFollowing ? "#0a3d62" : DETAIL_INK_PRIMARY,
             borderRadius: 4,
             padding: "2px 8px",
             cursor: "pointer",
@@ -162,14 +177,14 @@ export function CharacterDetail({
       </div>
 
       {(profile.role || profile.coreMotivation) && (
-        <div style={{ fontSize: 11, color: "rgba(255,255,255,0.55)", marginBottom: 4, lineHeight: 1.55, flexShrink: 0 }}>
-          {profile.role && <span style={{ color: "rgba(255,255,255,0.7)", fontWeight: 600 }}>{profile.role}</span>}
-          {profile.role && profile.coreMotivation && <span style={{ margin: "0 5px", opacity: 0.4 }}>·</span>}
+        <div style={{ fontSize: 11, color: DETAIL_INK_SECONDARY, marginBottom: 4, lineHeight: 1.55, flexShrink: 0 }}>
+          {profile.role && <span style={{ color: DETAIL_INK_PRIMARY, fontWeight: 600 }}>{profile.role}</span>}
+          {profile.role && profile.coreMotivation && <span style={{ margin: "0 5px", opacity: 0.6 }}>·</span>}
           {profile.coreMotivation && <span>{profile.coreMotivation}</span>}
         </div>
       )}
 
-      <div style={{ fontSize: 11, color: "#aaa", marginBottom: 8, lineHeight: 1.6, flexShrink: 0 }}>
+      <div style={{ fontSize: 11, color: DETAIL_INK_SECONDARY, marginBottom: 8, lineHeight: 1.6, flexShrink: 0 }}>
         <div>
           {t("charDetail.location")}: {locationNames[state.location] || state.location} · {t("charDetail.emotion")}: {emotionLabel}
           {state.currentAction ? ` · ${t("charDetail.action")}: ${state.currentActionLabel || formatActionName(state.currentAction)}` : ""}
@@ -177,7 +192,7 @@ export function CharacterDetail({
       </div>
 
       {editFlash && !editing && (
-        <div style={{ fontSize: 11, color: "#8df3cf", marginBottom: 6, flexShrink: 0 }}>{editFlash}</div>
+        <div style={{ fontSize: 11, color: DETAIL_ACCENT_SUCCESS, marginBottom: 6, flexShrink: 0 }}>{editFlash}</div>
       )}
 
       {editing && (
@@ -195,16 +210,18 @@ export function CharacterDetail({
         {(["history", "memory", "diary"] as Tab[]).map((tabT) => (
           <button
             key={tabT}
+            data-testid={`char-detail-tab-${tabT}`}
             onClick={() => setTab(tabT)}
             style={{
               flex: 1,
-              background: tab === tabT ? "rgba(255,255,255,0.15)" : "rgba(255,255,255,0.05)",
+              background: tab === tabT ? "rgba(58,47,27,0.16)" : "rgba(58,47,27,0.06)",
               border: "none",
-              color: tab === tabT ? "#fff" : "#888",
+              color: tab === tabT ? DETAIL_INK_PRIMARY : DETAIL_INK_SECONDARY,
               borderRadius: 4,
               padding: "4px 0",
               cursor: "pointer",
               fontSize: 11,
+              fontWeight: tab === tabT ? 700 : 400,
             }}
           >
             {{ history: t("charDetail.tabHistory"), memory: t("charDetail.tabMemory"), diary: t("charDetail.tabDiary") }[tabT]}
@@ -212,14 +229,14 @@ export function CharacterDetail({
         ))}
       </div>
 
-      <div className="custom-scrollbar" style={{ flex: 1, minHeight: 320, overflowY: "auto", fontSize: 11, color: "#ccc", paddingRight: 4 }}>
+      <div className="custom-scrollbar" style={{ flex: 1, minHeight: 320, overflowY: "auto", fontSize: 11, color: DETAIL_INK_PRIMARY, paddingRight: 4 }}>
         {tab === "history" &&
           mergedHistory.map((record, i) => (
             <div
               key={record.key || i}
               style={{
                 padding: "6px 0",
-                borderBottom: "1px solid rgba(255,255,255,0.05)",
+                borderBottom: "1px solid rgba(58,47,27,0.12)",
               }}
             >
               <div
@@ -231,7 +248,7 @@ export function CharacterDetail({
                   marginBottom: 4,
                 }}
               >
-                <span style={{ color: "#666" }}>
+                <span style={{ color: DETAIL_INK_SECONDARY }}>
                   {t("time.day", { day: record.gameDay })} · {record.timeString || `T${record.gameTick}`}
                 </span>
                 <span style={{ color: typeColor(record.kind === "dialogue_turn" ? "dialogue" : record.event.type), fontWeight: 600 }}>
@@ -240,11 +257,11 @@ export function CharacterDetail({
               </div>
               {record.kind === "dialogue_turn" ? (
                 <>
-                  <div style={{ color: "#ddd", lineHeight: 1.5 }}>
-                    <span style={{ color: "#74b9ff", fontWeight: 600 }}>
+                  <div style={{ color: DETAIL_INK_PRIMARY, lineHeight: 1.5 }}>
+                    <span style={{ color: DETAIL_ACCENT_SPEAKER, fontWeight: 600 }}>
                       {characterNames[record.speakerId] || record.speakerId}
                     </span>
-                    <span style={{ color: "#bbb" }}>
+                    <span style={{ color: DETAIL_INK_SECONDARY }}>
                       {" "}
                       {t("charDetail.saidTo")}{" "}
                       {record.listenerId
@@ -257,27 +274,27 @@ export function CharacterDetail({
                     style={{
                       marginTop: 4,
                       padding: "8px 10px",
-                      background: "rgba(255,255,255,0.04)",
+                      background: "rgba(58,47,27,0.06)",
                       borderRadius: 6,
-                      color: "#ddd",
+                      color: DETAIL_INK_PRIMARY,
                       lineHeight: 1.5,
                     }}
                   >
                     {record.content}
                   </div>
                   {record.innerMonologue && (
-                    <div title={t("charDetail.innerMonologueTitle")} style={{ marginTop: 4, padding: "4px 8px", background: "rgba(255,255,255,0.05)", borderRadius: 6, fontStyle: "italic", color: "#b2bec3" }}>
+                    <div title={t("charDetail.innerMonologueTitle")} style={{ marginTop: 4, padding: "4px 8px", background: "rgba(58,47,27,0.08)", borderRadius: 6, fontStyle: "italic", color: DETAIL_INK_SECONDARY }}>
                       💭 {record.innerMonologue}
                     </div>
                   )}
                 </>
               ) : (
                 <>
-                  <div style={{ color: "#ddd", lineHeight: 1.5 }}>
+                  <div style={{ color: DETAIL_INK_PRIMARY, lineHeight: 1.5 }}>
                     {formatEventSummary(record.event, { characterNames, locationNames })}
                   </div>
                   {record.event.innerMonologue && (
-                    <div title={t("charDetail.innerMonologueTitle")} style={{ marginTop: 4, padding: "4px 8px", background: "rgba(255,255,255,0.05)", borderRadius: 6, fontStyle: "italic", color: "#b2bec3" }}>
+                    <div title={t("charDetail.innerMonologueTitle")} style={{ marginTop: 4, padding: "4px 8px", background: "rgba(58,47,27,0.08)", borderRadius: 6, fontStyle: "italic", color: DETAIL_INK_SECONDARY }}>
                       💭 {record.event.innerMonologue}
                     </div>
                   )}
@@ -287,15 +304,15 @@ export function CharacterDetail({
           ))}
         {tab === "memory" &&
           memories.map((m, i) => (
-            <div key={i} style={{ padding: "3px 0", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
-              <span style={{ color: "#888" }}>[{t(`memoryType.${m.type}`, { defaultValue: m.type })}]</span> {m.content}
+            <div key={i} style={{ padding: "3px 0", borderBottom: "1px solid rgba(58,47,27,0.12)", color: DETAIL_INK_PRIMARY }}>
+              <span style={{ color: DETAIL_INK_SECONDARY }}>[{t(`memoryType.${m.type}`, { defaultValue: m.type })}]</span> {m.content}
             </div>
           ))}
         {/* WX-UX-REQ-004：确定性 NPC 日记（按游戏日翻页），数据见 /api/diary。 */}
         {tab === "diary" && <DiaryView charId={charId} />}
         {((tab === "history" && mergedHistory.length === 0) ||
           (tab === "memory" && memories.length === 0)) && (
-          <div style={{ color: "#666", padding: 8, textAlign: "center" }}>{t("charDetail.noData")}</div>
+          <div style={{ color: DETAIL_INK_SECONDARY, padding: 8, textAlign: "center" }}>{t("charDetail.noData")}</div>
         )}
       </div>
     </div>
@@ -420,18 +437,20 @@ function compareHistoryRecordsDesc(a: HistoryRecord, b: HistoryRecord): number {
   return 0;
 }
 
+// WX-UX-REQ-010：事件类型标签色需在羊皮纸浅色底上保持可辨识（相对亮度 < 0.35），
+// 在原色相基础上加深，而非改用调色板的中性墨色（保留类型间的色相区分）。
 function typeColor(type: string): string {
   switch (type) {
     case "dialogue":
-      return "#fdcb6e";
+      return "#8a5a00"; // 深琥珀（原 #fdcb6e）
     case "movement":
-      return "#74b9ff";
+      return DETAIL_ACCENT_SPEAKER; // 深蓝（原 #74b9ff）
     case "action_start":
-      return "#00b894";
+      return "#0f6b45"; // 深绿（原 #00b894）
     case "action_end":
-      return "#95a5a6";
+      return DETAIL_INK_MUTED; // 深灰褐（原 #95a5a6）
     default:
-      return "#888";
+      return DETAIL_INK_SECONDARY;
   }
 }
 
@@ -492,16 +511,16 @@ function ProfileEditor({
           {busy ? t("charDetail.saving") : t("charDetail.save")}
         </button>
         <button onClick={onCancel} disabled={busy} style={cancelBtnStyle}>{t("charDetail.cancel")}</button>
-        {flash && <span style={{ fontSize: 11, color: flash !== t("charDetail.saved") ? "#ffb0b0" : "#8df3cf" }}>{flash}</span>}
+        {flash && <span style={{ fontSize: 11, color: flash !== t("charDetail.saved") ? DETAIL_ACCENT_ERROR : DETAIL_ACCENT_SUCCESS }}>{flash}</span>}
       </div>
     </div>
   );
 }
 
 const editBtnStyle: CSSProperties = {
-  background: "rgba(255,255,255,0.06)",
-  border: "1px solid rgba(255,255,255,0.15)",
-  color: "#ccc",
+  background: "rgba(58,47,27,0.06)",
+  border: "1px solid rgba(58,47,27,0.2)",
+  color: DETAIL_INK_SECONDARY,
   borderRadius: 4,
   padding: "2px 8px",
   cursor: "pointer",
@@ -515,7 +534,7 @@ const editorWrapStyle: CSSProperties = {
   gap: 8,
   padding: "10px 0",
   marginBottom: 8,
-  borderBottom: "1px solid rgba(255,255,255,0.08)",
+  borderBottom: "1px solid rgba(58,47,27,0.14)",
 };
 
 const fieldLabelStyle: CSSProperties = {
@@ -523,14 +542,14 @@ const fieldLabelStyle: CSSProperties = {
   flexDirection: "column",
   gap: 3,
   fontSize: 11,
-  color: "#aaa",
+  color: DETAIL_INK_SECONDARY,
 };
 
 const fieldInputStyle: CSSProperties = {
-  background: "rgba(255,255,255,0.05)",
-  border: "1px solid rgba(255,255,255,0.12)",
+  background: "rgba(58,47,27,0.05)",
+  border: "1px solid rgba(58,47,27,0.2)",
   borderRadius: 4,
-  color: "#e8e8ea",
+  color: DETAIL_INK_PRIMARY,
   padding: "4px 6px",
   fontSize: 12,
   fontFamily: "inherit",
@@ -543,9 +562,9 @@ const fieldTextareaStyle: CSSProperties = {
 
 function saveBtnStyle(busy: boolean): CSSProperties {
   return {
-    background: busy ? "rgba(116,185,255,0.08)" : "rgba(116,185,255,0.2)",
-    border: "1px solid rgba(116,185,255,0.45)",
-    color: "#eaf5ff",
+    background: busy ? "rgba(31,78,140,0.1)" : "rgba(31,78,140,0.16)",
+    border: "1px solid rgba(31,78,140,0.5)",
+    color: DETAIL_ACCENT_SPEAKER,
     borderRadius: 6,
     padding: "4px 14px",
     fontSize: 12,
@@ -555,9 +574,9 @@ function saveBtnStyle(busy: boolean): CSSProperties {
 }
 
 const cancelBtnStyle: CSSProperties = {
-  background: "rgba(255,255,255,0.05)",
-  border: "1px solid rgba(255,255,255,0.12)",
-  color: "#ccc",
+  background: "rgba(58,47,27,0.05)",
+  border: "1px solid rgba(58,47,27,0.18)",
+  color: DETAIL_INK_SECONDARY,
   borderRadius: 6,
   padding: "4px 14px",
   fontSize: 12,

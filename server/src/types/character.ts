@@ -19,6 +19,14 @@ export interface CharacterProfile {
   backstory?: string;
   appearanceHint?: string;
 
+  /**
+   * WX-LOC-REQ-003 — 该角色的家 / 工作地 mainAreaPoint id（指向 locations.json 里对应地点卡）。
+   * 可选、向后兼容：旧角色档案缺此字段时为 `undefined`，PlaceResolver 落回既有
+   * anchorPointId/zone 兜底行为（spec/025 §3）。
+   */
+  homePointId?: string | null;
+  workPointId?: string | null;
+
   coreMotivation: string;
   coreValues: string[];
   speakingStyle: string;
@@ -52,6 +60,28 @@ export interface CharacterProfile {
   /** 仅为知名 IP 角色而填，普通原创角色应为 undefined */
   iconicCues?: IconicCues;
   canonicalRefs?: CanonicalRefs;
+
+  /**
+   * WX-FLAVOR-REQ-002 — 来自 `<worldDir>/config/personas.json` 的可选人设润色卡。
+   * 存在时 `speakingStyle` 已在 `normalizeCharacterProfile` 合并阶段被其 `speakingStyle`
+   * 覆盖（优先于档案素体字段）；此处保留原始卡片供 prompt 组装读取
+   * `catchphrases`/`concerns`/`cyberpunkTraits` 等补充小节。文件缺失或该 NPC 无条目时为
+   * `undefined`，不影响现状行为。
+   */
+  personaCard?: PersonaCard;
+}
+
+/**
+ * WX-FLAVOR-REQ-002 — `<worldDir>/config/personas.json` 里单个 NPC 的润色人设卡。
+ * 由一次性润色脚本（`server/scripts/polish-personas.mjs`）产出，或人工编写。
+ * 所有字段可选：缺字段不报错，只是对应人设段小节不出现。
+ */
+export interface PersonaCard {
+  speakingStyle?: string;
+  catchphrases?: string[];
+  concerns?: string[];
+  /** 本次润色产出的字段名沿用"cyberpunk"字面，但内容不做任何硬编码假设，任意世界均可填任意文本。 */
+  cyberpunkTraits?: string;
 }
 
 export interface CharacterAnchor {

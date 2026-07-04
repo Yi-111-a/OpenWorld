@@ -3,6 +3,10 @@
 ## 你的性格
 {{speakingStyle}}
 
+{{personaCardBlock}}
+
+{{worldviewCard}}
+
 ## 今天发生的重要事情
 {{todayMemories}}
 

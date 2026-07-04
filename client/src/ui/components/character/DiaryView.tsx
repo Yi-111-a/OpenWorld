@@ -8,7 +8,15 @@ import type { NpcDiary } from "../../../types/api";
  * 数据来自只读确定性端点 GET /api/diary/:characterId?day=N（WX-UX-REQ-003）。
  * 按游戏日翻页：范围 [1, 当前游戏日]，越界按钮禁用。
  * loader 可注入（组件测试不走网络）；缺省走 apiClient。
+ *
+ * WX-UX-REQ-010：本组件挂载于 CharacterDetail 的「日记」tab，宿主背景默认是
+ * PixelPanel variant="paper" 的羊皮纸浅色底（见 CharacterDetail.tsx 顶部注释）。
+ * 沿用与 CharacterDetail 相同的局部深色调色板，不引入新的颜色系统。
  */
+const DIARY_INK_PRIMARY = "#3a2f1b";
+const DIARY_INK_SECONDARY = "#6b5b3f";
+const DIARY_INK_MUTED = "#8a7a5c";
+const DIARY_ACCENT_ERROR = "#9b2c2c";
 export interface DiaryViewProps {
   charId: string;
   loadDiary?: (charId: string, day: number) => Promise<NpcDiary>;
@@ -96,7 +104,7 @@ export function DiaryView({
         >
           ◀ {t("diary.prevDay")}
         </button>
-        <span data-testid="diary-day" style={{ color: "#ddd", fontWeight: 600 }}>
+        <span data-testid="diary-day" style={{ color: DIARY_INK_PRIMARY, fontWeight: 600 }}>
           {day !== null ? t("time.day", { day }) : "…"}
         </span>
         <button
@@ -117,7 +125,7 @@ export function DiaryView({
         <div style={placeholderStyle}>{t("diary.loading")}</div>
       )}
       {!loading && error && (
-        <div data-testid="diary-error" style={{ ...placeholderStyle, color: "#ffb0b0" }}>
+        <div data-testid="diary-error" style={{ ...placeholderStyle, color: DIARY_ACCENT_ERROR }}>
           {t("diary.loadFailed")}
         </div>
       )}
@@ -139,9 +147,9 @@ const pagerStyle: CSSProperties = {
 
 function pagerBtnStyle(enabled: boolean): CSSProperties {
   return {
-    background: enabled ? "rgba(255,255,255,0.1)" : "rgba(255,255,255,0.04)",
-    border: "1px solid rgba(255,255,255,0.15)",
-    color: enabled ? "#e0e0e0" : "#666",
+    background: enabled ? "rgba(58,47,27,0.1)" : "rgba(58,47,27,0.04)",
+    border: "1px solid rgba(58,47,27,0.2)",
+    color: enabled ? DIARY_INK_PRIMARY : DIARY_INK_MUTED,
     borderRadius: 4,
     padding: "2px 8px",
     cursor: enabled ? "pointer" : "default",
@@ -150,7 +158,7 @@ function pagerBtnStyle(enabled: boolean): CSSProperties {
 }
 
 const placeholderStyle: CSSProperties = {
-  color: "#888",
+  color: DIARY_INK_SECONDARY,
   padding: 12,
   textAlign: "center",
   fontSize: 11,
@@ -160,9 +168,9 @@ const diaryTextStyle: CSSProperties = {
   whiteSpace: "pre-wrap",
   lineHeight: 1.7,
   fontSize: 12,
-  color: "#ddd",
-  background: "rgba(255,255,255,0.04)",
-  border: "1px solid rgba(255,255,255,0.08)",
+  color: DIARY_INK_PRIMARY,
+  background: "rgba(58,47,27,0.05)",
+  border: "1px solid rgba(58,47,27,0.14)",
   borderRadius: 6,
   padding: "10px 12px",
 };

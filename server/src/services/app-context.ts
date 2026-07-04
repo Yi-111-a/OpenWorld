@@ -13,6 +13,8 @@ import { seedEconomy } from "./economy-seed.js";
 import { seedQuests } from "./quest-seed.js";
 import { clearAllSessions as clearPlayerDialogueSessions } from "./player-dialogue-sessions.js";
 import { getMemoriesByCharacter } from "../store/memory-store.js";
+import { resolveLocationCardAt } from "../core/locations.js";
+import { cardsFor } from "../agent-brain/town-knowledge.js";
 import { absoluteTick } from "../utils/time-helpers.js";
 import type { SceneConfig } from "../types/index.js";
 import type { InitFrameCharacter } from "./timeline-manager.js";
@@ -202,6 +204,13 @@ export class AppContext {
       this.promptBuilder.initialize();
     }
     this.promptBuilder.setContentLanguage(this.worldManager.getContentLanguage());
+    // WX-FLAVOR-REQ-001 — 世界观卡来源：让 buildDiaryMessages/buildReflectionMessages 等
+    // 不显式传 worldSocialContext 的调用方也能拿到世界观卡，无需改动 simulation-engine.ts。
+    this.promptBuilder.setWorldviewSource({
+      worldSocialContext: this.worldManager.getWorldSocialContext(),
+      worldDescription: this.worldManager.getWorldDescription(),
+      originalPrompt: this.worldManager.getOriginalPrompt(),
+    });
 
     this.decisionMaker = new DecisionMaker(
       this.llmClient,
@@ -210,11 +219,31 @@ export class AppContext {
       this.worldManager,
     );
 
+    // WX-FLAVOR-REQ-003 × WX-LOC-REQ-002 接线：对话 prompt 的地点行由地点语义卡提供。
+    // 卡缺失/坐标不中 → null（不注入，现状行为）；provider 只读、失败回 null，绝不破坏对话。
+    const worldManagerRef = this.worldManager;
+    const locationCardProvider = (
+      mapId: string | null | undefined,
+      x: number,
+      y: number,
+    ) => {
+      try {
+        if (!mapId) return null;
+        const worldDir = this.getWorldDir();
+        if (!worldDir) return null;
+        const card = resolveLocationCardAt(cardsFor(worldDir, worldManagerRef), mapId, x, y, 160);
+        return card ? { name: card.name, purpose: card.purpose, owner: card.owner ?? undefined } : null;
+      } catch {
+        return null;
+      }
+    };
+
     this.dialogueGenerator = new DialogueGenerator(
       this.llmClient,
       this.promptBuilder,
       this.characterManager,
       this.worldManager,
+      { locationCardProvider },
     );
 
     this.simulationEngine = new SimulationEngine(

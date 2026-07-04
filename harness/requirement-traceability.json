@@ -2152,6 +2152,164 @@
       "evidence": [
         "evidence/living-town-step3-ux/playwright"
       ]
+    },
+    {
+      "id": "WX-UX-REQ-010",
+      "status": "verified",
+      "acceptanceCriteria": [
+        "WX-UX-AC-010"
+      ],
+      "tasks": [
+        "TASK-P19-301"
+      ],
+      "tests": [
+        "client/src/ui/panels/__tests__/CharacterDetail.readability.test.tsx",
+        "client/src/ui/components/character/__tests__/DiaryView.test.tsx"
+      ],
+      "evidence": [
+        "evidence/living-town-detail-fix"
+      ]
+    },
+    {
+      "id": "WX-LOC-REQ-001",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-LOC-AC-001"
+      ],
+      "tasks": [
+        "TASK-P19-101"
+      ],
+      "tests": [
+        "test/locations.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-LOC-REQ-002",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-LOC-AC-002"
+      ],
+      "tasks": [
+        "TASK-P19-102"
+      ],
+      "tests": [
+        "test/locations-resolver.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-LOC-REQ-003",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-LOC-AC-003"
+      ],
+      "tasks": [
+        "TASK-P19-103"
+      ],
+      "tests": [
+        "test/locations-dispersion.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-LOC-REQ-004",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-LOC-AC-004"
+      ],
+      "tasks": [
+        "TASK-P19-104"
+      ],
+      "tests": [
+        "test/convergence-probability.test.ts",
+        "test/plan-convergence.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-LOC-REQ-005",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-LOC-AC-005"
+      ],
+      "tasks": [
+        "TASK-P19-105"
+      ],
+      "tests": [
+        "test/town-knowledge-seed.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-LOC-REQ-006",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-LOC-AC-006"
+      ],
+      "tasks": [
+        "TASK-P19-106"
+      ],
+      "tests": [
+        "test/locations-diary.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-FLAVOR-REQ-001",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-FLAVOR-AC-001"
+      ],
+      "tasks": [
+        "TASK-P19-201"
+      ],
+      "tests": [
+        "test/flavor-prompt-injection.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-FLAVOR-REQ-002",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-FLAVOR-AC-002"
+      ],
+      "tasks": [
+        "TASK-P19-202"
+      ],
+      "tests": [
+        "test/persona-card-merge.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-FLAVOR-REQ-003",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-FLAVOR-AC-003"
+      ],
+      "tasks": [
+        "TASK-P19-203"
+      ],
+      "tests": [
+        "test/flavor-prompt-injection.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-LOC-REQ-007",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-LOC-AC-007"
+      ],
+      "tasks": [
+        "TASK-P19-107"
+      ],
+      "tests": [
+        "test/locations-return-trip.test.ts"
+      ],
+      "evidence": []
     }
   ]
 }

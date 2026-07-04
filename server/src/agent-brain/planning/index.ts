@@ -14,3 +14,4 @@ export * from "./plan-follow.js";
 export * from "./subscription.js";
 export * from "./world-resolver.js";
 export * from "./cross-map.js";
+export * from "./convergence.js";

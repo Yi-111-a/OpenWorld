@@ -160,7 +160,7 @@ describe("WX-PLAN-REQ-014 (spec/019) — 2-NPC maps accumulate ≥4 conversation
     }
   });
 
-  it("WX-PLAN-REQ-015 (spec/023 §2) — gap CLOSED: the two SINGLE-NPC maps (苏姐/cell_0_1, 铁锤/cell_1_1) now travel to the populated cell_0_0 during the evening convergence window instead of staying permanently isolated", async () => {
+  it("WX-PLAN-REQ-015 (spec/023 §2) — gap CLOSED: the two SINGLE-NPC maps (苏姐/cell_0_1, 铁锤/cell_1_1) now travel to an adjacent map during the evening convergence window instead of staying permanently isolated", async () => {
     // Historically (spec/019 scope) this test documented a structural gap: npc_5/npc_6 have no
     // same-map peer so start_conversation could never fire for them. spec/023 §2
     // (WX-PLAN-REQ-015) closes it by letting an isolated NPC travel to an adjacent map during
@@ -170,7 +170,15 @@ describe("WX-PLAN-REQ-014 (spec/019) — 2-NPC maps accumulate ≥4 conversation
     // SAME day — the dedicated 2-game-day acceptance test for the dialogue outcome is
     // test/plan-cross-map-convergence.test.ts (mirrors this file's own note above about deferring
     // multi-day scenarios to a separate test). Here we assert the structural fact that matters at
-    // this budget: at least one of the two previously-isolated NPCs has left its home map.
+    // this budget: at least one of the two previously-isolated NPCs has left ITS OWN original
+    // home map (spec/025 §4 realign — pickCrossMapEveningTarget may deterministically send an
+    // isolated NPC to EITHER adjacent map, including the OTHER previously-isolated NPC's home;
+    // the original assertion conflated "still on ONE of the two isolated maps" with "hasn't
+    // moved", which produces a false positive when npc_5 crosses INTO cell_1_1 — npc_5 clearly
+    // left its own home (cell_0_1) even though cell_1_1 happens to also be in that same 2-element
+    // set. Checking each NPC against its OWN original map removes that ambiguity; the actual
+    // outcome (mutual dialogue once paired, however they paired up) is covered end-to-end by
+    // test/plan-cross-map-convergence.test.ts's own realigned assertion below).
     process.env.WX_AGENT_BRAIN = "1";
     const world = await bootstrapOfflineWorld({ worldDir: STRUCTURE_PLAY_DIR });
     try {
@@ -183,10 +191,11 @@ describe("WX-PLAN-REQ-014 (spec/019) — 2-NPC maps accumulate ≥4 conversation
         .getDb()
         .prepare(`SELECT character_id as id, map_id as mapId FROM character_states WHERE character_id IN ('npc_5','npc_6')`)
         .all() as { id: string; mapId: string | null }[];
-      const stillIsolated = rows.every((r) => r.mapId === "cell_0_1" || r.mapId === "cell_1_1");
+      const ownHomeMap: Record<string, string> = { npc_5: "cell_0_1", npc_6: "cell_1_1" };
+      const stillOnOwnHomeMap = rows.every((r) => r.mapId === ownHomeMap[r.id]);
       expect(
-        stillIsolated,
-        `expected npc_5 or npc_6 to have left its home map by tick ${ONE_GAME_DAY_TICKS}; rows=${JSON.stringify(rows)}`,
+        stillOnOwnHomeMap,
+        `expected npc_5 or npc_6 to have left ITS OWN home map by tick ${ONE_GAME_DAY_TICKS}; rows=${JSON.stringify(rows)}`,
       ).toBe(false);
     } finally {
       world.teardown();

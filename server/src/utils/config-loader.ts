@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { WorldConfig, CharacterProfile, SceneConfig } from "../types/index.js";
-import type { IconicCues, CanonicalRefs, CharacterAnchor } from "../types/character.js";
+import type { IconicCues, CanonicalRefs, CharacterAnchor, PersonaCard } from "../types/character.js";
 
 let worldDir: string | null = null;
 let cachedWorldConfig: WorldConfig | null = null;
@@ -50,13 +50,15 @@ export function loadCharacterProfiles(): CharacterProfile[] {
     path.join(CONFIGS_DIR, "characters"),
   ].filter(Boolean) as string[];
 
+  const personaCards = loadPersonaCards();
+
   for (const dir of candidates) {
     if (fs.existsSync(dir!)) {
       const files = fs.readdirSync(dir!).filter((f) => f.endsWith(".json"));
       cachedCharacterProfiles = files
         .map((f) => {
         const raw = fs.readFileSync(path.join(dir!, f), "utf-8");
-          return normalizeCharacterProfile(JSON.parse(raw));
+          return normalizeCharacterProfile(JSON.parse(raw), personaCards);
         })
         .filter(Boolean) as CharacterProfile[];
       if (cachedCharacterProfiles.length > 0) {
@@ -65,6 +67,58 @@ export function loadCharacterProfiles(): CharacterProfile[] {
     }
   }
   throw new Error("Characters directory not found");
+}
+
+/**
+ * WX-FLAVOR-REQ-002 — 可选 `<worldDir>/config/personas.json`：
+ * `{ npcId: PersonaCard }`。文件不存在/解析失败/结构不是普通对象 → 返回空 Map，
+ * 不抛、不影响现状行为（现状 = 完全没有 personas.json 时的样子）。
+ */
+function loadPersonaCards(): Map<string, PersonaCard> {
+  const candidates = [
+    worldDir ? path.join(worldDir, "config", "personas.json") : null,
+    worldDir ? path.join(worldDir, "personas.json") : null,
+    path.join(CONFIGS_DIR, "personas.json"),
+  ].filter(Boolean) as string[];
+
+  for (const filePath of candidates) {
+    if (!fs.existsSync(filePath)) continue;
+    try {
+      const raw = JSON.parse(fs.readFileSync(filePath, "utf-8"));
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return new Map();
+      const map = new Map<string, PersonaCard>();
+      for (const [npcId, card] of Object.entries(raw as Record<string, unknown>)) {
+        const normalized = normalizePersonaCard(card);
+        if (normalized) map.set(npcId, normalized);
+      }
+      return map;
+    } catch {
+      // 解析失败（损坏的 JSON）→ 视为无 personas.json，不抛，保留现状行为。
+      return new Map();
+    }
+  }
+  return new Map();
+}
+
+function normalizePersonaCard(raw: unknown): PersonaCard | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  const speakingStyle = typeof r.speakingStyle === "string" ? r.speakingStyle.trim() : "";
+  const catchphrases = toStringArray(r.catchphrases);
+  const concerns = toStringArray(r.concerns);
+  const cyberpunkTraits =
+    typeof r.cyberpunkTraits === "string" ? r.cyberpunkTraits.trim() : "";
+
+  if (!speakingStyle && catchphrases.length === 0 && concerns.length === 0 && !cyberpunkTraits) {
+    return undefined;
+  }
+
+  return {
+    speakingStyle: speakingStyle || undefined,
+    catchphrases,
+    concerns,
+    cyberpunkTraits: cyberpunkTraits || undefined,
+  };
 }
 
 export function loadSceneConfig(): SceneConfig {
@@ -119,7 +173,10 @@ export function reloadConfigs(): void {
   cachedPromptTemplates.clear();
 }
 
-function normalizeCharacterProfile(raw: any): CharacterProfile | null {
+function normalizeCharacterProfile(
+  raw: any,
+  personaCards?: Map<string, PersonaCard>,
+): CharacterProfile | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw) || !raw.id || !raw.name) {
     return null;
   }
@@ -129,6 +186,11 @@ function normalizeCharacterProfile(raw: any): CharacterProfile | null {
   const extraversionLevel = normalizeExtraversionLevel(raw.extraversionLevel, socialStyle);
   const intuitionLevel = normalizeIntuitionLevel(raw.intuitionLevel, raw);
 
+  // WX-FLAVOR-REQ-002 — personas.json 里该 NPC 的润色卡（若有）。存在时其 speakingStyle
+  // 优先于档案素体字段；文件/该 NPC 条目缺失 → undefined，speakingStyle 走原有优先级
+  // （现状行为字节不变）。
+  const personaCard = personaCards?.get(raw.id);
+
   return {
     id: raw.id,
     name: raw.name,
@@ -136,6 +198,10 @@ function normalizeCharacterProfile(raw: any): CharacterProfile | null {
     nickname: raw.nickname || raw.name,
     startPosition: startLocation,
     mapId: typeof raw.mapId === "string" && raw.mapId ? raw.mapId : null,
+    // WX-LOC-REQ-003 — optional home/work mainAreaPoint id; undefined (not null) when absent so
+    // downstream resolvers can tell "not provided" apart from "explicitly cleared" (spec/025 §3).
+    homePointId: typeof raw.homePointId === "string" && raw.homePointId ? raw.homePointId : undefined,
+    workPointId: typeof raw.workPointId === "string" && raw.workPointId ? raw.workPointId : undefined,
     backstory: typeof raw.backstory === "string" ? raw.backstory : undefined,
     appearanceHint:
       typeof raw.appearanceHint === "string" && raw.appearanceHint.trim()
@@ -144,6 +210,7 @@ function normalizeCharacterProfile(raw: any): CharacterProfile | null {
     coreMotivation: raw.coreMotivation || raw.motivation || raw.role || "在这个世界中过好自己的生活",
     coreValues: Array.isArray(raw.coreValues) ? raw.coreValues : [],
     speakingStyle:
+      personaCard?.speakingStyle ||
       raw.speakingStyle ||
       (typeof raw.socialStyle === "string" ? raw.socialStyle : "") ||
       raw.personality ||
@@ -164,6 +231,7 @@ function normalizeCharacterProfile(raw: any): CharacterProfile | null {
     anchor: normalizeAnchor(raw.anchor),
     iconicCues: normalizeIconicCues(raw.iconicCues),
     canonicalRefs: normalizeCanonicalRefs(raw.canonicalRefs),
+    personaCard,
   };
 }
 

@@ -23,6 +23,7 @@ export type {
   DailyPlan,
   PlanItem,
   DiaryEntry,
+  PersonaCard,
 } from "./character.js";
 
 export type {

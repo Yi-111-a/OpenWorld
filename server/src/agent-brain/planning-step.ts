@@ -36,6 +36,7 @@ import {
   periodForTick,
   nextPeriodBoundaryTick,
   pickCrossMapEveningTarget,
+  pickCrossMapReturnHop,
   type DailyPlanClient,
   type PlaceResolver,
   type PlanResult,
@@ -58,6 +59,13 @@ import { isPixelWalkable } from "../api/walkability.js";
 import { generateId } from "../utils/id-generator.js";
 import { settleNeeds, staminaDecayPerTick, NEEDS_MAX } from "../core/needs.js";
 import { absoluteTick, getTicksPerScene } from "../utils/time-helpers.js";
+import { getWorldDir } from "../utils/config-loader.js";
+import {
+  ensureTownCommonSenseSeeded,
+  __resetTownKnowledgeCacheForTests,
+  cardsFor,
+} from "./town-knowledge.js";
+import { locationCardAtExact } from "../core/locations.js";
 
 const DEBUG = process.env.WX_BRAIN_DEBUG === "1";
 function debug(...args: unknown[]): void {
@@ -78,12 +86,26 @@ interface PlanCacheEntry {
   nextWakeAbsTick: number;
   /** The period whose action_start we last emitted (REQ-010 segment-transition tracking). */
   lastSegmentPeriod?: Period;
+  /**
+   * WX-LOC-REQ-007 — the map this plan was RESOLVED against. Plans are per-map (WX-PLAN-REQ-009:
+   * points/bounds/walkability all come from one map), so when the NPC changes maps mid-day
+   * (evening convergence travel, return trip) the cached plan's coordinates belong to the wrong
+   * map and must be rebuilt — this was half of the 真机 day-12 accumulation bug (the stale plan
+   * kept executing wrong-map coordinates that happened to be walkable).
+   */
+  builtForMapId: string | null;
+  /**
+   * WX-LOC-REQ-007 — the NPC's OWN home map (CharacterProfile.mapId), cached here because
+   * planFollowMove has no CharacterManager handle. Drives the morning/night return trip.
+   */
+  homeMapId: string | null;
 }
 const planCache = new Map<string, PlanCacheEntry>();
 
 /** Reset the in-memory cache (tests + world reload). Never affects authoritative state. */
 export function __resetPlanningCacheForTests(): void {
   planCache.clear();
+  __resetTownKnowledgeCacheForTests();
 }
 
 /** Minimal char facade so this file is unit-testable against the real manager. */
@@ -226,6 +248,29 @@ function anchorPointIdOf(cm: CharacterManager, id: string): string | null {
 }
 
 /**
+ * WX-LOC-REQ-003 — read this NPC's profile-level home/work point ids (spec/025), if any.
+ * Absent on older profiles (pre-spec/025) → both null, so makePlaceResolver falls back to the
+ * existing anchorPointId/zone behaviour unchanged. Never throws.
+ */
+function ownedPointIdsOf(
+  cm: CharacterManager,
+  id: string,
+): { homePointId: string | null; workPointId: string | null } {
+  try {
+    const profile = (cm as unknown as CharLike).getProfile(id) as {
+      homePointId?: string | null;
+      workPointId?: string | null;
+    };
+    return {
+      homePointId: profile.homePointId ?? null,
+      workPointId: profile.workPointId ?? null,
+    };
+  } catch {
+    return { homePointId: null, workPointId: null };
+  }
+}
+
+/**
  * WX-PLAN-REQ-002 — ensure the NPC has a DailyPlan for the current game day, generating +
  * persisting one if missing / stale. Idempotent per (npc, gameDay). Returns the resolved
  * PlanResult (from cache) for plan-follow. Never throws.
@@ -240,28 +285,60 @@ export async function ensureDailyPlan(
   client?: DailyPlanClient,
 ): Promise<PlanResult | null> {
   try {
+    // WX-LOC-REQ-007 — plans are per-map: a cached plan is only valid while the NPC is still on
+    // the map it was resolved against. When the NPC crossed maps since (evening convergence
+    // travel out, or the return trip home), rebuild — a stale wrong-map plan is exactly what
+    // made stranded NPCs execute their schedule against another map's identically-numbered
+    // points (真机 day-12: 苏姐 tending 老周's bar because both are their map's "point_0").
+    const currentMapIdForCache = safe(() => getCharacterMapId(characterId), null);
     const cached = planCache.get(characterId);
-    if (cached && cached.gameDay === time.day) return cached.result;
+    if (
+      cached &&
+      cached.gameDay === time.day &&
+      cached.builtForMapId === currentMapIdForCache
+    ) {
+      return cached.result;
+    }
 
     const charLike = cm as unknown as CharLike;
     const profile = charLike.getProfile(characterId);
     const role = (profile as { role?: string }).role;
+    const homeMapId = (profile as { mapId?: string | null }).mapId ?? null;
 
     const worldName = safe(() => wm.getWorldName(), "world");
     const seed = planSeed(worldName, characterId, time.day);
 
     // WX-PLAN-REQ-009: resolve against the NPC's OWN map + validate every coordinate.
     const ctx = mapContextOf(wm, characterId);
+    // WX-LOC-REQ-007 — homePointId/workPointId are ids of points on the NPC's OWN home map.
+    // mainAreaPoint ids are per-map LOCAL ("point_0" exists on every map), so matching them
+    // while the NPC is on a DIFFERENT map would silently bind to a different building (the
+    // wrong-building half of the day-12 bug). Suppress them unless the NPC is on its home map
+    // (or the world is single-map / profile has no mapId → nothing to suppress).
+    const onHomeMap = homeMapId === null || ctx.mapId === null || ctx.mapId === homeMapId;
+    const owned = onHomeMap
+      ? ownedPointIdsOf(cm, characterId)
+      : { homePointId: null, workPointId: null };
     const resolver = validatingResolver(
       makePlaceResolver(facadeOf(wm, ctx), {
         characterId,
         npcSeed: hashString(`${worldName}|${characterId}`) >>> 0,
         anchorPointId: anchorPointIdOf(cm, characterId),
+        // WX-LOC-REQ-003 (spec/025) — profile-level home/work anchors, when present, take
+        // priority inside makePlaceResolver over the transient anchorPointId / zone fallback.
+        homePointId: owned.homePointId,
+        workPointId: owned.workPointId,
       }),
       ctx,
     );
 
     const survival = survivalOf(characterId, time);
+
+    // WX-LOC-REQ-005 (spec/025 §5) — one-time town-common-sense memory seeding. Idempotent
+    // (per-worldDir + per-character caches inside town-knowledge.ts, plus a memory-tag dedup
+    // inside seedTownCommonSense itself); cheap no-op on every call after the first per NPC.
+    // Reached only via this already-WX_AGENT_BRAIN-gated path (never on the gate-off baseline).
+    safe(() => ensureTownCommonSenseSeeded(characterId, cm, wm, getWorldDir(), time), undefined);
 
     const { result, plan } = await generateDailyPlan({
       characterId,
@@ -271,6 +348,12 @@ export async function ensureDailyPlan(
       resolver,
       survival,
       client,
+      // WX-LOC-REQ-004 (spec/025 §4) — stable per-world seed for the convergence-window
+      // probability decision, independent of the per-day plan seed.
+      worldSeed: worldName,
+      // WX-LOC-REQ-007 (spec/025 §7) — off its home map, the NPC's evening is a generic public
+      // socialising stop (not its occupation semantics against the wrong map's buildings).
+      awayFromHome: !onHomeMap,
     });
 
     // Persist the authoritative plan JSON (idempotent write).
@@ -284,9 +367,31 @@ export async function ensureDailyPlan(
       clock.minutesPerTick,
       clock.ticksPerDay,
     );
-    const nextWakeAbsTick = absoluteTick({ day: time.day, tick: boundaryTick });
+    // WX-LOC-REQ-007 — a SAME-DAY rebuild means the NPC just changed maps (evening convergence
+    // arrival / return-trip hop). Wake it immediately ("arrived somewhere new → look around",
+    // the same wake-on-event spirit as the a16z throttle this file already ports): without this,
+    // a traveller that arrives right next to the destination's residents stays on FREE
+    // plan-follow until the next period boundary and never gets a decide() call — i.e. it can
+    // stand at the bar beside 老周 all evening without ever being ABLE to start a conversation
+    // (the follow-up 真机 finding on top of the one-way-accumulation bug). A fresh new-day plan
+    // keeps the existing next-boundary schedule unchanged.
+    const isSameDayMapChangeRebuild = cached?.gameDay === time.day;
+    const nextWakeAbsTick = isSameDayMapChangeRebuild
+      ? absoluteTick(time)
+      : absoluteTick({ day: time.day, tick: boundaryTick });
 
-    planCache.set(characterId, { gameDay: time.day, result, nextWakeAbsTick });
+    planCache.set(characterId, {
+      gameDay: time.day,
+      result,
+      nextWakeAbsTick,
+      // WX-LOC-REQ-007 — remember which map this plan was resolved against + the NPC's own
+      // home map (drives the plan-rebuild-on-map-change above and the return trip below).
+      builtForMapId: ctx.mapId,
+      homeMapId,
+      // Preserve segment-event tracking across a same-day rebuild (map change): without this,
+      // emitPlanSegmentEvents would re-emit an action_start for the segment it already announced.
+      lastSegmentPeriod: cached?.gameDay === time.day ? cached.lastSegmentPeriod : undefined,
+    });
     return result;
   } catch (err) {
     debug("ensureDailyPlan failed (skipped):", (err as Error)?.message ?? err);
@@ -361,6 +466,17 @@ export function planFollowMove(
     if (crossMapIntent) return crossMapIntent;
   }
 
+  // WX-LOC-REQ-007 (spec/025 §7) — the RETURN trip: during the morning/night windows, an NPC
+  // that is NOT on its own home map travels back (one mapGraph hop per tick, same travel channel
+  // spec/023's evening convergence uses). Evening is deliberately excluded (going out at night
+  // is the spec/023 feature; never coming home was the bug — 真机 day-12: all 6 NPCs accumulated
+  // one-way onto cell_0_0). Same-map NPCs / single-map worlds fall straight through (null),
+  // byte-identical to before this change.
+  if (segment?.period === "morning" || segment?.period === "night") {
+    const returnIntent = crossMapReturnIntent(ctx.mapId, entry.homeMapId, wm);
+    if (returnIntent) return returnIntent;
+  }
+
   const move = decidePlanMove(segment, bounds, seed, walkable);
   if (!move.fallback && move.intent) return move.intent;
 
@@ -393,10 +509,46 @@ function crossMapEveningIntent(
       .filter((e) => e.fromMapId === mapId)
       .map((e) => e.toMapId);
 
-    const target = pickCrossMapEveningTarget(mapId, isIsolated, adjacentMapIds, seed);
+    // WX-LOC-REQ-007 (spec/025 §7) — prefer the most POPULATED adjacent map: travelling to
+    // another empty map just relocates the isolation (真机 finding: two isolated NPCs
+    // coin-flip-swapping maps and staying alone). Count reads are per-tick snapshots; a failed
+    // read degrades to the unweighted pick (existing behaviour).
+    const residentCounts = new Map<string, number>();
+    for (const adjacent of new Set(adjacentMapIds)) {
+      residentCounts.set(
+        adjacent,
+        safe(() => getCharacterIdsByMap(adjacent).length, 0),
+      );
+    }
+
+    const target = pickCrossMapEveningTarget(mapId, isIsolated, adjacentMapIds, seed, residentCounts);
     if (!target) return null;
 
     return { kind: "travel_to_map", toMapId: target.mapId };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * WX-LOC-REQ-007 (spec/025 §7) — the morning/night RETURN trip decision for one NPC: when its
+ * current map differs from its own home map, hop one mapGraph edge toward home (BFS shortest
+ * path, pickCrossMapReturnHop). Reuses the exact same `travel_to_map` intent channel as the
+ * spec/023 evening convergence (no new travel system). Never throws; any failure degrades to
+ * null → the caller falls through to the existing same-map plan-follow behaviour (the NPC
+ * stays put and keeps using semantic points, i.e. the pre-fix status quo).
+ */
+function crossMapReturnIntent(
+  currentMapId: string | null,
+  homeMapId: string | null,
+  wm: WorldManager,
+): AgentIntent | null {
+  if (!currentMapId || !homeMapId || currentMapId === homeMapId) return null;
+  try {
+    const view = wm.getMultiMapView();
+    const hop = pickCrossMapReturnHop(currentMapId, homeMapId, view.mapGraph);
+    if (!hop) return null;
+    return { kind: "travel_to_map", toMapId: hop };
   } catch {
     return null;
   }
@@ -431,6 +583,18 @@ export function emitPlanSegmentEvents(
       "main_area",
     );
 
+    // WX-LOC-REQ-006 (spec/025 §6) — prepend the location's semantic name to actionName when the
+    // segment's resolved (mapId,x,y) exactly matches a known location card. No match (wander
+    // segments, worlds without locations.json, etc.) → actionName is left byte-identical to the
+    // pre-spec/025 behaviour (backward compatible, WX-LOC-AC-006.3).
+    const npcMapId = safe(() => getCharacterMapId(characterId), null);
+    const worldDir = safe(() => getWorldDir(), null);
+    const cards = worldDir ? safe(() => cardsFor(worldDir, wm), []) : [];
+    const actionNameFor = (seg: ResolvedSegment): string => {
+      const card = locationCardAtExact(cards, npcMapId, seg.place?.x ?? null, seg.place?.y ?? null);
+      return card ? `在${card.name}${seg.plan}` : seg.plan;
+    };
+
     const tx = getDb().transaction(() => {
       if (prev) {
         appendEvent({
@@ -442,7 +606,7 @@ export function emitPlanSegmentEvents(
           location,
           data: {
             actionType: "plan_segment",
-            actionName: prev.plan,
+            actionName: actionNameFor(prev),
             period: prev.period,
             location: prev.place?.location,
           },
@@ -458,7 +622,7 @@ export function emitPlanSegmentEvents(
         location,
         data: {
           actionType: "plan_segment",
-          actionName: segment.plan,
+          actionName: actionNameFor(segment),
           period: segment.period,
           location: segment.place?.location,
           reason: segment.motivation,

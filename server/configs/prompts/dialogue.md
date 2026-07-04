@@ -19,6 +19,8 @@
 ## 世界背景
 {{worldSocialContext}}
 
+{{worldviewCard}}
+
 ## 场景
 地点：{{location}}，时间：第{{day}}天 {{timeString}}
 
