@@ -135,6 +135,18 @@
 
 映射测试：**WX-BRAIN-TEST-014**（`test/brain-sandbox-isolation.test.ts`）
 
+### WX-BRAIN-REQ-015 大脑在线接线收口（修复"双大脑未收敛"导致的在线台词回归）
+**背景（真机复现）**：round-4 收口后跑在线酒吧之夜，DeepSeek 调用（`dialogue_turn`/`reactive_decision` 等 task_type）全部成功，但 `events` 表里大脑自主对话（`runAutonomousConversation`）产出的 `dialogue` 事件仍是离线占位台词（"说来也巧，我也这么想"）。根因：`simulation-engine.ts` 调用 `stepAiBrain` 时从未传入 `decideDeps`/`conversationTurnGenerator`/`reflectionClient`/`dailyPlanClient`——大脑自身的决策/对话/反思/日计划因此**永远**走各自的离线确定性兜底，不管服务端整体是否在线。之前偶尔可见的真实台词，来自另一套并行的上游 `DecisionMaker`/`DialogueGenerator` 系统（在 `SimulationEngine` 构造时就已真接线），二者独立运作、互不知情——即活小镇早期研究笔记里的"双大脑未收敛"。
+
+新增 `server/src/simulation/brain-online-deps.ts`：四个工厂函数 `buildDecideDeps` / `buildConversationTurnGenerator` / `buildReflectionClient` / `buildDailyPlanClient`，均以 `isBrainOnline(llmClient)`（复用 `llmClient.getConfig()` + 既有 `isOfflineLLM`）为门：离线 → 返回 `undefined`（与本修复前完全不传字段等价，逐字节不变）；在线 → 返回真实适配器，各自把请求路由到 `llmClient.call()`（新增 task_type：`brain_conversation_turn`），失败/空结果由各自调用方既有的离线占位/回退路径吸收（从不抛出破坏 tick）。`LLMClient` 新增只读 `getConfig()` 存取器（暴露已解析的 config，避免各处重复解析 env）。`simulation-engine.ts` 在 `stepAiBrain` 调用点接入这四个工厂。
+
+**验收 WX-BRAIN-AC-015**：
+- 离线（`WX_OFFLINE=1` 或无 key）：四个工厂全部返回 `undefined`；全量 `npm run verify` 逐字节基线不变、既有测试 0 破坏。
+- 在线（有 key、`WX_OFFLINE` 未设置）：`buildConversationTurnGenerator` 返回的函数把 `AssembledPrompt.messages` 原样转给 `llmClient.call`（`taskType="brain_conversation_turn"`），返回值即模型产出的 `content`（非离线占位文本）；`buildReflectionClient`/`buildDailyPlanClient` 同理返回解析后的结构化结果。
+- 测试 `test/brain-online-deps.test.ts` 全过（离线门控 + 在线接线两组，含"输出不含离线占位串"的显式反向断言）。
+
+映射测试：**WX-BRAIN-TEST-015**（`test/brain-online-deps.test.ts`）
+
 ---
 
 ## 允许修改路径

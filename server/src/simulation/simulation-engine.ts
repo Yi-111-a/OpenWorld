@@ -31,6 +31,12 @@ import { stepAiBrain, isBrainEnabled } from "../agent-brain/index.js";
 import { stepVendorRestock } from "../services/vendor-restock.js";
 import { maybeDirect } from "./director.js";
 import {
+  buildDecideDeps,
+  buildConversationTurnGenerator,
+  buildReflectionClient,
+  buildDailyPlanClient,
+} from "./brain-online-deps.js";
+import {
   absoluteTick,
   getBatchTicksForOneCycle,
   tickToSceneTimeWithPeriod,
@@ -159,10 +165,20 @@ export class SimulationEngine {
     // 门控关：stepAiBrain 早返回 throttled=[] → 过滤为空集 → 引擎行为与现在完全一致（硬红线）。
     let brainThrottled = new Set<string>();
     try {
+      // 收口接线：给大脑真正接上在线 LLM（此前 decideDeps/conversationTurnGenerator/
+      // reflectionClient/dailyPlanClient 均未传入，导致大脑决策与对话永远走离线确定性
+      // 兜底——即使服务端本身在线跑，也只有"上游 DecisionMaker/DialogueGenerator"这
+      // 一条并行系统真正调用了 LLM。四个 build* 工厂各自复用同一份 isOfflineLLM 判定：
+      // 离线（WX_OFFLINE=1 或无 key）时全部返回 undefined，与改动前的行为逐字节一致；
+      // 只有在线时才真正接线，且每个适配器失败仍按各自调用方既有的离线占位兜底降级。
       const brainResult = await stepAiBrain(allChars.map((c) => c.id), {
         characterManager: this.characterManager,
         worldManager: this.worldManager,
         dialogueGenerator: this.dialogueGenerator,
+        decideDeps: buildDecideDeps(this.llmClient),
+        conversationTurnGenerator: buildConversationTurnGenerator(this.llmClient),
+        reflectionClient: buildReflectionClient(this.llmClient),
+        dailyPlanClient: buildDailyPlanClient(this.llmClient),
       });
       if (brainResult.enabled) {
         brainThrottled = new Set(brainResult.throttled);

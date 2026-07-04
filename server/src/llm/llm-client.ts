@@ -37,6 +37,15 @@ export class LLMClient {
     this.config = config ?? buildConfigFromEnv();
   }
 
+  /**
+   * 只读暴露已解析的 config（不含可变状态），供调用方把「同一份」config 传给
+   * `isOfflineLLM` 之类的外部门控（如 agent-brain 的 decide()/生成器接线），
+   * 避免各处各自重读 env 导致判断不一致。绝不返回私有可变引用（config 构造后不再变）。
+   */
+  getConfig(): LLMConfig {
+    return this.config;
+  }
+
   async call<T>(params: {
     messages: Message[];
     schema: ZodSchema<T>;

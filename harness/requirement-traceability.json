@@ -2310,6 +2310,22 @@
         "test/locations-return-trip.test.ts"
       ],
       "evidence": []
+    },
+    {
+      "id": "WX-BRAIN-REQ-015",
+      "status": "verified",
+      "acceptanceCriteria": [
+        "WX-BRAIN-AC-015"
+      ],
+      "tasks": [
+        "TASK-P19-301"
+      ],
+      "tests": [
+        "test/brain-online-deps.test.ts"
+      ],
+      "evidence": [
+        "evidence/phase-0/latest"
+      ]
     }
   ]
 }
