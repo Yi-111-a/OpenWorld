@@ -1,0 +1,37 @@
+
+===== [verify] structure: node harness/validate-structure.mjs =====
+PASS harness/status.json 符合 WorldX Harness Status
+FAIL harness/requirement-traceability.json.requirements[152].acceptanceCriteria[0]: "WX-STORY-AC-001a" 不匹配 pattern /^WX-[A-Z]+-AC-\d{3}$/
+FAIL harness/requirement-traceability.json.requirements[152].acceptanceCriteria[1]: "WX-STORY-AC-001b" 不匹配 pattern /^WX-[A-Z]+-AC-\d{3}$/
+FAIL harness/requirement-traceability.json.requirements[152].acceptanceCriteria[2]: "WX-STORY-AC-001c" 不匹配 pattern /^WX-[A-Z]+-AC-\d{3}$/
+FAIL harness/requirement-traceability.json.requirements[152].acceptanceCriteria[3]: "WX-STORY-AC-001d" 不匹配 pattern /^WX-[A-Z]+-AC-\d{3}$/
+FAIL harness/requirement-traceability.json.requirements[153].acceptanceCriteria[0]: "WX-STORY-AC-002a" 不匹配 pattern /^WX-[A-Z]+-AC-\d{3}$/
+FAIL harness/requirement-traceability.json.requirements[153].acceptanceCriteria[1]: "WX-STORY-AC-002b" 不匹配 pattern /^WX-[A-Z]+-AC-\d{3}$/
+FAIL harness/requirement-traceability.json.requirements[153].acceptanceCriteria[2]: "WX-STORY-AC-002c" 不匹配 pattern /^WX-[A-Z]+-AC-\d{3}$/
+FAIL harness/requirement-traceability.json.requirements[154].acceptanceCriteria[0]: "WX-STORY-AC-003a" 不匹配 pattern /^WX-[A-Z]+-AC-\d{3}$/
+FAIL harness/requirement-traceability.json.requirements[154].acceptanceCriteria[1]: "WX-STORY-AC-003b" 不匹配 pattern /^WX-[A-Z]+-AC-\d{3}$/
+FAIL harness/requirement-traceability.json.requirements[154].acceptanceCriteria[2]: "WX-STORY-AC-003c" 不匹配 pattern /^WX-[A-Z]+-AC-\d{3}$/
+PASS tasks/phase-0.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-1.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-10.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-11.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-12.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-13.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-14.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-15.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-2.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-3.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-4.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-5.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-6.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-7.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-8.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-9.yaml 符合 WorldX Phase Task File
+PASS spec/001 解析到 6 个 Phase 0 requirement，标题均唯一
+PASS 所有 Phase 0 requirement 均在 traceability 有条目
+
+STRUCTURE VALIDATION FAILED — 10 个问题
+
+[exit 1]
+
+[verify] overall exit 1

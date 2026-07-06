@@ -1,0 +1,82 @@
+
+===== [verify] structure: node harness/validate-structure.mjs =====
+PASS harness/status.json 符合 WorldX Harness Status
+PASS harness/requirement-traceability.json 符合 WorldX Requirement Traceability
+PASS tasks/phase-0.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-1.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-10.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-11.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-12.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-13.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-14.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-15.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-2.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-3.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-4.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-5.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-6.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-7.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-8.yaml 符合 WorldX Phase Task File
+PASS tasks/phase-9.yaml 符合 WorldX Phase Task File
+PASS spec/001 解析到 6 个 Phase 0 requirement，标题均唯一
+PASS 所有 Phase 0 requirement 均在 traceability 有条目
+
+STRUCTURE VALIDATION OK — 20 项通过
+
+[exit 0]
+
+===== [verify] trace-links: node scripts/harness/verify-spec-links.mjs =====
+TRACE-LINK CHECK OK（含负向自检通过）
+
+[exit 0]
+
+===== [verify] typecheck-server: npm --prefix server run typecheck =====
+
+> typecheck
+> tsc --noEmit
+
+
+[exit 0]
+
+===== [verify] typecheck-client: npx tsc --noEmit -p client =====
+
+[exit 0]
+
+===== [verify] tests: npx vitest run =====
+
+ RUN  v4.1.9 C:/Users/yiyin/Desktop/openworld/WorldX
+
+ ❯ test/plan-sim.test.ts (8 tests | 1 failed) 530ms
+     × WX-PLAN-AC-016.4 — a NPC with personalGoal eventually gets plan_activity_label '为心事奔忙' 54ms
+
+ Test Files  1 failed | 144 passed (145)
+      Tests  1 failed | 1149 passed (1150)
+   Start at  18:56:17
+   Duration  76.93s (transform 8.53s, setup 0ms, import 14.38s, tests 38.67s, environment 10ms)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/plan-sim.test.ts > WX-PLAN-REQ-002/005 — gate ON: plans persisted, wake-up throttles deliberation > WX-PLAN-AC-016.4 — a NPC with personalGoal eventually gets plan_activity_label '为心事奔忙'
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ test/plan-sim.test.ts:198:28
+    196|         }
+    197|       }
+    198|       expect(sawGoalLabel).toBe(true);
+       |                            ^
+    199|     } finally {
+    200|       world.teardown();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+[exit 1]
+
+[verify] overall exit 1
