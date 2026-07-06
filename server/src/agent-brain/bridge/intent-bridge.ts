@@ -580,12 +580,16 @@ function handleStartConversation(
       currentActionTarget: targetId,
       actionStartTick: absNow,
       actionEndTick: 0,
+      // WX-ACT-REQ-002 (spec/028) — conversing shouldn't still show a stale "卖酒中"-style
+      // plan-activity label; plan-follow will write it back once the NPC resumes its plan.
+      planActivityLabel: null,
     });
     characterManager.updateState(targetId, {
       currentAction: "in_conversation",
       currentActionTarget: characterId,
       actionStartTick: absNow,
       actionEndTick: 0,
+      planActivityLabel: null,
     });
   });
   tx();

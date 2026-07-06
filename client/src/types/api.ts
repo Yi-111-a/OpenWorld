@@ -40,6 +40,8 @@ export interface CharacterInfo {
   emotion: string;
   currentAction: string | null;
   currentActionLabel?: string | null;
+  /** WX-ACT-REQ-003 (spec/028) — display-only plan activity ("卖酒中" etc.), independent of currentAction. */
+  planActivityLabel?: string | null;
   anchor?: { type: "region" | "element"; targetId: string } | null;
 }
 
@@ -170,6 +172,8 @@ export interface CharacterDetail {
     mainAreaPointId?: string | null;
     currentAction: string | null;
     currentActionLabel?: string | null;
+    /** WX-ACT-REQ-003 (spec/028) — display-only plan activity, independent of currentAction. */
+    planActivityLabel?: string | null;
     emotionValence: number;
     emotionArousal: number;
     curiosity: number;

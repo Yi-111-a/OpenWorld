@@ -34,6 +34,8 @@ router.get("/", (_req, res) => {
       emotion: getEmotionLabel(s.emotionValence, s.emotionArousal),
       currentAction: s.currentAction,
       currentActionLabel,
+      // WX-ACT-REQ-003 (spec/028) — display-only plan activity, independent of currentAction.
+      planActivityLabel: s.planActivityLabel ?? null,
       anchor: p.anchor || null,
       controlledBy: getControlledBy(p.id),
     };

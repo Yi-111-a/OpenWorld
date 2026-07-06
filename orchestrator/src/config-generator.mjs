@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
 import { join } from "path";
 import { normalizeWorldDesign } from "./world-design-utils.mjs";
 import { buildMainAreaPoints } from "./main-area-points.mjs";
+import { traitsFor } from "./trait-library.mjs";
 
 export function generateConfigs(worldDesign, worldDir, options = {}) {
   const normalizedDesign = normalizeWorldDesign(worldDesign);
@@ -89,6 +90,10 @@ export function generateConfigs(worldDesign, worldDir, options = {}) {
       timeConfig: normalizedDesign.timeConfig,
       multiDay: normalizedDesign.multiDay,
       mapPlan: normalizedDesign.mapPlan,
+      // WX-STORY-REQ-002 — 势力划分 + 世界简介（创意层展示文本，纯规整/兜底，见
+      // world-design-utils.mjs 的 normalizeWorldDesign）。
+      factions: normalizedDesign.factions,
+      worldBlurb: normalizedDesign.worldBlurb,
     },
   };
 
@@ -113,9 +118,18 @@ export function generateConfigs(worldDesign, worldDir, options = {}) {
     normalizedDesign.characters.length
   );
 
+  // WX-STORY-REQ-002 — 主线大纲 (mainQuestChain) 里的 giverId/targetId 引用的是
+  // normalizedDesign.characters[].id（设计期占位 id，如 LLM 自己起的 `char_innkeeper`，
+  // 或 normalizeWorldDesign 兜底的 `char_${index+1}`）。而下面每个角色落盘时的最终 id
+  // 优先取角色精灵生成产物自己的 id（`genChar.id`，历史遗留的另一套 id 空间），只有在
+  // 没有精灵产物时才退回位置兜底 `char_${i+1}`——两套 id 可能完全不同。不建这份映射、
+  // 直接把 mainQuestChain 原样写入 quests.json 的话，giverId/targetId 会指向一个游戏里
+  // 根本不存在的角色 id，导致整条主线永远没有人能触发（真机验证时发现的真实 bug）。
+  const designIdToFinalId = new Map();
   const characterConfigs = normalizedDesign.characters.map((charDesign, i) => {
     const genChar = generatedChars[i];
     const charId = genChar?.id || `char_${i + 1}`;
+    designIdToFinalId.set(charDesign.id, charId);
 
     const anchor = charDesign.anchor || undefined;
     let startPos = "main_area";
@@ -167,12 +181,39 @@ export function generateConfigs(worldDesign, worldDir, options = {}) {
     if (iconicCues) config.iconicCues = iconicCues;
     if (canonicalRefs) config.canonicalRefs = canonicalRefs;
 
+    // WX-STORY-REQ-002 — 势力标签：若 normalizeWorldDesign 阶段的 factionAssignment
+    // （按占位 id `charDesign.id` 索引）分到某个势力，写入 `faction` 字段；未分到
+    // （空势力库/兜底失败）则不写该字段，JSON 里缺省，读出时 undefined/null，
+    // 与手写的旧角色配置行为一致。
+    const assignedFaction = normalizedDesign.factionAssignment?.[charDesign.id];
+    if (assignedFaction) config.faction = assignedFaction;
+
+    // WX-STORY-REQ-004 — 个人目标：normalizeWorldDesign 已为每个角色实例化/校验出
+    // personalGoal（结构化 fetch/deliver/talk），存在则写入配置 JSON，形状与规格一致；
+    // 缺失（理论上不会发生，normalizeWorldDesign 恒兜底）则不写该字段，行为与旧世界一致。
+    if (charDesign.personalGoal) config.personalGoal = charDesign.personalGoal;
+
+    // WX-TRAIT-REQ-001 — 性格特质：若角色对象本就没有 traits 字段（LLM/离线设计期均未提供，
+    // 现状恒如此），确定性派生 1-3 个 trait id 写入配置 JSON；已有 traits 字段（未来若某处
+    // 提前赋值）则不覆盖。种子沿用 assignFactions 同款拼法（worldName|charId），保证同一世界
+    // 重新生成时 trait 分配逐字节稳定。
+    if (!Array.isArray(charDesign.traits)) {
+      config.traits = traitsFor(
+        charDesign.personality,
+        charDesign.motivation,
+        `${normalizedDesign.worldName}|${charDesign.id}`,
+      );
+    } else {
+      config.traits = charDesign.traits;
+    }
+
     writeFileSync(join(charactersDir, `${charId}.json`), JSON.stringify(config, null, 2));
 
     return config;
   });
 
   writeFileSync(join(configDir, "scene.json"), JSON.stringify(sceneConfig, null, 2));
+  writeQuestsConfig(configDir, normalizedDesign, designIdToFinalId);
 
   console.log(`[ConfigGenerator] Generated configs:`);
   console.log(`  world.json: ${locations.length} locations`);
@@ -180,6 +221,61 @@ export function generateConfigs(worldDesign, worldDir, options = {}) {
   console.log(`  scene.json: ${sceneConfig.sceneType} scene`);
 
   return { worldConfig, characterConfigs, sceneConfig };
+}
+
+/**
+ * WX-STORY-REQ-002 — 写 `config/quests.json`：把 normalizedDesign.mainQuestChain
+ * 落盘为已经是 QuestDraft 形状的数组（id 确定性拼出、rewardGold 固定公式、
+ * prerequisiteQuestId 形成单向链，首段为 null）。mainQuestChain 为空 → 写空数组，
+ * 从不抛错（后续 WX-STORY-REQ-003 的服务端读取会优雅跳过缺失/空链）。
+ *
+ * `designIdToFinalId` 把每段的 giverId/targetId（设计期占位 id）重映射到角色实际落盘的
+ * 最终 id——两者可能不同（角色精灵生成产物有自己的 id 时会覆盖设计期 id，见调用方注释）。
+ * 映射不到（理论上不会发生，因为 mainQuestChain 里的引用在 normalizeWorldDesign 阶段就已
+ * 校验过必是 characters[] 里的真实 id）→ 整段丢弃，避免向 quests 表写入悬空引用。
+ */
+function writeQuestsConfig(configDir, normalizedDesign, designIdToFinalId) {
+  const rawChain = Array.isArray(normalizedDesign.mainQuestChain) ? normalizedDesign.mainQuestChain : [];
+  const worldNameSlug = slugify(normalizedDesign.worldName || "world");
+
+  // 先做 id 重映射 + 丢弃映射不到的段，再重新分配链顺序（prerequisiteQuestId 只应链接
+  // 实际保留下来的段，不能指向被丢弃的段）。
+  const remapped = [];
+  for (const stage of rawChain) {
+    const giverId = designIdToFinalId.get(stage.giverId);
+    if (!giverId) continue;
+    const targetId = stage.targetId != null ? designIdToFinalId.get(stage.targetId) : undefined;
+    if (stage.targetId != null && !targetId) continue;
+    remapped.push({ ...stage, giverId, targetId });
+  }
+
+  let previousId = null;
+  const mainQuestChain = remapped.map((stage, index) => {
+    const id = `mainquest_${worldNameSlug}_${index}`;
+    const draft = {
+      id,
+      giverId: stage.giverId,
+      type: stage.type,
+      title: stage.title,
+      description: stage.description,
+      rewardGold: Math.min(20 + index * 10, 100),
+      prerequisiteQuestId: previousId,
+    };
+    if (stage.itemName) draft.itemName = stage.itemName;
+    if (stage.targetId) draft.targetId = stage.targetId;
+    previousId = id;
+    return draft;
+  });
+
+  writeFileSync(join(configDir, "quests.json"), JSON.stringify({ mainQuestChain }, null, 2));
+}
+
+function slugify(value) {
+  return String(value || "world")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9一-鿿]+/g, "_")
+    .replace(/^_+|_+$/g, "") || "world";
 }
 
 function buildLocations(tmjRegions, tmjObjects, worldDesign, tmj, options = {}) {

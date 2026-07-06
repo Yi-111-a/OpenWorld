@@ -188,6 +188,8 @@ export function CharacterDetail({
         <div>
           {t("charDetail.location")}: {locationNames[state.location] || state.location} · {t("charDetail.emotion")}: {emotionLabel}
           {state.currentAction ? ` · ${t("charDetail.action")}: ${state.currentActionLabel || formatActionName(state.currentAction)}` : ""}
+          {/* WX-ACT-REQ-003（spec/028）：独立于 currentAction 的计划活动展示，二者可能同时非空。 */}
+          {state.planActivityLabel ? ` · 忙着: ${state.planActivityLabel}` : ""}
         </div>
       </div>
 

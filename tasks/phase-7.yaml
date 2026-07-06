@@ -97,3 +97,17 @@ tasks:
     evidence: [quest-ai-test]
     dependsOn: [TASK-P7-004]
     failurePolicy: stop-and-record
+
+  - id: TASK-P7-008
+    title: 任务前置链（prerequisiteQuestId）——未满足前对所有 receiver 不可见不可接
+    status: done
+    requirements: [WX-QUEST-REQ-011]
+    acceptanceCriteria: [WX-QUEST-AC-011]
+    allowedPaths: ["server/src/core/**", "server/src/store/**", "server/src/services/**", "server/src/types/**", "test/**", "harness/**"]
+    forbiddenPaths: ["client/src/**", "generators/**", "orchestrator/**", "server/src/simulation/simulation-engine.ts", "server/src/simulation/dialogue-generator.ts"]
+    inputs: [spec/007-phase-7-quests.md]
+    outputs: [server/src/core/quests.ts, server/src/store/quest-store.ts, server/src/services/quest-service.ts, server/src/services/quest-ai.ts, server/src/types/quest.ts, test/quest-chain.test.ts]
+    commands: [npm run verify]
+    evidence: [quest-chain-test]
+    dependsOn: [TASK-P7-004]
+    failurePolicy: stop-and-record

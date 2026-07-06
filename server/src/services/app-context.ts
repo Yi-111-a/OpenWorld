@@ -7,10 +7,10 @@ import { SimulationEngine } from "../simulation/simulation-engine.js";
 import { DecisionMaker } from "../simulation/decision-maker.js";
 import { DialogueGenerator } from "../simulation/dialogue-generator.js";
 import { initDatabase, closeDb } from "../store/db.js";
-import { reloadConfigs } from "../utils/config-loader.js";
+import { reloadConfigs, loadMainQuestChain } from "../utils/config-loader.js";
 import { TimelineManager } from "./timeline-manager.js";
 import { seedEconomy } from "./economy-seed.js";
-import { seedQuests } from "./quest-seed.js";
+import { seedQuests, seedMainQuestChain, seedPersonalGoalQuests } from "./quest-seed.js";
 import { clearAllSessions as clearPlayerDialogueSessions } from "./player-dialogue-sessions.js";
 import { getMemoriesByCharacter } from "../store/memory-store.js";
 import { resolveLocationCardAt } from "../core/locations.js";
@@ -192,6 +192,14 @@ export class AppContext {
         }
       },
     });
+
+    // WX-STORY-REQ-003：造世界时生成的主线任务大纲（config/quests.json，若有）幂等播种进
+    // quests 表；没有该文件的旧世界/手写 fixture 是纯空操作（loadMainQuestChain 从不抛错）。
+    seedMainQuestChain(loadMainQuestChain(), this.worldManager.getCurrentTime());
+
+    // WX-QUEST-REQ-012：对每个有 personalGoal 的 NPC 确定性派生恰一条专属支线任务并幂等播种；
+    // 无该字段的角色（旧世界/未生成）零动作，向后兼容。
+    seedPersonalGoalQuests(this.characterManager.getAllProfiles(), this.worldManager.getCurrentTime());
 
     if (!this.llmClient) {
       this.llmClient = new LLMClient();

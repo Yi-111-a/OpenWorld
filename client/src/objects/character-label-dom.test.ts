@@ -40,4 +40,21 @@ describe("setIconElementEmoji / isIconElementVisible", () => {
     expect(isIconElementVisible(actionEl)).toBe(true);
     expect(isIconElementVisible(emotionEl)).toBe(false);
   });
+
+  // WX-ACT-REQ-003（WX-ACT-AC-003c, spec/028）：三个独立槽位（动作/心情/计划活动）互不覆盖。
+  it("三个独立元素（动作/心情/计划活动图标）互不覆盖对方内容", () => {
+    const actionEl = document.createElement("span");
+    const emotionEl = document.createElement("span");
+    const activityEl = document.createElement("span");
+    setIconElementEmoji(actionEl, "🍳");
+    setIconElementEmoji(emotionEl, "😊");
+    setIconElementEmoji(activityEl, "🍶");
+    expect(actionEl.textContent).toBe("🍳");
+    expect(emotionEl.textContent).toBe("😊");
+    expect(activityEl.textContent).toBe("🍶");
+    setIconElementEmoji(activityEl, "");
+    expect(actionEl.textContent).toBe("🍳"); // 未受影响
+    expect(emotionEl.textContent).toBe("😊"); // 未受影响
+    expect(isIconElementVisible(activityEl)).toBe(false);
+  });
 });

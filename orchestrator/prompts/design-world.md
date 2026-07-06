@@ -50,10 +50,31 @@
   - `visualDescription`（≤15 字，描述该元素**从正上方俯视**时的外观特征）
   - `placementHint`（2–4 个词的位置描述）
   - `interactions`（对象数组，包含 `id`、`name`、`description`、`duration`、`effects`，以及可选的 `requiresAnchor`）
-- `characters`（数组）：1–8 项。每项包含：`name`、`role`、`personality`、`appearance`（语言与用户输入一致，描述视觉外观：身份/职业关键词 + 发型、服装、配饰、颜色。**必须包含用户原文中的身份关键词**，如用户说"捕快"则 appearance 中必须出现"捕快"）、`appearanceHint`（一句话，供**其他角色看到 ta 时**使用的外貌弱提示；只写旁观者一眼能注意到的外观印象，不要直接泄露身份真相、现代概念、剧情设定或标签判断。例如不要写"现代网红"，应写"衣着样式和镇上人格格不入，打扮很新奇"）、`motivation`、`socialStyle`、`initialMemories`（字符串数组）。可选填 `anchor`（见下方"角色锚定"规则）。当且仅当用户明确提到了知名 IP 角色时，才可选填 `iconicCues` 和 `canonicalRefs`（详见下方"角色鲜活度"规则）。
+- `characters`（数组）：1–8 项。每项包含：`id`（snake_case，英文，如 `char_zhang_manager`；本角色在本世界内的稳定标识，`mainQuestChain`/其他角色的 `personalGoal` 引用某个角色时必须精确使用这个 id，不能用名字代替）、`name`、`role`、`personality`、`appearance`（语言与用户输入一致，描述视觉外观：身份/职业关键词 + 发型、服装、配饰、颜色。**必须包含用户原文中的身份关键词**，如用户说"捕快"则 appearance 中必须出现"捕快"）、`appearanceHint`（一句话，供**其他角色看到 ta 时**使用的外貌弱提示；只写旁观者一眼能注意到的外观印象，不要直接泄露身份真相、现代概念、剧情设定或标签判断。例如不要写"现代网红"，应写"衣着样式和镇上人格格不入，打扮很新奇"）、`motivation`、`socialStyle`、`initialMemories`（字符串数组）。可选填 `anchor`（见下方"角色锚定"规则）、`personalGoal`（见下方"个人目标"规则）。当且仅当用户明确提到了知名 IP 角色时，才可选填 `iconicCues` 和 `canonicalRefs`（详见下方"角色鲜活度"规则）。
   - `anchor`（可选对象）：`{ "type": "region" | "element", "targetId": "对应的 region 或 interactiveElement 的 id" }`。省略则为自由行走角色
+  - `personalGoal`（对象，**每个角色都必须填写**）：这个角色自己的、不为人知的心事/牵挂，与主线无关、是这个人物专属的小支线。字段：
+    - `text`（字符串，语言与用户输入一致）：展示文案，一句话说清这个人惦记什么事，如"想攒钱开一家分店"
+    - `type`（`"fetch"` | `"deliver"` | `"talk"`）：这个心事最终对应的行动类型——`fetch` = 想找/求得某样东西；`deliver` = 想把某样东西送到某人手上；`talk` = 想找某人当面说清一件事/打听消息
+    - `itemName`（字符串，`fetch`/`deliver` 时必填）：涉及的物件名称
+    - `targetId`（字符串，`deliver`/`talk` 时必填）：涉及的另一个角色的 `id`（必须是 `characters` 数组里某一项真实的 `id`，不能是不存在的人、也不能指向自己）
+    - 八个角色的 `personalGoal` 应该各不相同、互不雷同，且应尽量与该角色的 `personality`/`motivation`/世界背景呼应，让人一读就知道是"这个人"的心事而不是套模板
   - `iconicCues`（可选对象）：`speechQuirks`（字符串数组——结构性说话习惯，不是口头禅；如"总以试探性反问回应别人，以此让对方先亮出底牌"）、`catchphrases`（数组，最多 2 条标志性台词）、`behavioralTics`（字符串数组——可反复出现的小动作/行为习惯）
   - `canonicalRefs`（可选对象）：`source`（原作 IP 名称）、`keyRelationships`（字符串数组——原作中对该角色最重要的人及关系）、`signatureMoments`（1–2 条字符串——定义该角色的关键时刻，作为其"心结"或执念，用作触发器而非表演素材）
+- `factions`（数组）：**必填，2–3 项**。这个世界里角色所属的阵营/势力划分（不要求剧烈冲突，哪怕只是"店家/常客""内圈/外人"这种轻微区分也可以，但必须与世界设定贴合）。每项包含：
+  - `id`（snake_case，英文）
+  - `name`（语言与用户输入一致）
+  - `stance`（4–8 字，语言与用户输入一致）：这个势力的立场/处事原则一句话概括
+  - `description`（一句话，语言与用户输入一致）：这个势力是什么、由谁构成
+- `worldBlurb`（字符串，**必填**）：1–2 句话，回答"在这个世界里，你能做什么/这里在发生什么"，用于开场向玩家展示，语言与用户输入一致，不要与 `worldDescription` 逐字重复
+- `mainQuestChain`（数组）：**必填，3–5 项**，构成一条有先后顺序、层层推进的主线剧情（例如：发现异状 → 深挖线索 → 情况生变/线索增多 → 缩小范围 → 真相大白，具体阶段名和内容按世界主题自行设计，不必照抄这个例子）。每项包含：
+  - `id`（snake_case，英文，如 `main_quest_stage_1`；可选，省略则自动生成）
+  - `title`（语言与用户输入一致）：这一阶段任务的标题
+  - `description`（一句话，语言与用户输入一致）：这一阶段具体要做什么
+  - `type`（`"fetch"` | `"deliver"` | `"talk"`）：这一阶段的行动类型，含义同上面 `personalGoal.type`
+  - `giverId`（字符串，必填）：委托这个阶段任务的角色 `id`（必须是 `characters` 里真实的 `id`）
+  - `itemName`（字符串，`fetch`/`deliver` 时必填）：涉及的物件名称
+  - `targetId`（字符串，`deliver`/`talk` 时必填）：涉及的另一个角色 `id`（必须是 `characters` 里真实的 `id`，且不能等于同阶段的 `giverId`）
+  - 五个阶段应该有真实的因果推进关系（后一阶段建立在前一阶段揭示的信息之上），不要五段互不相关的散装小事
 
 示例结构（将所有占位内容替换为真实内容）：
 
@@ -149,6 +170,7 @@
   ],
   "characters": [
     {
+      "id": "char_example_guard",
       "name": "名字",
       "role": "角色定位",
       "personality": "性格特征、说话方式、价值观、恐惧。",
@@ -157,6 +179,11 @@
       "motivation": "在这个世界中的驱动力。",
       "socialStyle": "introvert/extrovert/ambivert 以及互动方式。",
       "anchor": { "type": "element", "targetId": "example_stall" },
+      "personalGoal": {
+        "text": "这个角色自己的心事，一句话。",
+        "type": "fetch",
+        "itemName": "涉及的物件"
+      },
       "initialMemories": ["背景记忆。", "关系记忆。"],
       "iconicCues": {
         "speechQuirks": ["仅当这是知名 IP 角色时才填写——描述其说话的结构性习惯。"],
@@ -168,7 +195,33 @@
         "keyRelationships": ["某人：在原作中为何重要"],
         "signatureMoments": ["一两个定义性时刻——该角色的心结或执念"]
       }
+    },
+    {
+      "id": "char_example_other",
+      "name": "另一个名字",
+      "role": "另一个角色定位",
+      "personality": "性格特征、说话方式、价值观、恐惧。",
+      "appearance": "视觉外观描述。",
+      "appearanceHint": "旁观者一眼能注意到的外观印象。",
+      "motivation": "在这个世界中的驱动力。",
+      "socialStyle": "introvert/extrovert/ambivert 以及互动方式。",
+      "personalGoal": {
+        "text": "这个角色自己的心事，一句话，与上一个角色的心事不同。",
+        "type": "talk",
+        "targetId": "char_example_guard"
+      },
+      "initialMemories": ["背景记忆。", "关系记忆。"]
     }
+  ],
+  "factions": [
+    { "id": "faction_a", "name": "势力甲", "stance": "务实、重人情", "description": "势力甲是什么、由谁构成。" },
+    { "id": "faction_b", "name": "势力乙", "stance": "谨慎、重规矩", "description": "势力乙是什么、由谁构成。" }
+  ],
+  "worldBlurb": "一句话说清这个世界里能做什么、正在发生什么事。",
+  "mainQuestChain": [
+    { "id": "main_quest_stage_1", "title": "第一阶段标题", "description": "第一阶段具体做什么。", "type": "talk", "giverId": "char_example_guard", "targetId": "char_example_other" },
+    { "id": "main_quest_stage_2", "title": "第二阶段标题", "description": "第二阶段具体做什么，建立在第一阶段之上。", "type": "fetch", "giverId": "char_example_other", "itemName": "关键物件" },
+    { "id": "main_quest_stage_3", "title": "第三阶段标题", "description": "第三阶段具体做什么。", "type": "deliver", "giverId": "char_example_guard", "itemName": "关键物件", "targetId": "char_example_other" }
   ]
 }
 ```
@@ -177,12 +230,13 @@
 
 - 最多 8 个角色，最少 1 个
 - `regions` + `interactiveElements` 合计最多 8 个
-- **硬性上限**：角色不能超过 8 个；`regions` 与 `interactiveElements` 合计不能超过 8 个
+- **硬性上限**：角色不能超过 8 个；`regions` 与 `interactiveElements` 合计不能超过 8 个；`factions` 必须 2–3 个；`mainQuestChain` 必须 3–5 段
 - 如果用户的**明确要求**本身已经超过上述硬性上限，不要偷偷删减、合并或弱化需求来“凑合生成”；此时必须返回 `feasible: false`
 - 当 `feasible: false` 时：
   - `infeasibleReason` 必须明确指出超限项（如“角色数量超出上限”“功能区与可交互元素总数超出上限”）
   - `adjustmentSuggestions` 给出 1–3 条可操作建议
   - 其余世界设计字段可以留空、置为默认值或最小占位，但仍需保持合法 JSON
+- `mainQuestChain`/`personalGoal` 里出现的每一个 `giverId`/`targetId`，必须精确等于某个 `characters[].id`（区分大小写、完整匹配），绝不能引用不存在的角色、绝不能用角色名字代替 id——引用错误会导致整段主线/个人目标被程序判定为非法而整体丢弃，退回一套通用模板，白白浪费你的创作
 - 每个世界至少包含 1 个有意义的 `worldAction`
 - `worldActions` 应该是真正的全局功能，不要只是 `idle` 或 `move` 的简单重写
 - `regions` 是可选的；当场景本质上是一个连续的可玩空间时，应该省略

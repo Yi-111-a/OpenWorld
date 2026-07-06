@@ -56,6 +56,8 @@ export class CharacterSprite extends Phaser.GameObjects.Container {
   private actionIconEl: HTMLSpanElement | null = null;
   /** WX-UX-REQ-006：心情表情符号槽位，与 actionIconEl 并列、互不覆盖对方内容。 */
   private emotionIconEl: HTMLSpanElement | null = null;
+  /** WX-ACT-REQ-003（spec/028）：计划活动表情符号槽位，与 actionIconEl/emotionIconEl 并列、互不覆盖。 */
+  private activityIconEl: HTMLSpanElement | null = null;
   private actionPillEl: HTMLDivElement | null = null;
   private hasSprite = false;
   private facing: FacingDirection = "down";
@@ -172,11 +174,16 @@ export class CharacterSprite extends Phaser.GameObjects.Container {
     emotionIcon.className = "character-label__icon character-label__emotion-icon";
     emotionIcon.style.display = "none";
 
+    // WX-ACT-REQ-003（spec/028）：计划活动表情符号（"在干嘛"），独立于心情/老动作图标。
+    const activityIcon = document.createElement("span");
+    activityIcon.className = "character-label__icon character-label__activity-icon";
+    activityIcon.style.display = "none";
+
     const actionPill = document.createElement("div");
     actionPill.className = "character-label__action-pill";
     actionPill.style.display = "none";
 
-    nameRow.append(name, emotionIcon, icon);
+    nameRow.append(name, emotionIcon, icon, activityIcon);
     root.append(nameRow, actionPill);
     overlayRoot.appendChild(root);
     this.createDomDialogueBubble(overlayRoot);
@@ -186,6 +193,7 @@ export class CharacterSprite extends Phaser.GameObjects.Container {
     this.nameEl = name;
     this.actionIconEl = icon;
     this.emotionIconEl = emotionIcon;
+    this.activityIconEl = activityIcon;
     this.actionPillEl = actionPill;
     this.updateDomLabelStyle();
     this.updateDomLabelVisibility();
@@ -601,6 +609,11 @@ export class CharacterSprite extends Phaser.GameObjects.Container {
     setIconElementEmoji(this.emotionIconEl, emoji);
   }
 
+  /** WX-ACT-REQ-003（spec/028）：计划活动表情符号（空串隐藏；互不清空 emotion/action 图标内容）。 */
+  setActivityIcon(emoji: string): void {
+    setIconElementEmoji(this.activityIconEl, emoji);
+  }
+
   setActionLabel(text: string | null): void {
     if (!this.actionPillEl) return;
     if (text) {
@@ -654,6 +667,7 @@ export class CharacterSprite extends Phaser.GameObjects.Container {
     this.nameEl.style.fontSize = `${nameSize}px`;
     this.actionIconEl.style.fontSize = `${iconSize}px`;
     if (this.emotionIconEl) this.emotionIconEl.style.fontSize = `${iconSize}px`;
+    if (this.activityIconEl) this.activityIconEl.style.fontSize = `${iconSize}px`;
 
     if (this.actionPillEl) {
       const actionPillSize = Phaser.Math.Clamp(this.displayMetrics.labelNameWorldSize * zoom * 0.75, 9, 18);
@@ -888,6 +902,7 @@ export class CharacterSprite extends Phaser.GameObjects.Container {
     this.nameEl = null;
     this.actionIconEl = null;
     this.emotionIconEl = null;
+    this.activityIconEl = null;
     this.actionPillEl = null;
     super.destroy(fromScene);
   }

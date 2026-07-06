@@ -291,6 +291,12 @@ function runMigrations(database: Database.Database): void {
     database.exec(`ALTER TABLE character_states ADD COLUMN map_id TEXT DEFAULT NULL`);
   }
 
+  // WX-ACT-REQ-001（spec/028）：独立的"计划活动展示"字段，与老动作系统（current_action）零耦合。
+  // 旧库缺列即补默认 NULL；门控关闭时恒为 NULL，行为不变。
+  if (!hasCharColumn("plan_activity_label")) {
+    database.exec(`ALTER TABLE character_states ADD COLUMN plan_activity_label TEXT DEFAULT NULL`);
+  }
+
   // WX-GOSSIP-REQ-002：hearsay 溯源三元组。旧库缺列即补默认 NULL，向后兼容（旧记忆读出后这些字段为 undefined）。
   const memCols = database
     .prepare(`PRAGMA table_info(memories)`)

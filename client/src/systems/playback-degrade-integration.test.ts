@@ -78,4 +78,20 @@ describe("PlaybackController 降级路径回归（WX-UX-AC-005c）", () => {
 
     expect(eventListener).toHaveBeenCalledTimes(2);
   });
+
+  // 切图=整页重载会重建 PlaybackController；getAutoPlay() 是重载前读出"是否在自动播放"
+  // 供 WorldScene 记到 sessionStorage、重载后 resume() 恢复的依据（见 autoplay-reload-restore.ts）。
+  it("getAutoPlay() 反映 setAutoPlay/resume/pause 的实际状态", async () => {
+    await controller.initialize();
+    expect(controller.getAutoPlay()).toBe(false); // 初始不自动播放
+
+    controller.setAutoPlay(true);
+    expect(controller.getAutoPlay()).toBe(true);
+
+    controller.pause();
+    expect(controller.getAutoPlay()).toBe(false);
+
+    controller.resume();
+    expect(controller.getAutoPlay()).toBe(true);
+  });
 });

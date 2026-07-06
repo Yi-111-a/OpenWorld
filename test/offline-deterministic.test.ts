@@ -6,6 +6,7 @@ import {
   DiarySchema,
 } from "../server/src/llm/output-schemas.js";
 import { chatJSON } from "../orchestrator/src/models/llm-client.mjs";
+import { normalizeWorldDesign } from "../orchestrator/src/world-design-utils.mjs";
 import { runOfflineSimulation } from "./helpers/world-harness.js";
 
 // WX-HARNESS-REQ-003 / WX-HARNESS-TEST-003 — 离线 provider 替身确定性 + 零网络。
@@ -108,6 +109,35 @@ describe("ORCHESTRATOR 离线替身：世界设计 chatJSON", () => {
 
     expect(d1).toEqual(d2);
     expect((d1 as { offline?: boolean }).offline).toBe(true);
+    expect(fetchCalls).toBe(0);
+  });
+
+  // WX-STORY-REQ-001 / WX-STORY-AC-001d — 离线占位（缺 factions/worldBlurb/mainQuestChain）
+  // 经 normalizeWorldDesign 兜底后，两次运行 factions/worldBlurb/mainQuestChain 逐字段一致，
+  // 且全程零网络请求（同一注入式 fetch 断言）。
+  it("离线世界设计经 normalizeWorldDesign 兜底后，factions/worldBlurb/mainQuestChain 两次运行逐字段一致、零 fetch", async () => {
+    const messages = [
+      { role: "system", content: "你是世界设计师。" },
+      { role: "user", content: "设计一个赛博朋克风格的小镇，含三位居民。" },
+    ];
+
+    const rawA = (await chatJSON(messages, { logStep: "world-design" })) as Record<string, unknown>;
+    const rawB = (await chatJSON(messages, { logStep: "world-design" })) as Record<string, unknown>;
+
+    // 离线占位对象本身不含 characters/factions 等字段；补上固定的 characters[] 以
+    // 驱动 mainQuestChain/factionAssignment 的确定性分配（worldName 取自离线占位 echoHash，
+    // 本身也是确定性的，两次运行相同）。
+    const characters = [{ name: "居民A" }, { name: "居民B" }, { name: "居民C" }];
+    const designA = normalizeWorldDesign({ ...rawA, worldName: `离线世界_${rawA.echoHash}`, characters });
+    const designB = normalizeWorldDesign({ ...rawB, worldName: `离线世界_${rawB.echoHash}`, characters });
+
+    expect(designA.factions).toEqual(designB.factions);
+    expect(designA.worldBlurb).toEqual(designB.worldBlurb);
+    expect(designA.mainQuestChain).toEqual(designB.mainQuestChain);
+    expect(designA.factionAssignment).toEqual(designB.factionAssignment);
+
+    expect(designA.factions.length).toBeGreaterThanOrEqual(2);
+    expect(designA.mainQuestChain.length).toBeGreaterThanOrEqual(3);
     expect(fetchCalls).toBe(0);
   });
 });

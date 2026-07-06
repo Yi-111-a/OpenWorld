@@ -225,6 +225,18 @@ describe("LEGAL matrix — routes through existing services + emits existing eve
     expect(world.characterManager.getState(B).currentAction).toBe("in_conversation");
   });
 
+  it("start_conversation clears planActivityLabel for both participants (WX-ACT-REQ-002, spec/028)", () => {
+    // Pre-seed a non-null plan-activity label on both parties (as plan-follow would have
+    // written it) to prove start_conversation actively clears it, not merely leaves null alone.
+    world.characterManager.updateState(A, { planActivityLabel: "卖酒中" });
+    world.characterManager.updateState(B, { planActivityLabel: "忙着干活" });
+
+    const r = dispatchIntent({ kind: "start_conversation", targetId: B }, ctx);
+    expect(r.ok).toBe(true);
+    expect(world.characterManager.getState(A).planActivityLabel).toBeNull();
+    expect(world.characterManager.getState(B).planActivityLabel).toBeNull();
+  });
+
   it("say → dialogue event within the active session", () => {
     dispatchIntent({ kind: "start_conversation", targetId: B }, ctx);
     const r = dispatchIntent({ kind: "say", content: "今天生意怎么样？" }, ctx);

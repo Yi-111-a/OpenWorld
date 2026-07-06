@@ -15,3 +15,5 @@ export * from "./subscription.js";
 export * from "./world-resolver.js";
 export * from "./cross-map.js";
 export * from "./convergence.js";
+export * from "./activity-labels.js";
+export * from "./goal-errand.js";

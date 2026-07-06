@@ -88,6 +88,11 @@ export class PlaybackController extends Phaser.Events.EventEmitter {
     return this.mode;
   }
 
+  /** 当前是否自动播放（直播用 autoPlay，回放用 replayAutoPlay）。用于跨整页重载前读出要恢复的状态。 */
+  getAutoPlay(): boolean {
+    return this.mode === "replay" ? this.replayAutoPlay : this.autoPlay;
+  }
+
   setCycleTicks(n: number): void {
     this.cycleTicks = n;
   }

@@ -189,6 +189,46 @@ plan-follow 的作息活动必须产生可观测事件，供 `GET /api/diary`（
 2. 累计 importance ∈ (150, 500) 的语句集：`shouldReflect()` 返回 `true`（旧阈值下为 false 的用例现为 true）。
 3. 门控关时反思仍不写回（离线无 client → 纯 gate、零写入），基线不变（既有反思接线测试全绿）。
 
+### WX-PLAN-REQ-016 — 个人目标驱动的"奔忙"日程段（人物支线感）
+
+**背景（用户反馈）：** NPC 目前只按职业模板过日子，天天一个样，缺乏"这个人自己有点事在忙"的感觉。
+用户决策：给每个 NPC 一条个人目标（`CharacterProfile.personalGoal`，`WX-STORY-REQ-004` 在造世界时生成，
+结构为 `{ text, type: 'fetch'|'deliver'|'talk', itemName?, targetId? }`，`WX-QUEST-REQ-012` 据此派生一条
+专属支线任务），本 REQ 让这条目标也偶尔体现在日程上——不是每天，隔几天 NPC 会"为这件事奔忙"一趟。
+
+**描述：** 新纯函数 `shouldPursueGoalToday(characterId, gameDay, worldSeed, everyNDays = 4): boolean`
+（新文件 `server/src/agent-brain/planning/goal-errand.ts`，镜像 `convergence.ts` 的
+`shouldConverge` 写法：`hashString` 组合 `worldSeed|characterId|gameDay` 取模 `everyNDays`，
+纯函数、无随机、同输入同输出）。当返回 `true` 且该 NPC 的 profile 有 `personalGoal` 时，
+`applyGoalErrandOverride(template, personalGoal)`（同文件，纯函数，镜像 `applyConvergenceNarrowing`
+的写法）把当天模板里**已标记 `wander:true` 的那一段**（每个职业模板固有的"闲逛/社交"段，见
+`WX-PLAN-REQ-001`）替换为：
+`plan: "为「${personalGoal.text}」奔忙"`、`activityTag: "goal"`（`planning/types.ts` 的
+`ActivityTag` 新增此值）、`placeKind`：`personalGoal.type==='fetch'` → `"market"`；
+`personalGoal.type==='deliver'` → `"market"`；`personalGoal.type==='talk'` → `"public"`；
+`wander` 保持 `true`（仍是可闲逛段，只是文案/标签换了，坐标解析逻辑完全复用，不新增地点解析代码）。
+接入点：`daily-plan.ts`（或 `templates.ts` 导出的组装函数）里，在 `applyConvergenceNarrowing`/
+`applyAwayFromHomeOverride` 之后追加调用（同一条链上再加一环，不改前面几环的行为）。
+`activity-labels.ts`（`WX-ACT-REQ-001`，spec/028）新增 `goal: "为心事奔忙"` 文案；客户端
+`activity-emoji.ts` 新增对应 emoji（如 🎯）。无 `personalGoal` 的角色（旧世界/未生成该字段）
+完全不受影响——`shouldPursueGoalToday`/`applyGoalErrandOverride` 在 `personalGoal` 为空时直接
+返回原模板，逐字节不变。
+
+**WX-PLAN-AC-016（量化）：**
+1. `shouldPursueGoalToday` 纯函数、确定性：同 `(characterId, gameDay, worldSeed)` 两次调用结果一致；
+   对固定 `characterId`/`worldSeed`，`gameDay` 取值 0..N-1（N 足够大，如 40）时命中比例落在
+   `1/everyNDays` 的合理误差范围内（非退化为恒真/恒假）。
+2. 命中当天：`applyGoalErrandOverride` 只改动原 `wander:true` 的那一段（其余四段字段逐一比对
+   与不应用时完全一致），该段 `activityTag==='goal'`、`plan` 含 `personalGoal.text`、`placeKind`
+   符合上表映射、`wander` 仍为 `true`。
+3. 未命中当天，或该 NPC 无 `personalGoal`：产出模板与不接入本 REQ 前逐字节一致（回归断言）。
+4. 端到端：`WX_AGENT_BRAIN=1` 跑数个游戏日，某个带 `personalGoal` 的 NPC 至少命中一次"奔忙"段，
+   期间 `character_states.plan_activity_label`（`WX-ACT-REQ-002`）在该段变为"为心事奔忙"。
+
+**测试映射：** WX-PLAN-TEST-016（`test/goal-errand.test.ts` 纯函数 + `test/plan-daily.test.ts`/
+`test/plan-sim.test.ts` 追加接入回归）。
+**证据要求：** 纯函数确定性/命中率单测 + 段落替换字段级单测 + 端到端 `plan_activity_label` 变化断言。
+
 ## 验收与证据
 
 - 新测试：`test/plan-template.test.ts`（REQ-001/007/008 纯函数）、`test/plan-daily.test.ts`
@@ -202,3 +242,4 @@ plan-follow 的作息活动必须产生可观测事件，供 `GET /api/diary`（
 
 WX-PLAN-REQ-001..008，各 status=implemented，acceptanceCriteria=WX-PLAN-AC-00x，
 tasks=TASK-P16-001..008，tests=WX-PLAN-TEST-001..003。
+WX-PLAN-REQ-016（2026-07-04 追加，个人目标驱动的奔忙日程段），tests=test/goal-errand.test.ts。

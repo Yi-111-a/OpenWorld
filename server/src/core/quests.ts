@@ -2,7 +2,7 @@
 // 确定性、无 IO、无 LLM：记忆 → 任务草案；接取/完成/AI 选取的校验。镜像 economy.ts 的 resolve* 形态。
 
 import type { MemoryEntry } from "../types/character.js";
-import type { QuestDraft, QuestType, QuestProgress, QuestRecord, QuestRewardItem } from "../types/quest.js";
+import type { QuestDraft, QuestType, QuestProgress, QuestRecord, QuestRewardItem, QuestStatus } from "../types/quest.js";
 import { isWary } from "./reputation.js";
 
 // —— 任务触发关键词（确定性模板）——
@@ -14,6 +14,13 @@ const MIN_IMPORTANCE = 7; // 任务信号阈值。
 const REWARD_BASE = 10;
 const REWARD_PER_IMPORTANCE = 2;
 const REWARD_CAP = 40;
+
+/**
+ * WX-QUEST-REQ-010 — 一条 quest 创建后超过这么多游戏日仍从未被任何人接取/完成 → 过期下架
+ * （不再可被新 receiver 接取；已进行中/已完成的不受影响）。避免定期重新扫描记忆产生的
+ * offered 任务无限堆积。
+ */
+export const QUEST_OFFER_EXPIRE_AFTER_DAYS = 3;
 
 // 纯函数 FNV-1a（与生成层一致；同输入 → 同 id）。
 function fnv1aHex(str: string): string {
@@ -102,6 +109,41 @@ export function deriveQuestsFromMemories(
   return drafts;
 }
 
+/**
+ * WX-QUEST-REQ-012 — 由 NPC 结构化 `personalGoal`（造世界时生成，WX-STORY-REQ-004）
+ * 确定性派生**恰一条**专属支线任务草案。纯函数：`personalGoal` 为空 → `null`。
+ * 与 `deriveQuestsFromMemories` 的 `quest_<hash>` id 空间、`mainquest_*` id 空间均不冲突
+ * （`personalquest_<npcId>`，每 NPC 稳定唯一）。不依赖记忆/关键词分类——`personalGoal` 本身
+ * 已是结构化数据。`prerequisiteQuestId: null`：个人支线独立于主线，从世界开局即可尝试。
+ */
+export function derivePersonalGoalQuest(npc: {
+  id: string;
+  name?: string;
+  personalGoal?: { text: string; type: QuestType; itemName?: string; targetId?: string } | null;
+}): QuestDraft | null {
+  const goal = npc.personalGoal;
+  if (!goal) return null;
+
+  const giverName = npc.name || npc.id;
+  const { type, itemName, targetId } = goal;
+  const { title, description: baseDescription } = titleFor(type, giverName, itemName, targetId);
+  const description = `${giverName}一直惦记着「${goal.text}」——${baseDescription}`;
+
+  return {
+    id: `personalquest_${npc.id}`,
+    giverId: npc.id,
+    type,
+    itemName,
+    targetId,
+    title,
+    description,
+    // 个人目标本就是"重要事"，固定用重要度 8 的等价奖励公式，不依赖任何记忆的 importance。
+    rewardGold: rewardFor(8),
+    memorySourceId: "",
+    prerequisiteQuestId: null,
+  };
+}
+
 // —— 接取/完成/AI 选取 校验（纯规则，下个 Task 起被端点/模拟调用）——
 
 export type QuestRuleError =
@@ -112,25 +154,38 @@ export type QuestRuleError =
   | "self_giver"
   | "already_completed"
   | "condition_unmet"
-  | "low_reputation";
+  | "low_reputation"
+  | "expired"
+  | "prerequisite_unmet";
 
 export interface AcceptParams {
-  quest: Pick<QuestRecord, "id" | "giverId">;
+  quest: Pick<QuestRecord, "id" | "giverId" | "availability" | "prerequisiteQuestId">;
   progress: QuestProgress | null;
   actorId: string;
   sameMap: boolean;
   /** WX-REP-REQ-005：委托人（giver）对 actor 的声望；缺省 0 → 中性放行（Phase 7 行为不变）。 */
   giverReputationTowardActor?: number;
+  /**
+   * WX-QUEST-REQ-011 — `quest.prerequisiteQuestId` 指向的任务对**同一 actor** 的进度状态；
+   * 由调用方查好传入（本函数纯规则、无 IO）。无前置或调用方未提供时传 `null`，视为已满足。
+   */
+  prerequisiteStatus?: QuestStatus | null;
 }
 export type AcceptResult = { ok: true } | { ok: false; code: QuestRuleError; message: string };
 
-/** WX-QUEST-REQ-003 / WX-REP-REQ-005 — 接取校验（actor 无关；端点层另加被控守门）。
- *  低声望（戒备）→ 委托人不愿托付（low_reputation）；声望默认 0 = 中性 → 照常可接。 */
+/** WX-QUEST-REQ-003 / WX-REP-REQ-005 / WX-QUEST-REQ-010 / WX-QUEST-REQ-011 — 接取校验（actor 无关；端点层另加被控守门）。
+ *  低声望（戒备）→ 委托人不愿托付（low_reputation）；声望默认 0 = 中性 → 照常可接；
+ *  已过期（availability==='expired'）→ 不可再被任何新 receiver 接取；
+ *  前置任务未完成（prerequisiteQuestId 非空且 prerequisiteStatus !== 'completed'）→ 不可接取。 */
 export function resolveAcceptQuest(p: AcceptParams): AcceptResult {
   if (p.actorId === p.quest.giverId) return { ok: false, code: "self_giver", message: "不能接取自己的委托" };
   if (!p.sameMap) return { ok: false, code: "cross_map", message: "委托人不在同一地图" };
   const status = p.progress?.status ?? "offered";
   if (status === "completed") return { ok: false, code: "already_completed", message: "任务已完成" };
+  if ((p.quest.availability ?? "open") === "expired")
+    return { ok: false, code: "expired", message: "委托已过期" };
+  if (p.quest.prerequisiteQuestId && p.prerequisiteStatus !== "completed")
+    return { ok: false, code: "prerequisite_unmet", message: "前置委托尚未完成" };
   if (status !== "offered") return { ok: false, code: "not_offered", message: "任务当前不可接取" };
   if (isWary(p.giverReputationTowardActor ?? 0))
     return { ok: false, code: "low_reputation", message: "委托人对你戒备，不愿托付" };

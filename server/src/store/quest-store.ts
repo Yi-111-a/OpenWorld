@@ -2,7 +2,7 @@
 // quests / quest_progress 的权威读写（同步 better-sqlite3）；接取/完成的原子事务在 api/routes/quests.ts 串起本层写操作。
 
 import { getDb } from "./db.js";
-import type { QuestRecord, QuestProgress, QuestStatus, QuestRewardItem } from "../types/quest.js";
+import type { QuestRecord, QuestProgress, QuestStatus, QuestRewardItem, QuestAvailability } from "../types/quest.js";
 
 // WX-QUEST-REQ-008 — quest_progress 的接取时刻列（accepted_day/accepted_tick）兼容迁移。
 // 新库的 CREATE TABLE 已含这两列；旧库（早于本列引入）缺列时用 ALTER TABLE ADD COLUMN 兼容回填，
@@ -23,6 +23,42 @@ export function __resetAcceptedColumnCacheForTests(): void {
   acceptedColsEnsured = false;
 }
 
+// WX-QUEST-REQ-010 — quests.availability 列兼容迁移（同上模式）。旧库缺列时补默认 'open'，
+// 既有 quest 全部视为仍可接取（行为不变）。
+let availabilityColEnsured = false;
+function ensureAvailabilityColumn(): void {
+  if (availabilityColEnsured) return;
+  const db = getDb();
+  const cols = db.prepare(`PRAGMA table_info(quests)`).all() as { name: string }[];
+  if (!cols.some((c) => c.name === "availability")) {
+    db.exec(`ALTER TABLE quests ADD COLUMN availability TEXT NOT NULL DEFAULT 'open'`);
+  }
+  availabilityColEnsured = true;
+}
+
+/** 测试用：重置列存在缓存（切换 DB 后重新检测）。 */
+export function __resetAvailabilityColumnCacheForTests(): void {
+  availabilityColEnsured = false;
+}
+
+// WX-QUEST-REQ-011 — quests.prerequisite_quest_id 列兼容迁移（同上模式）。旧库缺列时补默认
+// NULL（=无前置），既有 quest 读出 prerequisiteQuestId 为 null、行为不变。
+let prerequisiteColEnsured = false;
+function ensurePrerequisiteColumn(): void {
+  if (prerequisiteColEnsured) return;
+  const db = getDb();
+  const cols = db.prepare(`PRAGMA table_info(quests)`).all() as { name: string }[];
+  if (!cols.some((c) => c.name === "prerequisite_quest_id")) {
+    db.exec(`ALTER TABLE quests ADD COLUMN prerequisite_quest_id TEXT DEFAULT NULL`);
+  }
+  prerequisiteColEnsured = true;
+}
+
+/** 测试用：重置列存在缓存（切换 DB 后重新检测）。 */
+export function __resetPrerequisiteColumnCacheForTests(): void {
+  prerequisiteColEnsured = false;
+}
+
 interface QuestRow {
   id: string;
   giver_id: string;
@@ -36,6 +72,8 @@ interface QuestRow {
   memory_source_id: string | null;
   created_day: number;
   created_tick: number;
+  availability?: string;
+  prerequisite_quest_id?: string | null;
 }
 
 function rowToQuest(r: QuestRow): QuestRecord {
@@ -59,16 +97,20 @@ function rowToQuest(r: QuestRow): QuestRecord {
     memorySourceId: r.memory_source_id ?? "",
     createdDay: r.created_day,
     createdTick: r.created_tick,
+    availability: (r.availability as QuestAvailability | undefined) ?? "open",
+    prerequisiteQuestId: r.prerequisite_quest_id ?? null,
   };
 }
 
 /** 插入任务（已存在则不动 → 幂等播种、重启恢复）。 */
 export function insertQuestIfAbsent(q: QuestRecord): void {
+  ensureAvailabilityColumn();
+  ensurePrerequisiteColumn();
   getDb()
     .prepare(
       `INSERT OR IGNORE INTO quests
-       (id, giver_id, type, item_name, target_id, title, description, reward_gold, reward_items, memory_source_id, created_day, created_tick)
-       VALUES (@id, @giverId, @type, @itemName, @targetId, @title, @description, @rewardGold, @rewardItems, @memorySourceId, @createdDay, @createdTick)`,
+       (id, giver_id, type, item_name, target_id, title, description, reward_gold, reward_items, memory_source_id, created_day, created_tick, prerequisite_quest_id)
+       VALUES (@id, @giverId, @type, @itemName, @targetId, @title, @description, @rewardGold, @rewardItems, @memorySourceId, @createdDay, @createdTick, @prerequisiteQuestId)`,
     )
     .run({
       id: q.id,
@@ -83,22 +125,48 @@ export function insertQuestIfAbsent(q: QuestRecord): void {
       memorySourceId: q.memorySourceId ?? null,
       createdDay: q.createdDay,
       createdTick: q.createdTick,
+      prerequisiteQuestId: q.prerequisiteQuestId ?? null,
     });
 }
 
 export function getQuest(id: string): QuestRecord | null {
+  ensureAvailabilityColumn();
+  ensurePrerequisiteColumn();
   const row = getDb().prepare(`SELECT * FROM quests WHERE id = ?`).get(id) as QuestRow | undefined;
   return row ? rowToQuest(row) : null;
 }
 
 export function listAllQuests(): QuestRecord[] {
+  ensureAvailabilityColumn();
+  ensurePrerequisiteColumn();
   return (getDb().prepare(`SELECT * FROM quests`).all() as QuestRow[]).map(rowToQuest);
 }
 
 export function listQuestsByGivers(giverIds: string[]): QuestRecord[] {
   if (giverIds.length === 0) return [];
+  ensureAvailabilityColumn();
+  ensurePrerequisiteColumn();
   const placeholders = giverIds.map(() => "?").join(",");
   return (getDb().prepare(`SELECT * FROM quests WHERE giver_id IN (${placeholders})`).all(...giverIds) as QuestRow[]).map(rowToQuest);
+}
+
+/**
+ * WX-QUEST-REQ-010 — 把"创建已超 thresholdDays 天、且从未被任何人 accepted/completed"的
+ * open 任务标记为 expired（幂等：已 expired 的不会被重复处理；已 accepted/completed 过的
+ * 永不被本函数触碰，哪怕之后又被放弃回 offered）。返回本次新增标记为 expired 的数量。
+ */
+export function expireStaleOfferedQuests(currentDay: number, thresholdDays: number): number {
+  ensureAvailabilityColumn();
+  const cutoffDay = currentDay - thresholdDays;
+  const result = getDb()
+    .prepare(
+      `UPDATE quests SET availability = 'expired'
+       WHERE availability = 'open'
+         AND created_day <= ?
+         AND id NOT IN (SELECT quest_id FROM quest_progress WHERE status IN ('accepted', 'completed'))`,
+    )
+    .run(cutoffDay);
+  return result.changes;
 }
 
 // ---- 进度（quest_progress）----

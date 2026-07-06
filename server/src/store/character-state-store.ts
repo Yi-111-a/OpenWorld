@@ -15,6 +15,7 @@ function rowToState(row: any): CharacterState {
     emotionArousal: row.emotion_arousal,
     curiosity: row.curiosity,
     dailyPlan: row.daily_plan ?? null,
+    planActivityLabel: row.plan_activity_label ?? null,
   };
 }
 
@@ -102,6 +103,10 @@ export function updateCharacterState(id: string, patch: Partial<CharacterState>)
   if (patch.dailyPlan !== undefined) {
     sets.push("daily_plan = ?");
     params.push(patch.dailyPlan);
+  }
+  if (patch.planActivityLabel !== undefined) {
+    sets.push("plan_activity_label = ?");
+    params.push(patch.planActivityLabel);
   }
 
   if (sets.length === 0) return;

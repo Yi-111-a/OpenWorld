@@ -4,11 +4,16 @@ import { MapManager } from "../systems/MapManager";
 import { PathfindingManager } from "../systems/PathfindingManager";
 import { CharacterMovement } from "../systems/CharacterMovement";
 import { PlaybackController } from "../systems/PlaybackController";
+import {
+  persistAutoPlayForReload as persistAutoPlayFlag,
+  consumeAutoPlayRestoreFlag,
+} from "../systems/autoplay-reload-restore";
 import { CameraController } from "../systems/CameraController";
 import { PlayerController } from "../systems/PlayerController";
 import { CharacterSprite } from "../objects/CharacterSprite";
 import { getCharacterColor, actionToEmoji, createCharacterDisplayMetrics } from "../config/game-config";
 import { emotionToEmoji } from "../config/emotion-emoji";
+import { activityToEmoji } from "../config/activity-emoji";
 import { countVisibleBubbles, shouldDeferDialogueTurn } from "./dialogue-bubble-cap";
 import { readFollowedCharId, writeFollowedCharId, shouldSwitchMapForFollow } from "../systems/follow-state";
 import { apiClient } from "../ui/services/api-client";
@@ -328,8 +333,20 @@ export class WorldScene extends Phaser.Scene {
     } catch (e) {
       console.warn("[WorldScene] Failed to initialize playback:", e);
     }
+    this.maybeRestoreAutoPlay();
 
     console.log("[WorldScene] Async init complete, sprites:", this.characterSprites.size);
+  }
+
+  // 切图重载后：若切图前正在自动播放，恢复自动播放（见 rememberAutoPlayForReload）。
+  private maybeRestoreAutoPlay(): void {
+    let shouldResume: boolean;
+    try {
+      shouldResume = consumeAutoPlayRestoreFlag(sessionStorage);
+    } catch {
+      return;
+    }
+    if (shouldResume) this.playbackController.resume();
   }
 
   private async initCharacters() {
@@ -459,6 +476,8 @@ export class WorldScene extends Phaser.Scene {
   ): void {
     // WX-UX-REQ-006：心情表情与位置/控制权无关，两个分支都同步。
     sprite.setEmotionIcon(emotionToEmoji(char.emotion));
+    // WX-ACT-REQ-003（spec/028）：计划活动表情同样与位置/控制权无关，两个分支都同步。
+    sprite.setActivityIcon(activityToEmoji(char.planActivityLabel));
 
     // 被控角色的位置由玩家本地掌控：sync / 回放绝不覆盖它，否则会把玩家拽回旧权威坐标 →
     // 表现为 WASD「卡 / 走不动 / 弹回」（尤其在时钟运行或场景同步时）。仅同步缩放与元数据。
@@ -648,12 +667,18 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  /** WX-UX-REQ-006：从权威 /api/characters 拉一次 emotion 并更新所有精灵的心情表情。 */
+  /**
+   * WX-UX-REQ-006：从权威 /api/characters 拉一次 emotion 并更新所有精灵的心情表情。
+   * WX-ACT-REQ-003（spec/028）：同一次拉取顺带刷新计划活动表情——对话收尾正是
+   * planActivityLabel 从 null 恢复为当前计划段文案的时机，不刷新则名牌图标滞后到下次快照。
+   */
   private async refreshEmotionIcons(): Promise<void> {
     try {
       const characters = await apiClient.getCharacters();
       for (const char of characters) {
-        this.characterSprites.get(char.id)?.setEmotionIcon(emotionToEmoji(char.emotion));
+        const sprite = this.characterSprites.get(char.id);
+        sprite?.setEmotionIcon(emotionToEmoji(char.emotion));
+        sprite?.setActivityIcon(activityToEmoji(char.planActivityLabel));
       }
     } catch (error) {
       console.warn("[WorldScene] Failed to refresh emotion icons:", error);
@@ -1265,6 +1290,14 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  // 切图=整页重载会重建 PlaybackController（autoPlay 默认 false）：若切图前正在自动播放，
+  // 记下来，重载后 initAsync 里读回并 resume()，避免"切换之后场景暂停时间"。
+  private rememberAutoPlayForReload(): void {
+    try {
+      persistAutoPlayFlag(this.playbackController.getAutoPlay(), sessionStorage);
+    } catch { /* sessionStorage 不可用 → 忽略，重载后维持默认暂停 */ }
+  }
+
   // 被控角色穿行到另一张图：经 /api/travel 落库 → 切换激活图 → 重建场景。
   private async travelToMap(toMapId: string): Promise<void> {
     if (this.traveling) return;
@@ -1279,6 +1312,7 @@ export class WorldScene extends Phaser.Scene {
       try {
         sessionStorage.setItem("wx_travel_overlay", "1"); // 切图遮罩：跨整页重载盖住空窗。
         sessionStorage.removeItem("wx_recontrol"); // 旁观无被控角色，确保不残留旧重控标记。
+        this.rememberAutoPlayForReload();
       } catch { /* sessionStorage 不可用 → 忽略 */ }
       (window as unknown as { __wxShowTravelOverlay?: () => void }).__wxShowTravelOverlay?.();
       if (typeof window !== "undefined") window.location.reload();
@@ -1298,6 +1332,7 @@ export class WorldScene extends Phaser.Scene {
     try {
       sessionStorage.setItem("wx_recontrol", controlled);
       sessionStorage.setItem("wx_travel_overlay", "1"); // 切图过渡遮罩：跨整页重载存活，加载好再撤。
+      this.rememberAutoPlayForReload();
     } catch {
       // sessionStorage 不可用时忽略：重载后需手动再接管。
     }

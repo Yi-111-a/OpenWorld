@@ -1,3 +1,11 @@
+import {
+  DEFAULT_FACTIONS,
+  DEFAULT_QUEST_CHAIN_TEMPLATE,
+  instantiateQuestChain,
+  assignFactions,
+} from "./faction-library.mjs";
+import { instantiatePersonalGoal } from "./personal-goal-library.mjs";
+
 function clampDuration(value, fallback = 2) {
   const parsed = Number(value);
   if (!Number.isFinite(parsed) || parsed <= 0) return fallback;
@@ -234,6 +242,158 @@ function normalizeMultiDayConfig(rawInput, sceneType, startTime) {
   return { enabled, endOfDayText, newDayText, nextDayStartTime };
 }
 
+// ---------- WX-STORY-REQ-001 — 势力划分 + 世界简介 + 主线任务大纲 ----------
+
+function isNonEmptyString(value) {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+/** 校验一个 raw faction 对象是否是合法的 `{id,name,stance,description}`（全字符串、非空）。 */
+function isValidRawFaction(faction) {
+  return (
+    faction &&
+    typeof faction === "object" &&
+    isNonEmptyString(faction.id) &&
+    isNonEmptyString(faction.name) &&
+    isNonEmptyString(faction.stance) &&
+    isNonEmptyString(faction.description)
+  );
+}
+
+/**
+ * 规整/兜底 `factions` 字段：LLM 给出的合法数组（2~3 项，字段齐全非空）原样（轻量 trim）保留，
+ * 否则整体回退确定性库 `DEFAULT_FACTIONS`。
+ */
+function normalizeFactions(rawFactions, contentLanguage, defaultFactionsFn) {
+  if (
+    Array.isArray(rawFactions) &&
+    rawFactions.length >= 2 &&
+    rawFactions.length <= 3 &&
+    rawFactions.every(isValidRawFaction)
+  ) {
+    return rawFactions.map((faction) => ({
+      id: faction.id.trim(),
+      name: faction.name.trim(),
+      stance: faction.stance.trim(),
+      description: faction.description.trim(),
+    }));
+  }
+  return defaultFactionsFn(contentLanguage);
+}
+
+/** 规整/兜底 `worldBlurb`：非空字符串原样保留，否则派生自 worldDescription/worldName 的短句。 */
+function normalizeWorldBlurb(rawWorldBlurb, worldDescription, worldName, contentLanguage) {
+  if (isNonEmptyString(rawWorldBlurb)) {
+    return rawWorldBlurb.trim();
+  }
+  const zh = contentLanguage !== "en";
+  const desc = isNonEmptyString(worldDescription) ? worldDescription.trim() : "";
+  const name = isNonEmptyString(worldName) ? worldName.trim() : (zh ? "这个世界" : "this world");
+  if (desc) {
+    return zh ? `${name}：${desc}` : `${name}: ${desc}`;
+  }
+  return zh
+    ? `在${name}里，你可以自由探索、结识形形色色的人物、卷入他们的恩怨与故事。`
+    : `In ${name}, you can freely explore, meet a cast of characters, and get drawn into their stories.`;
+}
+
+/** 校验单条 raw quest chain stage：type 合法 + giverId/targetId（若存在）均指向真实角色 id。 */
+function isValidRawQuestStage(stage, validCharacterIds) {
+  if (!stage || typeof stage !== "object") return false;
+  if (!["fetch", "deliver", "talk"].includes(stage.type)) return false;
+  if (!isNonEmptyString(stage.giverId) || !validCharacterIds.has(stage.giverId)) return false;
+  if (stage.targetId !== undefined && stage.targetId !== null) {
+    if (!isNonEmptyString(stage.targetId) || !validCharacterIds.has(stage.targetId)) return false;
+  }
+  if (!isNonEmptyString(stage.title) || !isNonEmptyString(stage.description)) return false;
+  return true;
+}
+
+/**
+ * 规整/兜底 `mainQuestChain`：LLM 给出的合法数组（3~5 段，giverId/targetId 均是
+ * 已规整 characters[] 里的真实 id，type 合法）经轻量规整后保留，否则整体回退到
+ * `instantiateQuestChain(DEFAULT_QUEST_CHAIN_TEMPLATE(...), characters, worldNameSeed)`。
+ */
+function normalizeMainQuestChain(
+  rawChain,
+  characters,
+  worldNameSeed,
+  contentLanguage,
+  { defaultTemplateFn, instantiateFn },
+) {
+  const validCharacterIds = new Set((characters || []).map((c) => c?.id).filter(isNonEmptyString));
+
+  if (
+    Array.isArray(rawChain) &&
+    rawChain.length >= 3 &&
+    rawChain.length <= 5 &&
+    rawChain.every((stage) => isValidRawQuestStage(stage, validCharacterIds))
+  ) {
+    return rawChain.map((stage, index) => {
+      const result = {
+        id: isNonEmptyString(stage.id) ? stage.id.trim() : `quest_chain_stage_${index + 1}`,
+        title: stage.title.trim(),
+        description: stage.description.trim(),
+        type: stage.type,
+        giverId: stage.giverId,
+      };
+      if (isNonEmptyString(stage.itemName)) result.itemName = stage.itemName.trim();
+      if (isNonEmptyString(stage.targetId)) result.targetId = stage.targetId;
+      return result;
+    });
+  }
+
+  return instantiateFn(defaultTemplateFn(contentLanguage), characters, worldNameSeed);
+}
+
+// ---------- WX-STORY-REQ-004 — 每个角色的个人目标 ----------
+
+/**
+ * 校验一个 raw personalGoal 对象：type 合法 + itemName（fetch/deliver 需要）非空字符串 +
+ * targetId（deliver/talk 需要）非空字符串且指向 validCharacterIds 里的真实角色 id。
+ */
+function isValidRawPersonalGoal(goal, validCharacterIds) {
+  if (!goal || typeof goal !== "object") return false;
+  if (!isNonEmptyString(goal.text)) return false;
+  if (!["fetch", "deliver", "talk"].includes(goal.type)) return false;
+  if ((goal.type === "fetch" || goal.type === "deliver") && !isNonEmptyString(goal.itemName)) {
+    return false;
+  }
+  if (goal.type === "deliver" || goal.type === "talk") {
+    if (!isNonEmptyString(goal.targetId) || !validCharacterIds.has(goal.targetId)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * 规整/兜底单个角色的 `personalGoal`：LLM 给出的合法对象（结构/引用校验通过）经轻量规整后保留，
+ * 否则回退到 `instantiatePersonalGoal(character, allCharacters, worldNameSeed, contentLanguage)`。
+ */
+function normalizePersonalGoal(
+  rawGoal,
+  character,
+  allCharacters,
+  worldNameSeed,
+  contentLanguage,
+  { instantiateFn },
+) {
+  const validCharacterIds = new Set((allCharacters || []).map((c) => c?.id).filter(isNonEmptyString));
+
+  if (isValidRawPersonalGoal(rawGoal, validCharacterIds)) {
+    const result = {
+      text: rawGoal.text.trim(),
+      type: rawGoal.type,
+    };
+    if (isNonEmptyString(rawGoal.itemName)) result.itemName = rawGoal.itemName.trim();
+    if (isNonEmptyString(rawGoal.targetId)) result.targetId = rawGoal.targetId;
+    return result;
+  }
+
+  return instantiateFn(character, allCharacters, worldNameSeed, contentLanguage);
+}
+
 export function normalizeWorldDesign(rawDesign) {
   const rawRegions = Array.isArray(rawDesign?.regions)
     ? rawDesign.regions
@@ -249,8 +409,13 @@ export function normalizeWorldDesign(rawDesign) {
     : [];
 
   const characters = Array.isArray(rawDesign?.characters)
-    ? rawDesign.characters.map((char) => ({
+    ? rawDesign.characters.map((char, index) => ({
         ...char,
+        // WX-STORY-REQ-001 — 确定性占位 id（同 config-generator.mjs 的 `char_${i+1}` 兜底
+        // 约定一致，用于 factions/mainQuestChain 在 normalizeWorldDesign 这一纯函数阶段引用
+        // 角色；config-generator.mjs 写盘时若有真实生成的角色 id（来自 characters.json）会
+        // 覆盖这个占位 id，但离线/确定性路径下两者重合（均回退 `char_${i+1}`）。
+        id: isNonEmptyString(char?.id) ? char.id.trim() : `char_${index + 1}`,
         anchor: normalizeCharacterAnchor(char?.anchor),
       }))
     : [];
@@ -281,6 +446,45 @@ export function normalizeWorldDesign(rawDesign) {
     timeConfig.startTime,
   );
 
+  const contentLanguage = rawDesign?.contentLanguage;
+  // worldNameSeed：优先用规整前的原始 worldName（若缺失则用固定占位），保证确定性种子稳定，
+  // 不随规整逻辑变化而漂移。
+  const worldNameSeed = isNonEmptyString(rawDesign?.worldName)
+    ? rawDesign.worldName.trim()
+    : "untitled_world";
+
+  const factions = normalizeFactions(rawDesign?.factions, contentLanguage, DEFAULT_FACTIONS);
+  const worldBlurb = normalizeWorldBlurb(
+    rawDesign?.worldBlurb,
+    rawDesign?.worldDescription,
+    rawDesign?.worldName,
+    contentLanguage,
+  );
+  const mainQuestChain = normalizeMainQuestChain(
+    rawDesign?.mainQuestChain,
+    characters,
+    worldNameSeed,
+    contentLanguage,
+    { defaultTemplateFn: DEFAULT_QUEST_CHAIN_TEMPLATE, instantiateFn: instantiateQuestChain },
+  );
+  // factionAssignment：Record<characterId, factionId> — 由 assignFactions 确定性派生，
+  // 供 config-generator.mjs 写入每个角色配置 JSON 的 `faction` 字段。
+  const factionAssignment = assignFactions(factions, characters, worldNameSeed);
+
+  // WX-STORY-REQ-004 — 每个角色的个人目标：LLM/离线原始 personalGoal 校验通过则保留，
+  // 否则用 instantiatePersonalGoal 确定性兜底。附加到规整后的 characters[] 上。
+  const charactersWithGoals = characters.map((char) => ({
+    ...char,
+    personalGoal: normalizePersonalGoal(
+      char.personalGoal,
+      char,
+      characters,
+      worldNameSeed,
+      contentLanguage,
+      { instantiateFn: instantiatePersonalGoal },
+    ),
+  }));
+
   return {
     ...rawDesign,
     sceneType,
@@ -292,9 +496,13 @@ export function normalizeWorldDesign(rawDesign) {
     ),
     regions,
     interactiveElements,
-    characters,
+    characters: charactersWithGoals,
     locations,
     worldActions,
     mapPlan: deriveMapPlan(rawDesign?.mapPlan, regions),
+    factions,
+    worldBlurb,
+    mainQuestChain,
+    factionAssignment,
   };
 }

@@ -111,12 +111,22 @@ export function stepAiQuests(aiIds: string[], maxPerTick = 4): { accepted: strin
       continue;
     }
 
-    // 2) 否则接取一个同图、offered、非自委托的任务（确定性选取）。
+    // 2) 否则接取一个同图、offered、非自委托的任务（确定性选取）。单图世界两边 mapId 都是
+    // null，仍算"同图"（同 quest-service.ts 的 sameMap 修复说明），不能因为都是 null 就
+    // 判定跨图排除掉——此前的写法会让单图世界（本项目绝大多数世界）里 AI 永远接不到任务。
     const aMap = aiMap(ai);
     const offered = all
       .filter((q) => {
         if (q.giverId === ai) return false;
-        if (aMap == null || aiMap(q.giverId) !== aMap) return false;
+        if (aiMap(q.giverId) !== aMap) return false;
+        // WX-QUEST-REQ-010：过期任务不再进入 AI 的可接候选池（同 resolveAcceptQuest 的过期拒绝一致）。
+        if ((q.availability ?? "open") === "expired") return false;
+        // WX-QUEST-REQ-011：前置任务对该 AI 未完成 → 不进入候选池（同 resolveAcceptQuest 一致，
+        // 避免 AI 试图越级接取、也避免候选池混入注定被拒绝的任务浪费一次确定性选取）。
+        if (q.prerequisiteQuestId) {
+          const prereqStatus = questStore.getProgress(q.prerequisiteQuestId, ai)?.status ?? null;
+          if (prereqStatus !== "completed") return false;
+        }
         const p = questStore.getProgress(q.id, ai);
         return !p || p.status === "offered";
       })
