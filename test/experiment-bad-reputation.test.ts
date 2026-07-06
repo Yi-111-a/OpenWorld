@@ -263,7 +263,7 @@ describe("WX-EXP-REQ-003 坏名声传得比人快（AC-003.3 端到端）", () =
         const result = await runEmergenceExperiment({
           worldDir,
           seed: 424242,
-          days: 1,
+          days: 2,
           probes: [],
           setup: async (world) => {
             // 现有命令层：与 POST /api/attack 同一 combat-service（校验+单事务+combat_attack 事件）。

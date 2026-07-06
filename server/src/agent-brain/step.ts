@@ -45,7 +45,13 @@ import type { DialogueGenerator } from "../simulation/dialogue-generator.js";
 import { decide, type DecideDeps, MAX_CONCURRENT_BRAIN_CONVERSATIONS } from "./decision/index.js";
 import type { DecisionInput, PerceivedPeer } from "./decision/index.js";
 import { getRelationship } from "../store/relationship-store.js";
-import { dialogueAcceptModifier, type RelationshipLabel } from "../core/relationship.js";
+import {
+  dialogueAcceptModifier,
+  cooldownModifier,
+  type RelationshipLabel,
+} from "../core/relationship.js";
+import { moodForCharacter, effectiveThresholds } from "../core/mood.js";
+import { thresholdModifierSumFor } from "../core/trait-library.js";
 import { dispatchIntent, type BridgeContext } from "./bridge/index.js";
 import {
   runAutonomousConversation,
@@ -97,7 +103,7 @@ export function isBrainEnabled(): boolean {
 /** Minimal character/world dependency surface (defaults to the global appContext). */
 interface CharManagerLike {
   getState(id: string): { mapId?: string | null; location: string };
-  getProfile(id: string): { id: string; name: string };
+  getProfile(id: string): { id: string; name: string; traits?: string[] };
 }
 interface WorldManagerLike {
   getCurrentTime(): GameTime;
@@ -289,13 +295,44 @@ export async function stepAiBrain(
       if (budget <= 0) break;
 
       // Same-map peers (multi-map scoping mirrors the perceiver / needs-ai).
+      // WX-REL-REQ-007 (spec/031 §3) — look up the relationship label ONCE per peer here
+      // and derive `cooldownMultiplier` from it, so `findConversationCandidate`'s per-pair
+      // cooldown check doesn't need a second relationship-store query. Any lookup failure
+      // degrades to `undefined` (→ findConversationCandidate treats it as 1.0, i.e. the
+      // pre-existing flat-cooldown behaviour — WX-REL-AC-007c).
       const peers: PerceivedPeer[] = snaps
         .filter((o) => o.id !== self.id && (o.mapId ?? null) === (self.mapId ?? null))
-        .map((o) => ({ characterId: o.id, x: o.x, y: o.y, controlled: false }));
+        .map((o) => {
+          let cooldownMultiplier: number | undefined;
+          try {
+            const label = getRelationship(self.id, o.id).label as RelationshipLabel;
+            cooldownMultiplier = cooldownModifier(label);
+          } catch {
+            cooldownMultiplier = undefined;
+          }
+          return { characterId: o.id, x: o.x, y: o.y, controlled: false, cooldownMultiplier };
+        });
 
       // WX-PLAN-REQ-009 — per-NPC bounds: the NPC's OWN map size when known (multi-map),
       // else the global size. Only reached when the brain gate is ON (baseline untouched).
       const bounds = mapBoundsOf(realWm, self.id) ?? globalBounds;
+
+      // WX-MOOD-REQ-002（spec/031 §4，中度阈值）—— this agent's OWN mood, computed from its
+      // real memories via the current game time. `thresholdModifierSum` is now wired to this
+      // agent's real traits via `thresholdModifierSumFor(profile.traits)` (mirrors the
+      // already-live usage in dialogue-generator.ts); a profile with no/empty traits sums to
+      // 0, matching the prior hardcoded behaviour byte-for-byte. Any failure degrades to
+      // `undefined` so a mood computation error never blocks/changes this agent's decision
+      // (mirrors the relationship lookup's try/catch just above / below in this same file).
+      let moodBelowMajorThreshold: boolean | undefined;
+      try {
+        const mood = moodForCharacter(self.id, time);
+        const traits = cm.getProfile(self.id).traits;
+        const thresholds = effectiveThresholds(thresholdModifierSumFor(traits));
+        moodBelowMajorThreshold = mood < thresholds.major;
+      } catch {
+        moodBelowMajorThreshold = undefined;
+      }
 
       const input: DecisionInput = {
         selfId: self.id,
@@ -315,6 +352,7 @@ export async function stepAiBrain(
             return 0;
           }
         },
+        moodBelowMajorThreshold,
       };
 
       const ctx: BridgeContext = {

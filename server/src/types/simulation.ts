@@ -21,7 +21,15 @@ export type SimEventType =
   | "reputation_changed"
   | "combat_attack"
   | "quest_abandoned"
-  | "vendor_restocked";
+  | "vendor_restocked"
+  // WX-MOOD-REQ-001（spec/031 §4）—— 类型先落地；WX-MOOD-REQ-002 目前仍未建 emit `mood_changed`
+  // 的判定/编排逻辑（跨界触发的具体时机仍待后续 requirement），本轮只新增下面的
+  // `mental_break_triggered`（重度阈值一次性事件，见 simulation/mental-break.ts）。
+  | "mood_changed"
+  // WX-MOOD-REQ-002（spec/031 §4，重度阈值）—— mood 跌破 extreme 阈值时的一次性"当众爆发"事件。
+  // 镜像 director.ts 的 event_triggered 注入写法（直接 eventStore.appendEvent + addMemory，
+  // 不经 HTTP、不新建执行引擎）；触发与否是确定性阈值判断，不由 LLM 决定（WX-SEC-REQ-001）。
+  | "mental_break_triggered";
 
 export interface SimulationEvent {
   id: string;

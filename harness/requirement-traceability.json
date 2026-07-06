@@ -1410,6 +1410,22 @@
       ]
     },
     {
+      "id": "WX-QUEST-REQ-011",
+      "status": "verified",
+      "acceptanceCriteria": [
+        "WX-QUEST-AC-011"
+      ],
+      "tasks": [
+        "TASK-P7-008"
+      ],
+      "tests": [
+        "test/quest-chain.test.ts"
+      ],
+      "evidence": [
+        "evidence/phase-0"
+      ]
+    },
+    {
       "id": "WX-REP-REQ-007",
       "status": "verified",
       "acceptanceCriteria": [
@@ -2012,6 +2028,23 @@
       "evidence": []
     },
     {
+      "id": "WX-PLAN-REQ-016",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-PLAN-AC-016"
+      ],
+      "tasks": [
+        "TASK-P18-005"
+      ],
+      "tests": [
+        "test/goal-errand.test.ts",
+        "test/plan-daily.test.ts",
+        "test/plan-sim.test.ts",
+        "test/activity-label.test.ts"
+      ],
+      "evidence": []
+    },
+    {
       "id": "WX-ECON-REQ-012",
       "status": "implemented",
       "acceptanceCriteria": [
@@ -2326,6 +2359,223 @@
       "evidence": [
         "evidence/phase-0/latest"
       ]
+    },
+    {
+      "id": "WX-QUEST-REQ-011",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-QUEST-AC-011"
+      ],
+      "tasks": [
+        "TASK-P19-401"
+      ],
+      "tests": [
+        "test/quest-chain.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-QUEST-REQ-012",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-QUEST-AC-012"
+      ],
+      "tasks": [
+        "TASK-P19-401"
+      ],
+      "tests": [
+        "test/quest-personal-goal.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-STORY-REQ-001",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-STORY-AC-001"
+      ],
+      "tasks": [
+        "TASK-P19-402"
+      ],
+      "tests": [
+        "test/faction-library.test.ts",
+        "test/offline-deterministic.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-STORY-REQ-002",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-STORY-AC-002"
+      ],
+      "tasks": [
+        "TASK-P19-403"
+      ],
+      "tests": [
+        "test/world-design-story.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-STORY-REQ-003",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-STORY-AC-003"
+      ],
+      "tasks": [
+        "TASK-P19-404"
+      ],
+      "tests": [
+        "test/quest-chain-worldgen.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-STORY-REQ-004",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-STORY-AC-004"
+      ],
+      "tasks": [
+        "TASK-P19-405"
+      ],
+      "tests": [
+        "test/personal-goal-library.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-GEN-REQ-017",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-GEN-AC-017"
+      ],
+      "tasks": [
+        "TASK-P20-001"
+      ],
+      "tests": [
+        "test/create-grid-world.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-GEN-REQ-018",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-GEN-AC-018"
+      ],
+      "tasks": [
+        "TASK-P20-002"
+      ],
+      "tests": [
+        "test/create-grid-world.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-GEN-REQ-019",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-GEN-AC-019"
+      ],
+      "tasks": [
+        "TASK-P20-003"
+      ],
+      "tests": [
+        "test/create-grid-world.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-GEN-REQ-020",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-GEN-AC-020"
+      ],
+      "tasks": [
+        "TASK-P20-004"
+      ],
+      "tests": [
+        "test/create-grid-world-narrative.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-TRAIT-REQ-001",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-TRAIT-AC-001"
+      ],
+      "tasks": [
+        "TASK-P31-001"
+      ],
+      "tests": [
+        "test/trait-library.test.ts",
+        "test/config-loader.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-TRAIT-REQ-002",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-TRAIT-AC-002"
+      ],
+      "tasks": [
+        "TASK-P31-002"
+      ],
+      "tests": [
+        "test/dialogue-generator.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-REL-REQ-007",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-REL-AC-007"
+      ],
+      "tasks": [
+        "TASK-P31-003"
+      ],
+      "tests": [
+        "test/relationship-core.test.ts",
+        "test/brain-decision.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-MOOD-REQ-001",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-MOOD-AC-001"
+      ],
+      "tasks": [
+        "TASK-P31-004"
+      ],
+      "tests": [
+        "test/mood.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-MOOD-REQ-002",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-MOOD-AC-002"
+      ],
+      "tasks": [
+        "TASK-P31-005"
+      ],
+      "tests": [
+        "test/mood.test.ts",
+        "test/dialogue-generator.test.ts",
+        "test/plan-template.test.ts",
+        "test/brain-decision.test.ts",
+        "test/mental-break.test.ts"
+      ],
+      "evidence": []
     }
   ]
 }

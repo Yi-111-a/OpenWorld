@@ -69,6 +69,41 @@ export interface CharacterProfile {
    * `undefined`，不影响现状行为。
    */
   personaCard?: PersonaCard;
+
+  /**
+   * WX-STORY-REQ-002 — 该角色所属势力 id（指向同世界 `config/world.json` 的
+   * `metadata.factions[].id`）。可选、缺省 `null`，向后兼容既有 fixtures/手写测试角色
+   * （无此字段的旧角色档案读出时为 `undefined`）。由
+   * `orchestrator/src/faction-library.mjs` 的 `assignFactions` 确定性派生、
+   * `config-generator.mjs` 写入角色配置 JSON。
+   */
+  faction?: string | null;
+
+  /**
+   * WX-STORY-REQ-004 — 该角色的结构化个人目标。可选、缺省 `null`，向后兼容既有
+   * fixtures/手写测试角色（无此字段的旧角色档案读出时为 `undefined`）。由
+   * `orchestrator/src/personal-goal-library.mjs` 的 `instantiatePersonalGoal` 确定性派生
+   * （或 LLM 给出合法值经 `normalizeWorldDesign` 校验保留）、`config-generator.mjs` 写入
+   * 角色配置 JSON。供 `WX-QUEST-REQ-012`（专属支线任务）与 `WX-PLAN-REQ-016`
+   * （日程"奔忙"段）消费。
+   */
+  personalGoal?: {
+    text: string;
+    type: "fetch" | "deliver" | "talk";
+    itemName?: string;
+    targetId?: string;
+  } | null;
+
+  /**
+   * WX-TRAIT-REQ-001 — 该角色的结构化性格特质 id 数组（指向
+   * `server/src/core/trait-library.ts` 的 `TRAIT_LIBRARY`）。可选、缺省 `undefined`，
+   * 向后兼容既有 fixtures/手写测试角色/旧世界（无此字段的角色档案读出时视为 `[]`，见
+   * `config-loader.ts#normalizeCharacterProfile`）。由 `trait-library.ts` 的 `traitsFor`
+   * 确定性派生、`orchestrator/src/config-generator.mjs`（单图管线）/
+   * `generators/worldgen/narrative.mjs`（链路 C 网格管线）写入角色配置 JSON。
+   * 供 `WX-TRAIT-REQ-002`（离线兜底台词分支 + 真实 LLM 对话语气提示）消费。
+   */
+  traits?: string[];
 }
 
 /**
@@ -119,6 +154,14 @@ export interface CharacterState {
   curiosity: number;
 
   dailyPlan: string | null;
+
+  /**
+   * WX-ACT-REQ-001 (spec/028) — display-only "current plan activity" label (e.g. "卖酒中"),
+   * independent of the legacy `currentAction`/`currentActionTarget` action-executor system.
+   * Written only by plan-follow (WX_AGENT_BRAIN-gated); absent/null on older rows and when the
+   * gate is off. Never read by needs-manager / action-executor — purely a display field.
+   */
+  planActivityLabel?: string | null;
 }
 
 /** 记忆条目 */

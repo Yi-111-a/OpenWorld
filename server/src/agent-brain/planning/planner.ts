@@ -18,6 +18,7 @@ import {
   PERIODS,
   type ActivityTag,
   type DailyTemplate,
+  type MoodSnapshot,
   type Period,
   type PlaceKind,
   type PlaceResolver,
@@ -31,6 +32,7 @@ import {
   applyConvergenceNarrowing,
   applyAwayFromHomeOverride,
 } from "./templates.js";
+import { shouldPursueGoalToday, applyGoalErrandOverride, type PersonalGoal } from "./goal-errand.js";
 import { periodIndex } from "./period.js";
 import { LOW_GOLD_THRESHOLD, LOW_STAMINA_THRESHOLD } from "./survival-constants.js";
 import { mulberry32 } from "./seed.js";
@@ -104,6 +106,12 @@ function toDailyPlan(characterId: string, gameDay: number, segments: ResolvedSeg
  *    WORK block (front-loads earning; never REMOVES an existing work segment). Idempotent.
  *  - stamina < LOW_STAMINA_THRESHOLD → evening segment → REST at home.
  * Returns a new array; input untouched.
+ *
+ * WX-PLAN-REQ-016 (spec/016) — a segment already carrying `activityTag: "goal"` (the personal-
+ * goal errand, applyGoalErrandOverride) is likewise never overwritten here, same as the existing
+ * `work`/`open_shop` exclusion: it is already a meaningful, deliberately-chosen activity, and
+ * low gold is exactly the common case for an NPC (WX-PLAN-AC-016.4 must not silently regress to
+ * 0% observed "goal" segments whenever an NPC happens to be poor).
  */
 export function applySurvival(
   segments: ResolvedSegment[],
@@ -115,9 +123,15 @@ export function applySurvival(
   const out = segments.map((s) => ({ ...s }));
 
   if (survival.gold < LOW_GOLD_THRESHOLD) {
-    // Convert the afternoon mingling block into extra work, if it isn't already work.
+    // Convert the afternoon mingling block into extra work, if it isn't already work (or a
+    // personal-goal errand, WX-PLAN-REQ-016).
     const aft = out.find((s) => s.period === "afternoon");
-    if (aft && aft.activityTag !== "work" && aft.activityTag !== "open_shop") {
+    if (
+      aft &&
+      aft.activityTag !== "work" &&
+      aft.activityTag !== "open_shop" &&
+      aft.activityTag !== "goal"
+    ) {
       aft.activityTag = "work";
       aft.placeKind = "work";
       aft.wander = false;
@@ -136,6 +150,53 @@ export function applySurvival(
       eve.plan = "太累了，早点回去歇着";
       eve.motivation = "体力透支，需要休息";
       eve.place = resolvePlace(resolver, { ...eve, placeKind: "home" } as TemplateItem, (seed + 131) >>> 0);
+    }
+  }
+
+  return out;
+}
+
+/**
+ * WX-MOOD-REQ-002（spec/031 §4，中度阈值）—— mood-pressure rewrite (ZERO LLM). Mirrors
+ * `applySurvival` exactly: mutates a COPY of segments, mood.value < mood.thresholds.major →
+ * rewrite the evening "socialize/wander" segment into a self-isolating block ("不想搭理人，
+ * 自己一个人待着"). NEVER overwrites a segment already tagged `work`/`open_shop`/`goal` — same
+ * exclusion rule as `applySurvival` (those are already meaningful, deliberately-chosen
+ * activities). Returns a new array; input untouched.
+ *
+ * Picked the EVENING segment (rather than afternoon) so this doesn't fight `applySurvival`'s
+ * own evening rest-rewrite for low-stamina NPCs when both pressures are active simultaneously —
+ * `applySurvival` is always applied first in `buildPlan` (see call order below), so by the time
+ * `applyMoodOverride` runs, an already-rest-tagged evening segment is naturally left alone by
+ * this function too (its own activityTag is not `work`/`open_shop`/`goal`, so a rest-tagged
+ * evening WOULD normally be overwritten — but self-isolating and resting-alone read as
+ * compatible outcomes either way, and both are "stay home instead of socialising", so no
+ * separate exclusion for `rest` was added; this is a deliberate minimal-diff choice, not an
+ * oversight).
+ */
+export function applyMoodOverride(
+  segments: ResolvedSegment[],
+  mood: MoodSnapshot | null | undefined,
+  resolver: PlaceResolver,
+  seed: number,
+): ResolvedSegment[] {
+  if (!mood) return segments.map((s) => ({ ...s }));
+  const out = segments.map((s) => ({ ...s }));
+
+  if (mood.value < mood.thresholds.major) {
+    const eve = out.find((s) => s.period === "evening");
+    if (
+      eve &&
+      eve.activityTag !== "work" &&
+      eve.activityTag !== "open_shop" &&
+      eve.activityTag !== "goal"
+    ) {
+      eve.activityTag = "socialize";
+      eve.placeKind = "home";
+      eve.wander = false;
+      eve.plan = "不想搭理人，自己一个人待着";
+      eve.motivation = "心情低落，不想见人";
+      eve.place = resolvePlace(resolver, { ...eve, placeKind: "home" } as TemplateItem, (seed + 167) >>> 0);
     }
   }
 
@@ -169,14 +230,30 @@ export function buildPlan(params: {
    * occupation on the wrong map. Omit/false → behaviour unchanged.
    */
   awayFromHome?: boolean;
+  /**
+   * WX-PLAN-REQ-016 (spec/016) — the NPC's structured personal goal (CharacterProfile.
+   * personalGoal), when present. Omit/null/undefined → this NPC is entirely unaffected by the
+   * goal-errand override (byte-identical plan, WX-PLAN-AC-016.3).
+   */
+  personalGoal?: PersonalGoal | null;
+  /**
+   * WX-MOOD-REQ-002 (spec/031 §4) — the NPC's mood snapshot, when present. Threaded the same
+   * way `survival` is: omit/null/undefined → this NPC is entirely unaffected by the mood
+   * override (byte-identical plan, WX-MOOD-AC-002f).
+   */
+  mood?: MoodSnapshot | null;
 }): PlanResult {
-  const { characterId, role, gameDay, seed, resolver, survival } = params;
+  const { characterId, role, gameDay, seed, resolver, survival, mood } = params;
   const worldSeed = params.worldSeed ?? seed;
   const rawTemplate = buildDailyTemplate(role, seed);
   let template = applyConvergenceNarrowing(rawTemplate, characterId, gameDay, worldSeed);
   if (params.awayFromHome) template = applyAwayFromHomeOverride(template);
+  if (params.personalGoal && shouldPursueGoalToday(characterId, gameDay, worldSeed)) {
+    template = applyGoalErrandOverride(template, params.personalGoal);
+  }
   let segments = resolveSegments(template, resolver, seed);
   segments = applySurvival(segments, survival ?? null, resolver, seed);
+  segments = applyMoodOverride(segments, mood ?? null, resolver, seed);
   return {
     plan: toDailyPlan(characterId, gameDay, segments),
     segments,

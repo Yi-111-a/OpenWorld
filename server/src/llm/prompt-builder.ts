@@ -3,6 +3,7 @@ import {
   tickToSceneTimeWithPeriod,
   getSceneEndingHint,
 } from "../utils/time-helpers.js";
+import { TRAIT_LIBRARY } from "../core/trait-library.js";
 import type {
   CharacterProfile,
   CharacterState,
@@ -220,6 +221,12 @@ export class PromptBuilder {
     knownCharacters?: string;
     knownLocations?: string;
     locationCard?: LocationCard;
+    /**
+     * WX-MOOD-REQ-002（spec/031 §4）—— 由调用方预先算好的"该方 mood 是否低于 minor 阈值"，
+     * 键为 characterId。省略/该 id 不在其中 → 视为 false（既有调用点未传入时行为不变，
+     * WX-MOOD-AC-002f）。
+     */
+    moodBelowMinor?: Record<string, boolean>;
   }): Message[] {
     const { participants, location, initiatorId, gameTime } = params;
 
@@ -268,7 +275,10 @@ export class PromptBuilder {
       knownCharacters: params.knownCharacters || "（无）",
       knownLocations: params.knownLocations || "（无）",
       iconicCuesBlock: formatIconicCuesBlockForPair(a.profile, b.profile),
-      personaCardBlock: formatPersonaCardBlockForPair(a.profile, b.profile),
+      personaCardBlock: formatPersonaCardBlockForPair(a.profile, b.profile, {
+        a: params.moodBelowMinor?.[a.profile.id],
+        b: params.moodBelowMinor?.[b.profile.id],
+      }),
       locationLine: formatLocationLine(params.locationCard),
     });
 
@@ -298,6 +308,8 @@ export class PromptBuilder {
     knownCharacters?: string;
     knownLocations?: string;
     locationCard?: LocationCard;
+    /** WX-MOOD-REQ-002 — see buildDialogueTurnMessages's moodBelowMinor param. Omit → false. */
+    moodBelowMinor?: Record<string, boolean>;
   }): Message[] {
     const { speaker, other, gameTime } = params;
     const timeString = tickToSceneTimeWithPeriod(gameTime.tick);
@@ -331,7 +343,10 @@ export class PromptBuilder {
       knownCharacters: params.knownCharacters || "（无）",
       knownLocations: params.knownLocations || "（无）",
       iconicCuesBlock: formatIconicCuesBlockForPair(speaker.profile, other.profile),
-      personaCardBlock: formatPersonaCardBlockForPair(speaker.profile, other.profile),
+      personaCardBlock: formatPersonaCardBlockForPair(speaker.profile, other.profile, {
+        a: params.moodBelowMinor?.[speaker.profile.id],
+        b: params.moodBelowMinor?.[other.profile.id],
+      }),
       locationLine: formatLocationLine(params.locationCard),
     });
 
@@ -642,15 +657,57 @@ function formatPersonaCardBlock(card?: PersonaCard): string {
 /**
  * WX-FLAVOR-REQ-002 — 双人对话场景的人设补充小节：每方各自的 personaCard（若有）分别渲染，
  * 都没有则返回空字符串。
+ *
+ * WX-TRAIT-REQ-002 — 同一小节追加"性格提示"行：若该角色有 `traits`，取其 `traits[0]`
+ * 对应的 `dialogueToneHint`（trait-library.ts）拼一行。没有 `traits`（`undefined`/空数组，
+ * 向后兼容路径）则不追加，行为与改动前逐字节一致（不新增小节标题、不产生孤立文本）。
+ *
+ * WX-MOOD-REQ-002（spec/031 §4，轻度阈值）—— `moodBelowMinor` 由调用方（dialogue-generator.ts，
+ * 已持有 IO 权限）算好后以布尔值传入（prompt-builder 本身零 IO，不直接读记忆库，保持既有纯度）；
+ * 为 true 时追加"情绪提示：最近心情低落"一行。省略/false（既有调用点未传入该参数的行为）→
+ * 不追加任何内容，逐字节不变（WX-MOOD-AC-002f）。
  */
-function formatPersonaCardBlockForPair(a: CharacterProfile, b: CharacterProfile): string {
-  const blockA = formatPersonaCardBodyLines(a.personaCard);
-  const blockB = formatPersonaCardBodyLines(b.personaCard);
+function formatPersonaCardBlockForPair(
+  a: CharacterProfile,
+  b: CharacterProfile,
+  moodBelowMinor?: { a?: boolean; b?: boolean },
+): string {
+  const blockA = [
+    ...formatPersonaCardBodyLines(a.personaCard),
+    ...formatTraitToneHintLines(a),
+    ...formatLowMoodHintLines(moodBelowMinor?.a),
+  ];
+  const blockB = [
+    ...formatPersonaCardBodyLines(b.personaCard),
+    ...formatTraitToneHintLines(b),
+    ...formatLowMoodHintLines(moodBelowMinor?.b),
+  ];
   if (blockA.length === 0 && blockB.length === 0) return "";
   const sections: string[] = [];
   if (blockA.length > 0) sections.push(`### ${a.name}\n${blockA.join("\n")}`);
   if (blockB.length > 0) sections.push(`### ${b.name}\n${blockB.join("\n")}`);
   return ["## 人设补充", ...sections].join("\n\n");
+}
+
+/**
+ * WX-TRAIT-REQ-002 — 从角色 traits[0] 取 dialogueToneHint 渲染成一行"性格提示"。
+ * 无 traits 或 trait id 不在库中（理论上不会发生）→ 空数组，不产生任何输出行。
+ */
+function formatTraitToneHintLines(profile: CharacterProfile): string[] {
+  const traitId = profile.traits?.[0];
+  if (!traitId) return [];
+  const trait = TRAIT_LIBRARY.find((t) => t.id === traitId);
+  if (!trait) return [];
+  return [`- 性格提示：${trait.dialogueToneHint}`];
+}
+
+/**
+ * WX-MOOD-REQ-002（spec/031 §4，轻度阈值）—— mood < minor 时追加一行"情绪提示"。
+ * `belowMinor` 为 falsy（`undefined`/`false`，向后兼容路径）→ 空数组，不产生任何输出行。
+ */
+function formatLowMoodHintLines(belowMinor: boolean | undefined): string[] {
+  if (!belowMinor) return [];
+  return ["- 情绪提示：最近心情低落"];
 }
 
 function formatPersonaCardBodyLines(card?: PersonaCard): string[] {

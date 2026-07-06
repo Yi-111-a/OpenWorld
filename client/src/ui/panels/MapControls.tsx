@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import Phaser from "phaser";
+import { mapAssetUrls } from "../../systems/map-state";
 
 interface CameraState {
   x: number;
@@ -14,7 +15,6 @@ interface CameraState {
 
 const MINI_W = 200;
 const MINI_W_COMPACT = 160;
-const MINI_MAP_IMAGE_PATH = "/assets/map/06-background.png";
 
 export function MapControls({
   eventBus,
@@ -62,15 +62,23 @@ export function MapControls({
   }, [eventBus, miniWidth, presentationMode]);
 
   useEffect(() => {
-    const image = new Image();
-    image.src = MINI_MAP_IMAGE_PATH;
-    image.onload = () => {
-      miniMapImageRef.current = image;
+    const loadMiniMapImage = () => {
+      const image = new Image();
+      image.src = mapAssetUrls().background;
+      image.onload = () => {
+        miniMapImageRef.current = image;
+      };
+      image.onerror = () => {
+        miniMapImageRef.current = null;
+      };
     };
-    image.onerror = () => {
-      miniMapImageRef.current = null;
+
+    loadMiniMapImage();
+    eventBus.on("map_changed", loadMiniMapImage);
+    return () => {
+      eventBus.off("map_changed", loadMiniMapImage);
     };
-  }, []);
+  }, [eventBus]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

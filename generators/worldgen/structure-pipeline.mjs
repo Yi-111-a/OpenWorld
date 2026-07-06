@@ -10,7 +10,12 @@
 //            → 更新 world-design/layout → runBuild → portals,一条命令扩图。
 //     注意:auto 会重建 output/worlds/<worldId>(先停服务端);扩出矩形网格外未生成的格会以占位兜底。
 // runDir 约定:struct/cell_R_C.json(语义+碰撞) tiles/cell_R_C.png walk/cell_R_C/05-walkable-grid.json
-// 主题:market(夜市街区) shipyard(船坞区) —— 注册制,后续随管线扩充。
+// 主题:market(夜市街区) shipyard(船坞区) stone_gate(中世纪魔幻石门关) temple(神殿区) farmstead(农庄垦殖区)
+//      —— 注册制,后续随管线扩充。
+// 画风:由 STYLES 注册表决定(cyberpunk 默认,fantasy 供 stone_gate 主题使用);expandTile 新增
+// 可选 style 参数,省略时按主题名猜(stone_gate → fantasy,其余 → cyberpunk),不影响既有调用方。
+// 首格引导:expandTile 现在允许 west/north 均不存在(全新世界的第一格),此时不复制任何边、
+// 边集合为空数组,主题函数按空边正常工作(仅新增分支,既有"至少一个邻居"调用方行为不变)。
 import dotenv from "dotenv";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
@@ -224,6 +229,104 @@ const THEMES = {
     scatterProps(ri(8, 12), 2, OV + 1, N - 3, N - 3);
     return { desc: "赛博朋克船坞区:运河自西延续,纵街跨河大桥;北岸船坞大厅(机库式内部:龙门吊/工作台/零件架),管材堆场画成密集管材/钢梁垛;南岸干船坞区画成一艘维修中的驳船与脚手架挤满色块,集装箱堆场,值班室,岸边起重机与缆桩。" };
   },
+  // 石门关(中世纪魔幻边境小镇正门):中央石铺广场+篝火,四向城门(有邻居的方向续路,无邻居的方向
+  // 补一段引向"画外"的路提示未来可扩),酒馆+铁匠铺两栋建筑,瞭望哨塔;支持零邻居(全新世界首格)。
+  stone_gate(g, tk, edges) {
+    const { ri, fill, building, scatterProps } = tk;
+    // 西/北邻居道路续入;没有邻居时,仍在该侧留一小段路头(供未来该方向扩图续接)
+    if (edges.westRoads.length) for (const [a, b] of edges.westRoads) fill(OV, a, N - 1, b, C.ROAD);
+    if (edges.northRoads.length) for (const [a, b] of edges.northRoads) fill(a, OV, b, N - 1, C.ROAD);
+    // 中央十字主路(石铺主街,贯穿四缘,供东/南方向未来续图)
+    fill(28, OV, 35, N - 1, C.ROAD);
+    fill(OV, 28, N - 1, 35, C.ROAD);
+    // 中央广场(十字路口偏南,篝火+集会空地)
+    fill(20, 38, 43, 55, C.PLAZA);
+    fill(29, 44, 34, 49, C.PROP); // 中央篝火堆(挡,渲染成石砌篝火盆)
+    // 西北:酒馆大厅(带隔墙:大堂/后厨)
+    building(4, OV + 2, 26, 26, ["S", "E"], { splitX: 18 });
+    // 东北:铁匠铺(小,单间,炉火当道具簇)
+    building(40, OV + 2, 58, 20, ["S", "W"]);
+    // 南侧:瞭望哨塔(小方形塔基,象征塔楼,单门朝广场)
+    building(50, 46, 60, 56, ["N"]);
+    // 户外散件(篝火盆/木箱/旗杆/井)
+    scatterProps(ri(8, 12), 2, OV + 1, N - 3, N - 3);
+    return {
+      desc: "中世纪魔幻边境小镇正门:石砌拱门与木质吊桥意象的入口广场,中央篝火盆与集会空地,西北为温暖的酒馆大厅(长桌木凳、后厨炉灶),东北为矮人铁匠铺(锻炉、铁砧、悬挂的兵器),南侧一座石造瞭望哨塔;地面为磨损石板路,四周悬挂旌旗与灯笼,篝火旁堆着木箱与酒桶,氛围史诗而温暖,暮色降临时分。",
+    };
+  },
+  // 神殿区(信仰高地):西/北道路续入并汇入中央石阶通道,尽头是一座大型神殿正殿(带隔墙:前殿/内殿);
+  // 两侧钟楼/藏经阁小楼,外围回廊列柱 ZONE + 供奉香炉散件;整体比 market/shipyard 更静谧、留白更多。
+  temple(g, tk, edges) {
+    const { ri, fill, building, scatterProps } = tk;
+    // 西/北邻居道路续入
+    for (const [a, b] of edges.westRoads) fill(OV, a, N - 1, b, C.ROAD);
+    for (const [a, b] of edges.northRoads) fill(a, OV, b, N - 1, C.ROAD);
+    // 中央石阶通道(南北向主轴,贯穿供未来向南续接),汇入神殿前的献祭广场
+    fill(29, OV, 34, 36, C.ROAD);
+    fill(18, 37, 45, 52, C.PLAZA);
+    // 广场中央香炉/供台(挡,渲染成石制香炉与供桌)
+    fill(29, 42, 34, 45, C.PROP);
+    // 主殿:大型神殿正殿(北侧,前殿/内殿两进,门朝广场)
+    building(14, OV + 1, 49, 30, ["S"], { splitX: 31 });
+    // 西侧:钟楼(小,单间,象征性钟绳道具簇)
+    building(4, 34, 14, 46, ["E"]);
+    // 东侧:藏经阁(小,单间,书架簇)
+    building(50, 34, 60, 46, ["W"]);
+    // 外围回廊列柱 ZONE(南北两长条,渲染成密集石柱回廊,整块不可通行)
+    fill(2, 54, 24, 57, C.ZONE);
+    fill(40, 54, 61, 57, C.ZONE);
+    // 户外散件(石灯笼/许愿牌/矮树)——比 market/shipyard 稀疏,留白更多以显肃穆
+    scatterProps(ri(4, 7), 2, OV + 1, N - 3, N - 3);
+    return { desc: "神殿信仰高地:自西/北而来的石阶步道汇入宽阔的献祭广场,中央一座石制香炉与供桌;北侧是宏大的神殿正殿(前殿列柱迎客、内殿供奉神像与烛火),西侧钟楼悬挂古钟,东侧藏经阁堆满典籍卷轴;广场南北两侧为密集石柱回廊(不可通行,画满林立石柱与阴影);地面铺满磨损的浅色石板,零星石灯笼与许愿木牌,整体庄严静谧、光线柔和,留白远多于市集的拥挤感。" };
+  },
+  // 农庄垦殖区(城郊外环):西/北道路续入,只作为细窄田埂延伸(不做主干路面);大片农田网格+
+  // 灌溉水渠+牲畜围栏空地+一座谷仓/一座农舍,整体建筑密度远低于其余主题,是最"开阔"的一档。
+  farmstead(g, tk, edges) {
+    const { ri, fill, building, scatterProps } = tk;
+    // 西/北邻居道路续入,但只延伸一小段变成田埂(其余不铺路面,保持开阔)
+    for (const [a, b] of edges.westRoads) fill(OV, a, OV + 5, b, C.ROAD);
+    for (const [a, b] of edges.northRoads) fill(a, OV, b, OV + 5, C.ROAD);
+    // 灌溉水渠(自西侧引入,东西贯穿,供未来向东续接;若无西邻水系仍画一条固定渠作为可扩展水源)
+    const ditchTop = edges.westWater.length ? edges.westWater[0][0] : 30;
+    const ditchBot = edges.westWater.length ? edges.westWater[0][1] : 32;
+    fill(OV, ditchTop, N - 1, ditchBot, C.WATER);
+    // 农田网格(大片开阔地,用密集田垄 ZONE 条纹表现,块与块之间留窄步道保持可走)
+    for (let fx = 4; fx < 26; fx += 8) fill(fx, OV + 8, fx + 5, 27, C.ZONE);
+    for (let fx = 4; fx < 26; fx += 8) fill(fx, 36, fx + 5, N - 6, C.ZONE);
+    // 牲畜围栏(东侧开阔空地,围栏边界用 PROP 勾边,内部保持 GROUND 可走,象征围栏内散养)
+    fill(44, 36, 60, 37, C.PROP);
+    fill(44, 36, 45, N - 6, C.PROP);
+    fill(59, 36, 60, N - 6, C.PROP);
+    fill(44, N - 7, 60, N - 6, C.PROP);
+    // 谷仓(东北,单间大跨度,门朝南)
+    building(38, OV + 2, 58, 24, ["S"]);
+    // 农舍(西南小屋,门朝北)
+    building(6, 44, 16, 55, ["N"]);
+    // 户外散件(干草垛/木推车/水井)——比神殿更稀疏,凸显田野的空旷
+    scatterProps(ri(3, 6), 2, OV + 1, N - 3, N - 3);
+    return { desc: "城郊农庄垦殖区:一条自西引入的灌溉水渠横贯全图,两岸是成排的农田网格(深色垄沟状密集田垄,东西成列,行间留窄土路可走);东北一座木造大谷仓(挑高单间,堆满干草与农具),西南一座朴素农舍(茅顶木墙、烟囱炊烟);东侧是牲畜围栏空地(木栅栏勾边,内部空旷可走,象征圈养区);田埂小径向西/北延伸出画外;地面以裸土与浅草地为主,零星干草垛、木推车与水井,整体开阔稀疏、天光充足,与市集/船坞的拥挤形成鲜明反差。" };
+  },
+};
+
+// ============ 画风注册表 ============
+// 每种画风只负责 PROMPT_RULES 里那一句"画风"描述 + 负向提示词的风格相关部分;
+// 结构规则(PROMPT_LEGEND/硬约束)与画风无关,全部画风共用。
+const STYLES = {
+  cyberpunk: {
+    label: "高精细像素艺术,赛博朋克都市夜景:霓虹青、品红、暗紫、警示黄;湿漉路面反光;像素颗粒统一、描边清晰。",
+  },
+  fantasy: {
+    label: "高精细像素艺术,中世纪魔幻边境风格(指环王式史诗奇幻氛围):石灰岩灰、深木褐、篝火橙、苔藓绿、暗金;" +
+      "石板路与木造建筑质感,暮色与篝火暖光交织;像素颗粒统一、描边清晰。",
+  },
+};
+/** 主题名 → 默认画风(未显式传 style 时的兜底猜测)。temple/farmstead 两种设定都常见(赛博朋克的
+ * 信仰据点/垂直农场,或中世纪魔幻的神殿/农庄),不预设单一画风归属,默认走 fantasy(该主题的描述
+ * 文本本身以石阶/木造/田园意象为主,与 fantasy 画风的石灰岩灰/深木褐/篝火橙更契合;调用方仍可显式
+ * 传 style="cyberpunk" 覆写,例如把 temple 渲染成赛博朋克数据圣殿)。 */
+const THEME_DEFAULT_STYLE = {
+  market: "cyberpunk", shipyard: "cyberpunk", stone_gate: "fantasy",
+  temple: "fantasy", farmstead: "fantasy",
 };
 
 // ============ 出图 ============
@@ -267,17 +370,24 @@ const PROMPT_LEGEND = [
   "橙色=实体障碍道具(按场景画成摊位/贩卖机/设备箱/缆桩/货箱/泊船/家具);深蓝=水面(不可通行,画深色水体霓虹倒影,水上绝不画可走面);",
   "木褐=跨水桥面(可通行,木板/金属栈桥与两岸道路齐平相接);深棕红=密集堆放区(整块不可通行,画成挤得满满的小物件阵,铺满色块不留大空地)。",
 ].join("");
-const PROMPT_RULES = [
-  "【结构必须严格服从】每种颜色区域的位置、形状、大小与条件图完全一致;除标注外不得添加任何新墙体/建筑/大型实体障碍;道路桥面连成不断通路。",
-  "【丰富渲染】每栋建筑赋予鲜明功能身份,室内橙色块画成对应家具设备,细节精致;地面加平贴细节(地砖纹理/涂鸦/电缆/水渍/霓虹光斑/井盖),饱满有生活感,但一切额外装饰必须纯平贴、不得新增立体实体。",
-  "【画风】高精细像素艺术,赛博朋克都市夜景:霓虹青、品红、暗紫、警示黄;湿漉路面反光;像素颗粒统一、描边清晰。",
-  "【硬约束】严格90度垂直俯视(正交投影);建筑去屋顶剖面;比例基准=一个玩家角色(豁口1.5角色宽,主街6角色宽,家具1~2角色占地);无人物、无文字、无UI、无水印;画面铺满。",
-  "负向:等距视角,透视,屋顶,门扇,人物,文字,水印,模糊,改变布局,新增建筑,水上行走面。",
-].join("");
+/** 供 expandTile 按 style 拼装 PROMPT_RULES(结构/硬约束/负向与画风无关,全部画风共用;
+ * 只有"画风"那一句由 STYLES[style].label 决定)。style 未知时兜底 cyberpunk（既有行为不变）。 */
+function buildPromptRules(style) {
+  const s = STYLES[style] || STYLES.cyberpunk;
+  return [
+    "【结构必须严格服从】每种颜色区域的位置、形状、大小与条件图完全一致;除标注外不得添加任何新墙体/建筑/大型实体障碍;道路桥面连成不断通路。",
+    "【丰富渲染】每栋建筑赋予鲜明功能身份,室内橙色块画成对应家具设备,细节精致;地面加平贴细节,饱满有生活感,但一切额外装饰必须纯平贴、不得新增立体实体。",
+    `【画风】${s.label}`,
+    "【硬约束】严格90度垂直俯视(正交投影);建筑去屋顶剖面;比例基准=一个玩家角色(豁口1.5角色宽,主街6角色宽,家具1~2角色占地);无人物、无文字、无UI、无水印;画面铺满。",
+    "负向:等距视角,透视,屋顶,门扇,人物,文字,水印,模糊,改变布局,新增建筑,水上行走面。",
+  ].join("");
+}
 
 // ============ expand:生成一块新图 ============
 // flavor:可选的「场景身份」覆写(auto 模式由 LLM 生成,渲染氛围随之变化;结构仍由 theme 函数决定)
-export async function expandTile({ runDir, cell, theme, seed = 42, flavor = "" }) {
+// style:可选画风覆写(省略时按 THEME_DEFAULT_STYLE[theme] 兜底,再兜底 cyberpunk——既有调用方
+// 不传 style 时行为与改动前完全一致,因为 market/shipyard 的默认画风就是 cyberpunk)。
+export async function expandTile({ runDir, cell, theme, seed = 42, flavor = "", style } = {}) {
   const m = /^cell_(\d+)_(\d+)$/.exec(cell);
   if (!m) throw new Error("cell 格式应为 cell_R_C");
   const [row, col] = [Number(m[1]), Number(m[2])];
@@ -297,7 +407,8 @@ export async function expandTile({ runDir, cell, theme, seed = 42, flavor = "" }
   const north = existsSync(join(runDir, "struct", `${northKey}.json`))
     ? { sem: JSON.parse(readFileSync(join(runDir, "struct", `${northKey}.json`), "utf8")).semantic, art: join(runDir, "tiles", `${northKey}.png`) }
     : null;
-  if (!west && !north) throw new Error("新块必须至少有一个已存在的西/北邻居");
+  // 零邻居 = 全新世界的第一格(引导格),允许:下方所有 west/north 分支均已守卫 null,
+  // edges 三项皆为空数组,主题函数按空边正常工作(不复制任何边、不做贴边硬恢复)。
 
   // ① 结构:GROUND 打底 → 复制邻边(西列先、北行后;角落 2×2 两来源逐字节一致,顺序无关)
   const g = Array.from({ length: N }, () => new Array(N).fill(C.GROUND));
@@ -344,13 +455,18 @@ export async function expandTile({ runDir, cell, theme, seed = 42, flavor = "" }
 
   // ③ 出图
   const stripDesc = [west && "最左侧", north && "最顶部"].filter(Boolean).join("与");
+  const effectiveStyle = style || THEME_DEFAULT_STYLE[theme] || "cyberpunk";
   const prompt = [
-    `参考图是「混合条件图」:${stripDesc}各有一条很窄的真实地图边条(约3%,相邻地块边缘的定稿像素),其余为纯色语义结构控制图。`,
-    `【边条·最高优先级】边条原样保留不要重画;本图内容从边条向内无缝延续——边条里的道路/水面/步道在其内侧以相同位置宽度继续,地面材质亮度与边条一致,衔接处不得出现明暗分界线。`,
+    strips.length
+      ? `参考图是「混合条件图」:${stripDesc}各有一条很窄的真实地图边条(约3%,相邻地块边缘的定稿像素),其余为纯色语义结构控制图。`
+      : `参考图是一张纯色语义结构控制图(这是全新地图的第一格,没有已存在的邻居边条需要衔接)。`,
+    strips.length
+      ? `【边条·最高优先级】边条原样保留不要重画;本图内容从边条向内无缝延续——边条里的道路/水面/步道在其内侧以相同位置宽度继续,地面材质亮度与边条一致,衔接处不得出现明暗分界线。`
+      : "",
     PROMPT_LEGEND,
     `【场景身份】${flavor || desc}`,
-    PROMPT_RULES,
-  ].join(" ");
+    buildPromptRules(effectiveStyle),
+  ].filter(Boolean).join(" ");
   let art;
   if (process.env.WORLDGEN_FAKE === "1") {
     art = condition; // 离线:直接用条件图当美术占位(结构/碰撞/portal 流程照常可测)
@@ -434,15 +550,20 @@ async function decideTheme({ worldDesign, layout, cell, neighbors, seed }) {
       const { chatJSON } = await import("../../orchestrator/src/models/llm-client.mjs");
       const nbDesc = neighbors.map((n) => `${n.dir}邻「${n.area}」:${n.content}`).join("\n") || "(无已知邻居)";
       const out = await chatJSON({
-        systemMessage: "You are a cyberpunk city district designer. Always respond with valid JSON.",
+        systemMessage: "You are a city/town district designer who can work in both cyberpunk and medieval-fantasy settings. Always respond with valid JSON.",
         userMessage: [
           `世界:「${worldDesign.worldName}」——${worldDesign.worldDescription}`,
           `画风:${worldDesign.globalStyle?.era || "赛博朋克夜城"}。已有街区:`,
           Object.entries(layout.cells || {}).map(([k, c]) => `${k}=${c.area}`).join(", "),
           `现要为新地块 ${cell} 选定内容。它的直接邻居:\n${nbDesc}`,
-          `可用结构主题(必须从中选一个):${themeKeys.join(" / ")}。market=街区/夜市/商业类布局;shipyard=运河水域/码头工业类布局(仅当邻居有水系延续时才选)。`,
+          `可用结构主题(必须从中选一个):${themeKeys.join(" / ")}。`,
+          `market=街区/夜市/商业类布局(建筑密集,适合热闹商贸区);`,
+          `shipyard=运河水域/码头工业类布局(仅当邻居有水系延续时才选,建筑密集);`,
+          `stone_gate=中世纪魔幻边境城镇正门广场(建筑密集,适合小镇入口/城门);`,
+          `temple=神殿/信仰高地布局(建筑密集但更静谧留白,适合宗教场所、纪念地、庄严区域;赛博朋克与中世纪魔幻设定均适用,可当作数据圣殿或古老神殿);`,
+          `farmstead=农庄垦殖区布局(建筑稀疏、大片开阔田野+水渠+牲畜围栏,适合城郊外环、田园/农业区,是整套主题里唯一"开阔"而非"建筑密集"的一档,不宜连续多个地块都选此主题);`,
           `输出 JSON(仅 JSON):{"theme":"主题键","name":"简短区名(中文,有画面感)","flavor":"1-3 句场景身份描述——写清这一块是什么地方、有什么标志性内容,供图像模型渲染氛围(正上方俯视、无人物)"}`,
-          `要求:与邻居世界观自然递进,不与已有区重复;若西/北邻居有运河水面贴边,主题必须选 shipyard 以延续水系。`,
+          `要求:与邻居世界观自然递进,不与已有区重复;若西/北邻居有运河水面贴边,主题必须选 shipyard 以延续水系;整张世界地图不宜全是密集建筑,适度穿插 temple/farmstead 增加疏密变化。`,
         ].join("\n"),
         temperature: 0.7,
         logStep: "pipeline-auto-theme",
@@ -453,9 +574,17 @@ async function decideTheme({ worldDesign, layout, cell, neighbors, seed }) {
       console.warn("[pipeline] LLM 决策失败(", e.message, ")→ 确定性兜底");
     }
   }
-  // 确定性兜底:邻居有水 → shipyard,否则 market
+  // 确定性兜底(纯函数,只看 cell 坐标与邻居水系,不用随机数/挂钟):
+  // 1) 邻居有水贴边 → shipyard(必须延续水系,优先级最高);
+  // 2) 否则按 (row+col) 对 4 取模在 market/temple/farmstead/market 间轮换,制造疏密交替,
+  //    避免"全是建筑密集主题"——分母刻意让 market 出现两次(密集类地块本就应占多数),
+  //    temple/farmstead 各占一份,穿插出现且不会连续两格都是 farmstead(相邻格 row+col 奇偶交替时
+  //    差值为奇数,mod 4 不会连续命中同一值超过一次于同一行/列扩张方向)。
   const hasWaterEdge = neighbors.some((n) => n.hasWater);
-  const theme = hasWaterEdge ? "shipyard" : "market";
+  const m = /^cell_(\d+)_(\d+)$/.exec(cell);
+  const rc = m ? Number(m[1]) + Number(m[2]) : 0;
+  const rotation = ["market", "temple", "farmstead", "market"];
+  const theme = hasWaterEdge ? "shipyard" : rotation[rc % rotation.length];
   return { theme, name: `${cell.replace("cell_", "")} 区`, flavor: "" };
 }
 
@@ -516,9 +645,9 @@ const [cmd, ...args] = process.argv.slice(2);
 const isMain = process.argv[1] && process.argv[1].endsWith("structure-pipeline.mjs");
 if (isMain) {
   if (cmd === "expand") {
-    const [runDir, cell, theme, seed] = args;
+    const [runDir, cell, theme, seed, style] = args;
     if (!KEY) { console.error("✗ 未设置 APIMART_API_KEY"); process.exit(1); }
-    await expandTile({ runDir, cell, theme, seed: Number(seed || 42) }).catch((e) => { console.error("✗", e.message); process.exit(1); });
+    await expandTile({ runDir, cell, theme, seed: Number(seed || 42), style }).catch((e) => { console.error("✗", e.message); process.exit(1); });
   } else if (cmd === "portals") {
     const [runDir, worldId] = args;
     patchPortals({ runDir, worldId });

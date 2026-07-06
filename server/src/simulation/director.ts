@@ -21,7 +21,16 @@ import type { WorldManager } from "../core/world-manager.js";
 import type { CharacterManager } from "../core/character-manager.js";
 import * as eventStore from "../store/event-store.js";
 import { generateId } from "../utils/id-generator.js";
-import { DIRECTOR_SEEDS, pickDirectorSeed, hashString, type DirectorSeedEvent } from "./director-seeds.js";
+import {
+  DIRECTOR_SEEDS,
+  pickDirectorSeed,
+  pickThemedDirectorSeed,
+  hashString,
+  type DirectorSeedEvent,
+} from "./director-seeds.js";
+import { getAllRelationships, type RelationshipRow } from "../store/relationship-store.js";
+import { AFFINITY_ENEMY_AT } from "../core/relationship.js";
+import { moodForCharacter, MINOR_THRESHOLD } from "../core/mood.js";
 
 /**
  * Per-EVENT mean dramScore threshold below which the town is considered "低迷" (quantified).
@@ -38,6 +47,74 @@ export const DRAMA_LOW_THRESHOLD = 2.0;
 export const DIRECTOR_COOLDOWN_DAYS = 7;
 /** Global-state key holding the JSON array of `{seedId, day}` recently-used records. */
 const USED_SEEDS_GLOBAL_KEY = "director:used_seeds";
+
+/**
+ * WX-DIR-REQ-003（spec/023 扩展）— relationship-signal thresholds. A pair whose affinity has
+ * sunk to/below `AFFINITY_ENEMY_AT`（-50，core/relationship.ts 既有"仇人"判定线）counts as a
+ * live conflict; a pair notably negative but not (yet) enemy-level — between `AFFINITY_ENEMY_AT`
+ * (exclusive) and this floor (inclusive) — counts as "recovering, reconciliation-worthy". Pairs
+ * at/above the floor (normal 陌生人/熟人/朋友 range) carry no relationship signal.
+ */
+export const RECONCILIATION_AFFINITY_FLOOR = -20;
+
+export interface RelationshipPairSignal {
+  aId: string;
+  bId: string;
+  affinity: number;
+}
+
+export interface RelationshipSignal {
+  conflictPairs: RelationshipPairSignal[];
+  reconciliationPairs: RelationshipPairSignal[];
+}
+
+/**
+ * WX-DIR-REQ-003 — pure function: classify relationship rows into conflict/reconciliation
+ * pairs. A pair may appear as two directional rows (a→b, b→a) with different affinity values;
+ * they're normalized to a single pair (ids sorted, so order of input rows doesn't matter) using
+ * the MORE SEVERE (more negative) affinity of the two directions — either side feeling strongly
+ * negative is a real signal. Deterministic: no RNG/wall-clock, output order sorted by pair key.
+ */
+export function evaluateRelationshipSignal(rows: RelationshipRow[]): RelationshipSignal {
+  const bestByPair = new Map<string, RelationshipPairSignal>();
+  for (const row of rows) {
+    if (row.affinity > RECONCILIATION_AFFINITY_FLOOR) continue; // normal range, no signal
+    const [aId, bId] = [row.fromId, row.toId].sort();
+    const key = `${aId}|${bId}`;
+    const existing = bestByPair.get(key);
+    if (!existing || row.affinity < existing.affinity) {
+      bestByPair.set(key, { aId, bId, affinity: row.affinity });
+    }
+  }
+  const conflictPairs: RelationshipPairSignal[] = [];
+  const reconciliationPairs: RelationshipPairSignal[] = [];
+  for (const pair of bestByPair.values()) {
+    if (pair.affinity <= AFFINITY_ENEMY_AT) conflictPairs.push(pair);
+    else reconciliationPairs.push(pair);
+  }
+  const byKey = (a: RelationshipPairSignal, b: RelationshipPairSignal) =>
+    `${a.aId}|${a.bId}`.localeCompare(`${b.aId}|${b.bId}`);
+  conflictPairs.sort(byKey);
+  reconciliationPairs.sort(byKey);
+  return { conflictPairs, reconciliationPairs };
+}
+
+/**
+ * WX-DIR-REQ-003 — pure function: town-wide mood is "sustained low" iff the average of the
+ * given per-character mood values is below `threshold`. Empty input → false (no characters
+ * doesn't count as a low-mood town — never NaN).
+ */
+export function evaluateTownMoodSignal(moods: number[], threshold: number): boolean {
+  if (moods.length === 0) return false;
+  const avg = moods.reduce((sum, m) => sum + m, 0) / moods.length;
+  return avg < threshold;
+}
+
+/** Replace `{a}`/`{b}` template placeholders with real character names (director-seeds.ts's
+ * relationship-themed seed templates use these; no-op on seeds without them). */
+function fillRelationshipTemplate(text: string, aName: string, bName: string): string {
+  return text.split("{a}").join(aName).split("{b}").join(bName);
+}
 
 /** Gate check — mirrors agent-brain/step.ts's isBrainEnabled (same env var, same semantics). */
 export function isDirectorEnabled(): boolean {
@@ -97,11 +174,32 @@ export interface MaybeDirectParams {
   polishClient?: DirectorPolishClient;
   /** Injectable seed library (defaults to DIRECTOR_SEEDS); tests use this to shrink the pool. */
   seeds?: DirectorSeedEvent[];
+  /**
+   * WX-DIR-REQ-003 — relationship rows to evaluate for conflict/reconciliation signals.
+   * Defaults to `getAllRelationships()` (real store read). Tests inject a fixed list.
+   */
+  getRelationships?: () => RelationshipRow[];
+  /**
+   * WX-DIR-REQ-003 — per-character mood lookup for the town-wide mood signal. Defaults to
+   * `moodForCharacter` (core/mood.ts, real memory-derived mood). Tests inject a fixed value.
+   */
+  moodForCharacterFn?: (characterId: string, gameTime: GameTime) => number;
 }
+
+/**
+ * WX-DIR-REQ-003 — why this invocation triggered (or would have). `"drama"` = the original
+ * low-drama-for-2-days path; the other three are the relationship/mood signal extensions.
+ */
+export type DirectorTriggerReason =
+  | "drama"
+  | "relationship_conflict"
+  | "relationship_reconciliation"
+  | "town_mood";
 
 export interface MaybeDirectResult {
   triggered: boolean;
   seedId?: string;
+  triggerReason?: DirectorTriggerReason;
   event?: SimulationEvent;
   memoriesWritten: number;
 }
@@ -109,38 +207,84 @@ export interface MaybeDirectResult {
 const NOT_TRIGGERED: MaybeDirectResult = { triggered: false, memoriesWritten: 0 };
 
 /**
- * WX-DIR-REQ-001/002 — the gated trigger. Reads the last 2 game days' events, and if the
- * average dramScore is below DRAMA_LOW_THRESHOLD, seed-injects one narrative event (+ optional
- * per-role memories), respecting a 7-game-day no-repeat cooldown per seed id. Pure with respect
- * to RNG (all selection is FNV1a-hash-seeded from worldName+day, never Math.random/wall-clock).
+ * WX-DIR-REQ-001/002/003 — the gated trigger. Checks (in priority order) whether: (1) a
+ * relationship pair has sunk to conflict level, (2) a pair is reconciliation-worthy, (3) the
+ * town's mood has been sustained-low, or (4) drama has been low for 2 game days — the FIRST of
+ * these that holds decides whether/what to inject (relationship/mood signals fire even when
+ * drama is otherwise "fine", since they're independent evidence something is brewing). On a
+ * hit, seed-injects one narrative event (+ optional per-role memories), respecting a
+ * 7-game-day no-repeat cooldown per seed id. Pure with respect to RNG (all selection is
+ * FNV1a-hash-seeded from worldName+day, never Math.random/wall-clock).
  */
 export async function maybeDirect(params: MaybeDirectParams): Promise<MaybeDirectResult> {
   if (!isDirectorEnabled()) return NOT_TRIGGERED;
 
   try {
     const { worldManager, characterManager, gameTime } = params;
-    // Not enough history yet (day 0/1) — treat as "insufficient data", never trigger.
-    if (gameTime.day < 2) return NOT_TRIGGERED;
-
-    const fromDay = gameTime.day - 2;
-    const toDay = gameTime.day - 1;
-    const recentEvents = eventStore.getEventsByTimeRange(
-      { day: fromDay, tick: 0 },
-      { day: toDay, tick: Number.MAX_SAFE_INTEGER },
-    );
-    const avgDrama = averageDramaScorePerEvent(recentEvents);
-    if (avgDrama >= DRAMA_LOW_THRESHOLD) return NOT_TRIGGERED;
+    // Not enough history yet (day 0/1/2 — fewer than 2 REAL historical days, since the world
+    // starts at day 1) — treat as "insufficient data", never trigger any path (WX-DIR-REQ-003
+    // off-by-one fix: previously `< 2` let day===2 through with only 1 real historical day,
+    // which test/experiment-bar-night.test.ts's live run proved disrupts gossip-diffusion
+    // measurement by injecting an unwanted early director event).
+    if (gameTime.day < 3) return NOT_TRIGGERED;
 
     const seeds = params.seeds ?? DIRECTOR_SEEDS;
     const usedRecords = readUsedSeeds(worldManager).filter(
       (r) => r.day >= gameTime.day - DIRECTOR_COOLDOWN_DAYS,
     );
     const usedIds = usedRecords.map((r) => r.seedId);
-
     const worldName = safe(() => worldManager.getWorldName(), "world");
     const seedNum = hashString(`${worldName}|director|${gameTime.day}`) | 0;
-    const seed = pickDirectorSeed(seeds, usedIds, seedNum);
-    if (!seed) return NOT_TRIGGERED;
+
+    // ---- WX-DIR-REQ-003: relationship-conflict / reconciliation signals (checked first — an
+    // active feud or reconciliation opportunity is worth surfacing even on an otherwise-normal
+    // drama day) ----
+    const relationshipRows = (params.getRelationships ?? getAllRelationships)();
+    const relationshipSignal = evaluateRelationshipSignal(relationshipRows);
+
+    let triggerReason: DirectorTriggerReason | undefined;
+    let seed: DirectorSeedEvent | null = null;
+    let relationshipPair: RelationshipPairSignal | undefined;
+
+    if (relationshipSignal.conflictPairs.length > 0) {
+      relationshipPair = relationshipSignal.conflictPairs[0];
+      seed = pickThemedDirectorSeed(seeds, usedIds, seedNum, "conflict") ?? pickDirectorSeed(seeds, usedIds, seedNum);
+      if (seed) triggerReason = "relationship_conflict";
+    }
+    if (!seed && relationshipSignal.reconciliationPairs.length > 0) {
+      relationshipPair = relationshipSignal.reconciliationPairs[0];
+      seed = pickThemedDirectorSeed(seeds, usedIds, seedNum, "reconciliation") ?? pickDirectorSeed(seeds, usedIds, seedNum);
+      if (seed) triggerReason = "relationship_reconciliation";
+    }
+
+    // ---- WX-DIR-REQ-003: sustained-low town mood signal ----
+    if (!seed) {
+      const moodFn = params.moodForCharacterFn ?? ((id: string, gt: GameTime) => moodForCharacter(id, gt));
+      const moods = characterManager
+        .getAllProfiles()
+        .map((p) => safe(() => moodFn(p.id, gameTime), MINOR_THRESHOLD));
+      if (evaluateTownMoodSignal(moods, MINOR_THRESHOLD)) {
+        seed = pickDirectorSeed(seeds, usedIds, seedNum);
+        if (seed) triggerReason = "town_mood";
+      }
+    }
+
+    // ---- WX-DIR-REQ-001/002: original drama-low-for-2-days path ----
+    if (!seed) {
+      const fromDay = gameTime.day - 2;
+      const toDay = gameTime.day - 1;
+      const recentEvents = eventStore.getEventsByTimeRange(
+        { day: fromDay, tick: 0 },
+        { day: toDay, tick: Number.MAX_SAFE_INTEGER },
+      );
+      const avgDrama = averageDramaScorePerEvent(recentEvents);
+      if (avgDrama < DRAMA_LOW_THRESHOLD) {
+        seed = pickDirectorSeed(seeds, usedIds, seedNum);
+        if (seed) triggerReason = "drama";
+      }
+    }
+
+    if (!seed || !triggerReason) return NOT_TRIGGERED;
 
     // Resolve scope → location tag for the event (mirrors god/broadcast's scope handling).
     let location = "global";
@@ -153,15 +297,28 @@ export async function maybeDirect(params: MaybeDirectParams): Promise<MaybeDirec
       // No populated maps found (single-map / no mapId world) → degrade to "global".
     }
 
-    let description = seed.broadcast;
+    // WX-DIR-REQ-003 — relationship-themed seeds carry {a}/{b} template placeholders. Resolve
+    // to real character names once here; a/bName are undefined when there's no relationship
+    // pair involved (town_mood/drama paths), in which case fillRelationshipTemplate below is a
+    // no-op (nothing to replace, seed text never contains literal "{a}"/"{b}" otherwise).
+    const aName = relationshipPair
+      ? safe(() => characterManager.getProfile(relationshipPair!.aId).name, relationshipPair.aId)
+      : undefined;
+    const bName = relationshipPair
+      ? safe(() => characterManager.getProfile(relationshipPair!.bId).name, relationshipPair.bId)
+      : undefined;
+    const fillTemplate = (text: string): string =>
+      relationshipPair && aName && bName ? fillRelationshipTemplate(text, aName, bName) : text;
+
+    let description = fillTemplate(seed.broadcast);
     if (params.polishClient) {
       try {
         const polished = await params.polishClient.polish(seed);
         if (typeof polished === "string" && polished.trim().length > 0) {
-          description = polished.trim();
+          description = fillTemplate(polished.trim());
         }
       } catch {
-        /* polish failure → keep the template description */
+        /* polish failure → keep the template description (already filled above) */
       }
     }
 
@@ -175,6 +332,8 @@ export async function maybeDirect(params: MaybeDirectParams): Promise<MaybeDirec
         description,
         source: "director",
         seedId: seed.id,
+        triggerReason,
+        ...(relationshipPair ? { relatedCharacterIds: [relationshipPair.aId, relationshipPair.bId] } : {}),
       },
       tags: ["director", "seeded_event", ...seed.tags],
     };
@@ -182,10 +341,17 @@ export async function maybeDirect(params: MaybeDirectParams): Promise<MaybeDirec
 
     let memoriesWritten = 0;
     if (seed.memoryInjections && seed.memoryInjections.length > 0) {
-      const profiles = characterManager.getAllProfiles();
+      // Relationship-themed seeds target the two involved parties specifically (a town-wide
+      // broadcast of "so-and-so is feuding" doesn't make sense as everyone's own memory); other
+      // seeds keep the existing town-wide (optionally role/map-filtered) broadcast behavior.
+      const profiles = relationshipPair
+        ? characterManager
+            .getAllProfiles()
+            .filter((p) => p.id === relationshipPair!.aId || p.id === relationshipPair!.bId)
+        : characterManager.getAllProfiles();
       for (const injection of seed.memoryInjections) {
         for (const profile of profiles) {
-          if (seed.scope === "map" && location !== "global") {
+          if (!relationshipPair && seed.scope === "map" && location !== "global") {
             const mapId = safe(() => characterManager.getState(profile.id).mapId ?? null, null);
             if ((mapId ?? null) !== location) continue;
           }
@@ -199,7 +365,7 @@ export async function maybeDirect(params: MaybeDirectParams): Promise<MaybeDirec
             characterManager.memoryManager.addMemory({
               characterId: profile.id,
               type: "observation",
-              content: injection.content,
+              content: fillTemplate(injection.content),
               gameTime,
               importance: injection.importance,
               emotionalValence: 0,
@@ -216,7 +382,7 @@ export async function maybeDirect(params: MaybeDirectParams): Promise<MaybeDirec
 
     writeUsedSeeds(worldManager, [...usedRecords, { seedId: seed.id, day: gameTime.day }]);
 
-    return { triggered: true, seedId: seed.id, event, memoriesWritten };
+    return { triggered: true, seedId: seed.id, triggerReason, event, memoriesWritten };
   } catch {
     return NOT_TRIGGERED;
   }

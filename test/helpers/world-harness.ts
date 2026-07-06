@@ -202,6 +202,8 @@ export async function bootstrapOfflineWorld(opts?: {
     economyStore.__resetSeedQtyCacheForTests();
     charStore.__resetControlColumnCacheForTests();
     questStore.__resetAcceptedColumnCacheForTests();
+    questStore.__resetAvailabilityColumnCacheForTests();
+    questStore.__resetPrerequisiteColumnCacheForTests();
     planningStep.__resetPlanningCacheForTests();
     relationshipListener.__resetListenerRegistrationForTests();
 

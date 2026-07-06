@@ -11,6 +11,7 @@ import {
   resolveRelationshipLabel,
   dialogueAcceptModifier,
   priceModifier,
+  cooldownModifier,
   DAILY_AFFINITY_CAP,
   DAILY_FAMILIARITY_CAP,
 } from "../server/src/core/relationship.js";
@@ -175,5 +176,24 @@ describe("dialogueAcceptModifier / priceModifier — 影响面纯函数", () => 
     expect(priceModifier("朋友")).toBe(0);
     expect(priceModifier("陌生人")).toBe(0);
     expect(priceModifier("恋人")).toBe(0);
+  });
+});
+
+describe("cooldownModifier — WX-REL-AC-007a：对话冷却按关系标签的乘数纯函数", () => {
+  it("朋友/恋人 → 0.5（冷却减半，更容易重新搭话）", () => {
+    expect(cooldownModifier("朋友")).toBeCloseTo(0.5);
+    expect(cooldownModifier("恋人")).toBeCloseTo(0.5);
+  });
+
+  it("仇人 → 1.5（冷却拉长，更少主动碰面）", () => {
+    expect(cooldownModifier("仇人")).toBeCloseTo(1.5);
+  });
+
+  it("陌生人/熟人/出生固定标签（任意字符串）→ 1.0（不变，向后兼容默认值）", () => {
+    expect(cooldownModifier("陌生人")).toBe(1.0);
+    expect(cooldownModifier("熟人")).toBe(1.0);
+    expect(cooldownModifier("superior")).toBe(1.0);
+    expect(cooldownModifier("subordinate")).toBe(1.0);
+    expect(cooldownModifier("family")).toBe(1.0);
   });
 });

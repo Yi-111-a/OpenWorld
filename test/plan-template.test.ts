@@ -10,10 +10,12 @@ import {
   buildDailyTemplate,
   buildPlan,
   applySurvival,
+  applyMoodOverride,
   PERIODS,
   type PlaceKind,
   type PlaceResolver,
   type ResolvedPlace,
+  type MoodSnapshot,
 } from "../server/src/agent-brain/planning/index.js";
 import { planSeed } from "../server/src/agent-brain/planning/seed.js";
 import {
@@ -116,6 +118,86 @@ describe("WX-PLAN-REQ-007 — survival pressure (zero LLM)", () => {
     const justAbove = applySurvival(seg("酒吧老板", null), { gold: 1000, stamina: LOW_STAMINA_THRESHOLD }, fakeResolver(), seed);
     const eve = justAbove.find((s) => s.period === "evening")!;
     expect(eve.activityTag).not.toBe("rest"); // == threshold is NOT below → no rest rewrite
+  });
+});
+
+describe("WX-MOOD-REQ-002 — applyMoodOverride (中度阈值，zero LLM) — WX-MOOD-AC-002c", () => {
+  const seed = planSeed("world", "npc_mood", 1);
+
+  function seg(role: string) {
+    return buildPlan({ characterId: "npc_mood", role, gameDay: 1, seed, resolver: fakeResolver(), survival: null }).segments;
+  }
+
+  const lowMood: MoodSnapshot = { value: 10, thresholds: { minor: 35, major: 20, extreme: 5 } };
+  const normalMood: MoodSnapshot = { value: 60, thresholds: { minor: 35, major: 20, extreme: 5 } };
+
+  it("mood.value < thresholds.major → evening segment rewritten to self-isolating, at home", () => {
+    // "茶客" buckets to "generic", whose evening segment is NOT work/open_shop/goal-tagged
+    // (unlike "酒吧老板", whose evening is protected "open_shop" — see the exclusion test below).
+    const rewritten = applyMoodOverride(seg("茶客"), lowMood, fakeResolver(), seed);
+    const eve = rewritten.find((s) => s.period === "evening")!;
+    expect(eve.plan).toBe("不想搭理人，自己一个人待着");
+    expect(eve.placeKind).toBe("home");
+  });
+
+  it("mood.value >= thresholds.major → segments unaffected (byte-identical to input, minus copy)", () => {
+    const before = seg("茶客");
+    const after = applyMoodOverride(before, normalMood, fakeResolver(), seed);
+    expect(after).toEqual(before);
+  });
+
+  it("never overwrites a work/open_shop/goal-tagged segment (mirrors applySurvival's own exclusion)", () => {
+    // 酒吧老板's evening segment is tagged "open_shop" by the occupation template (see AC-001.3
+    // above) — applyMoodOverride must leave it alone even when mood is critically low.
+    const segments = seg("酒吧老板");
+    const eveBefore = segments.find((s) => s.period === "evening")!;
+    expect(eveBefore.activityTag).toBe("open_shop"); // sanity: this IS a protected tag
+
+    const rewritten = applyMoodOverride(segments, lowMood, fakeResolver(), seed);
+    const eveAfter = rewritten.find((s) => s.period === "evening")!;
+    expect(eveAfter.activityTag).toBe("open_shop");
+    expect(eveAfter.plan).toBe(eveBefore.plan);
+  });
+
+  it("pure: input segments array is untouched (returns a new array/objects)", () => {
+    const before = seg("茶客");
+    const beforeSnapshot = JSON.parse(JSON.stringify(before));
+    applyMoodOverride(before, lowMood, fakeResolver(), seed);
+    expect(before).toEqual(beforeSnapshot);
+  });
+
+  it("deterministic: same input + same mood → byte-identical output twice", () => {
+    const a = applyMoodOverride(seg("茶客"), lowMood, fakeResolver(), seed);
+    const b = applyMoodOverride(seg("茶客"), lowMood, fakeResolver(), seed);
+    expect(b).toEqual(a);
+  });
+
+  it("WX-MOOD-AC-002f — omitting mood (null/undefined) → byte-identical to unaffected segments (regression)", () => {
+    const segments = seg("茶客");
+    const withNull = applyMoodOverride(segments, null, fakeResolver(), seed);
+    const withUndefined = applyMoodOverride(segments, undefined, fakeResolver(), seed);
+    expect(withNull).toEqual(segments);
+    expect(withUndefined).toEqual(segments);
+  });
+
+  it("WX-MOOD-AC-002f — buildPlan without a `mood` param produces the exact same plan as before this change", () => {
+    const withoutMood = buildPlan({ characterId: "npc_mood", role: "茶客", gameDay: 1, seed, resolver: fakeResolver() });
+    const withNullMood = buildPlan({ characterId: "npc_mood", role: "茶客", gameDay: 1, seed, resolver: fakeResolver(), mood: null });
+    expect(withNullMood.plan).toEqual(withoutMood.plan);
+    expect(withNullMood.segments).toEqual(withoutMood.segments);
+  });
+
+  it("buildPlan wires mood through: a critically-low mood rewrites the built plan's evening segment", () => {
+    const result = buildPlan({
+      characterId: "npc_mood",
+      role: "茶客",
+      gameDay: 1,
+      seed,
+      resolver: fakeResolver(),
+      mood: lowMood,
+    });
+    const eve = result.segments.find((s) => s.period === "evening")!;
+    expect(eve.plan).toBe("不想搭理人，自己一个人待着");
   });
 });
 

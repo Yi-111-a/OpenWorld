@@ -157,6 +157,25 @@ export function priceModifier(label: RelationshipLabel): number {
   return label === "仇人" ? 0.3 : 0;
 }
 
+/**
+ * WX-REL-REQ-007（spec/031 §3）—— 对话冷却时长修正：供 `decision/fallback.ts` 的
+ * `findConversationCandidate` 把 `PLAYER_CONVERSATION_COOLDOWN` 乘上这个系数，按双方关系
+ * 浮动冷却时长，而非对所有配对一刀切。
+ * 朋友/恋人 0.5（冷却减半，更容易重新搭话）、仇人 1.5（冷却拉长，更少主动碰面）、
+ * 其余（陌生人/熟人/出生固定标签）1.0（不变，向后兼容默认值）。
+ */
+export function cooldownModifier(label: RelationshipLabel): number {
+  switch (label) {
+    case "朋友":
+    case "恋人":
+      return 0.5;
+    case "仇人":
+      return 1.5;
+    default:
+      return 1.0;
+  }
+}
+
 /* ------------------------------------------------------------------------------------------ *
  * WX-EXP-REQ-003（spec/022）——「hearsay 获知好友被攻击 → 对施暴者 -15」纯规则。
  * 归属说明：spec/020 §1 规则表（对应方案 §4.3「目击好友被攻击(对施暴者) −15，走感知/八卦」）

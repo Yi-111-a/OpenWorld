@@ -27,6 +27,17 @@ export interface DirectorSeedEvent {
   tags: string[];
   /** Optional per-role memory injections (importance 6-8, docs/living-town-plan.md §5). */
   memoryInjections?: DirectorSeedMemoryInjection[];
+  /**
+   * WX-DIR-REQ-003（spec/023 扩展，见 director.ts 头部注释）—— 关系张力主题种子专用标记。
+   * "conflict" → 仅当存在一对好感跌向/已达"仇人"阈值的角色时才被选中（`pickDirectorSeed` 的
+   * 调用方 `maybeDirect` 负责过滤，本模块的 `pickDirectorSeed` 本身不感知关系数据）；
+   * "reconciliation" → 仅当存在一对好感从仇人回升（正在回暖）的角色时才被选中。
+   * 缺省（undefined）→ 普通种子，无关系前提，任何时候都可能被选中（既有行为）。
+   * `broadcast`/`memoryInjections[].content` 里的 `{a}`/`{b}` 占位符会被 director.ts
+   * 替换成涉事双方的真实角色名（`{a}`=好感较低一方/施为方，`{b}`=另一方，
+   * 由调用方在选定具体角色对后做字符串替换，本模块不做替换、只存模板）。
+   */
+  relationshipTheme?: "conflict" | "reconciliation";
 }
 
 /**
@@ -117,6 +128,35 @@ export const DIRECTOR_SEEDS: DirectorSeedEvent[] = [
       },
     ],
   },
+  // WX-DIR-REQ-003（spec/023 扩展）—— 关系张力主题种子：{a}/{b} 由 director.ts 在选定具体
+  // 关系对后替换为真实角色名。仅当 maybeDirect 检测到对应关系信号时才会被选中（见
+  // director.ts 的 selectRelationshipThemedSeed）。
+  {
+    id: "public_feud",
+    broadcast: "{a}和{b}在街面上又吵了起来，两人之间的梁子看来是结下了，街坊们都躲着走。",
+    scope: "global",
+    tags: ["conflict", "relationship"],
+    relationshipTheme: "conflict",
+    memoryInjections: [
+      {
+        content: "{a}和{b}又当众吵了一架，这仇怕是一时半会儿解不开了。",
+        importance: 7,
+      },
+    ],
+  },
+  {
+    id: "reconciliation_chance",
+    broadcast: "有人瞧见{a}在酒吧门口犹豫了好一阵，像是想跟{b}把话说开，却没敢上前。",
+    scope: "map",
+    tags: ["reconciliation", "relationship"],
+    relationshipTheme: "reconciliation",
+    memoryInjections: [
+      {
+        content: "听说{a}这几天一直想找{b}把之前的事说开，也许是个和解的机会。",
+        importance: 6,
+      },
+    ],
+  },
 ];
 
 /** FNV-1a-ish string hash → 32-bit unsigned. Stable across platforms/runs. */
@@ -145,4 +185,20 @@ export function pickDirectorSeed(
   if (candidates.length === 0) return null;
   const idx = Math.abs(seedNum) % candidates.length;
   return candidates[idx];
+}
+
+/**
+ * WX-DIR-REQ-003（spec/023 扩展）—— 同 `pickDirectorSeed`，但只在带有指定
+ * `relationshipTheme` 的种子里选（其余排除逻辑/确定性选取算法完全一致，只是候选池先按主题
+ * 过滤一次）。候选为空（该主题没有种子，或全部在冷却中）→ `null`，调用方（`maybeDirect`）
+ * 决定是否退化为普通 `pickDirectorSeed` 全池选取。纯函数：同输入同输出。
+ */
+export function pickThemedDirectorSeed(
+  seeds: DirectorSeedEvent[],
+  usedRecently: Iterable<string>,
+  seedNum: number,
+  theme: "conflict" | "reconciliation",
+): DirectorSeedEvent | null {
+  const themed = seeds.filter((s) => s.relationshipTheme === theme);
+  return pickDirectorSeed(themed, usedRecently, seedNum);
 }

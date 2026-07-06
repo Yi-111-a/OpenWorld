@@ -360,7 +360,16 @@ export async function runEmergenceExperiment(
     // 扩散度量（DI：deriveDiffusion 纯函数 + store 查询，等价 GET /api/diffusion/:tag）。
     const diffusion: Record<string, DiffusionResult> = {};
     for (const probe of opts.probes) {
-      diffusion[probe.tag] = deriveDiffusion(probe.tag, memoryStore.getMemoriesByTag(probe.tag));
+      const rawMems = memoryStore.getMemoriesByTag(probe.tag);
+      if (process.env.WX_DIR_TRACE) {
+        // eslint-disable-next-line no-console
+        console.error(
+          `[TRACE-MEM] tag=${probe.tag} count=${rawMems.length} ${JSON.stringify(
+            rawMems.map((m) => ({ id: m.id, char: m.characterId, day: m.gameDay, tick: m.gameTick, gen: (m as any).generation, via: (m as any).viaCharacterId })),
+          )}`,
+        );
+      }
+      diffusion[probe.tag] = deriveDiffusion(probe.tag, rawMems);
     }
 
     const interviews = opts.interview

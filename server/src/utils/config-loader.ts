@@ -2,12 +2,15 @@ import fs from "node:fs";
 import path from "node:path";
 import type { WorldConfig, CharacterProfile, SceneConfig } from "../types/index.js";
 import type { IconicCues, CanonicalRefs, CharacterAnchor, PersonaCard } from "../types/character.js";
+import type { QuestDraft } from "../types/quest.js";
 
 let worldDir: string | null = null;
 let cachedWorldConfig: WorldConfig | null = null;
 let cachedCharacterProfiles: CharacterProfile[] | null = null;
 let cachedPromptTemplates: Map<string, string> = new Map();
 let cachedSceneConfig: SceneConfig | null = null;
+// undefined = 未加载过；null = 加载过但无 quests.json（与"未加载"区分开，避免每次都重新探测文件）。
+let cachedMainQuestChain: QuestDraft[] | null | undefined = undefined;
 
 const CONFIGS_DIR = fs.existsSync(path.resolve("configs"))
   ? path.resolve("configs")
@@ -158,6 +161,41 @@ export function loadSceneConfig(): SceneConfig {
   return cachedSceneConfig;
 }
 
+/**
+ * WX-STORY-REQ-003 — 读 `config/quests.json`（`config-generator.mjs` 落盘的
+ * `{ mainQuestChain: QuestDraft[] }` 形状，镜像 `world.json`/characters 的加载模式）。
+ * 文件不存在 / JSON.parse 失败 / 形状不含 `mainQuestChain` 数组 → 返回 `null`，绝不抛错
+ * （旧世界/手写 fixture 没有此文件是完全正常的情况）。
+ */
+export function loadMainQuestChain(): QuestDraft[] | null {
+  if (cachedMainQuestChain !== undefined) return cachedMainQuestChain;
+
+  const candidates = [
+    worldDir ? path.join(worldDir, "config", "quests.json") : null,
+    worldDir ? path.join(worldDir, "quests.json") : null,
+    path.join(CONFIGS_DIR, "quests.json"),
+  ].filter(Boolean) as string[];
+
+  for (const filePath of candidates) {
+    if (!fs.existsSync(filePath)) continue;
+    try {
+      const raw = JSON.parse(fs.readFileSync(filePath, "utf-8"));
+      if (!raw || typeof raw !== "object" || !Array.isArray((raw as { mainQuestChain?: unknown }).mainQuestChain)) {
+        cachedMainQuestChain = null;
+        return cachedMainQuestChain;
+      }
+      cachedMainQuestChain = (raw as { mainQuestChain: QuestDraft[] }).mainQuestChain;
+      return cachedMainQuestChain;
+    } catch {
+      // 解析失败（损坏的 JSON）→ 视为无 quests.json，不抛，优雅降级。
+      cachedMainQuestChain = null;
+      return cachedMainQuestChain;
+    }
+  }
+  cachedMainQuestChain = null;
+  return cachedMainQuestChain;
+}
+
 export function loadPromptTemplate(name: string): string {
   if (cachedPromptTemplates.has(name)) return cachedPromptTemplates.get(name)!;
   const filePath = path.join(CONFIGS_DIR, "prompts", `${name}.md`);
@@ -170,6 +208,7 @@ export function reloadConfigs(): void {
   cachedWorldConfig = null;
   cachedCharacterProfiles = null;
   cachedSceneConfig = null;
+  cachedMainQuestChain = undefined;
   cachedPromptTemplates.clear();
 }
 
@@ -232,7 +271,33 @@ function normalizeCharacterProfile(
     iconicCues: normalizeIconicCues(raw.iconicCues),
     canonicalRefs: normalizeCanonicalRefs(raw.canonicalRefs),
     personaCard,
+    // WX-STORY-REQ-002/004 — 势力标签 + 结构化个人目标：由 config-generator.mjs（单图管线）/
+    // generators/worldgen/narrative.mjs（链路 C 网格管线）写入角色配置 JSON 的可选字段。
+    // 缺失（旧世界/手写 fixture）时保持 undefined，向后兼容现状行为字节不变。
+    faction: typeof raw.faction === "string" && raw.faction ? raw.faction : undefined,
+    personalGoal: normalizePersonalGoal(raw.personalGoal),
+    // WX-TRAIT-REQ-001 — 性格特质：数组且元素均为非空字符串则保留，否则回退 `[]`
+    // （镜像 faction/personalGoal 字段的读取写法；WX-TRAIT-AC-001d 向后兼容——旧角色档案
+    // 无此字段时读出为 `[]`，不抛错）。
+    traits: normalizeTraits(raw.traits),
   };
+}
+
+function normalizeTraits(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((t): t is string => typeof t === "string" && t.length > 0);
+}
+
+function normalizePersonalGoal(raw: unknown): CharacterProfile["personalGoal"] {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  const text = typeof r.text === "string" ? r.text : "";
+  const type = r.type;
+  if (!text || (type !== "fetch" && type !== "deliver" && type !== "talk")) return undefined;
+  const goal: NonNullable<CharacterProfile["personalGoal"]> = { text, type };
+  if (typeof r.itemName === "string" && r.itemName) goal.itemName = r.itemName;
+  if (typeof r.targetId === "string" && r.targetId) goal.targetId = r.targetId;
+  return goal;
 }
 
 function normalizeAnchor(raw: unknown): CharacterAnchor | undefined {
@@ -334,7 +399,8 @@ function normalizeIntuitionLevel(value: unknown, raw: any): number {
     return Math.max(0, Math.min(1, value));
   }
 
-  const haystack = `${raw?.personality || ""} ${(raw?.traits || []).join(" ")}`.toLowerCase();
+  const traitsText = Array.isArray(raw?.traits) ? raw.traits.join(" ") : "";
+  const haystack = `${raw?.personality || ""} ${traitsText}`.toLowerCase();
   if (
     haystack.includes("好奇") ||
     haystack.includes("curious") ||

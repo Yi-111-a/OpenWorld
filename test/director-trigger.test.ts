@@ -3,6 +3,9 @@
 // Spec: spec/023-living-town-director.md.
 
 import { describe, it, expect, afterEach } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { bootstrapOfflineWorld } from "./helpers/world-harness.js";
 import type { DirectorSeedEvent } from "../server/src/simulation/director-seeds.js";
 
@@ -44,7 +47,7 @@ describe("maybeDirect — 门控", () => {
     }
   });
 
-  it("WX_AGENT_BRAIN=1 但 gameTime.day<2 → 数据不足不触发", async () => {
+  it("WX_AGENT_BRAIN=1 但 gameTime.day<3（不足 2 个真实历史日）→ 数据不足不触发", async () => {
     process.env.WX_AGENT_BRAIN = "1";
     const world = await bootstrapOfflineWorld({});
     try {
@@ -61,8 +64,19 @@ describe("maybeDirect — 门控", () => {
         gameTime: { day: 1, tick: 0 },
         seeds: TINY_SEEDS,
       });
+      // day===2 的回看区间是 [0,1]——day 0 是不存在的虚构日（世界从 day 1 起算，见
+      // WorldManager.getCurrentTime），只有 day 1 一个真实历史日，不构成"最近 2 游戏日"，
+      // 故同样应判定为数据不足（回归 off-by-one：曾经允许 day===2 仅凭 1 个真实日就触发，
+      // 在 test/experiment-bar-night.test.ts 的活跑实验里被证实会打断八卦扩散度量）。
+      const r2 = await maybeDirect({
+        worldManager: world.worldManager,
+        characterManager: world.characterManager,
+        gameTime: { day: 2, tick: 0 },
+        seeds: TINY_SEEDS,
+      });
       expect(r0.triggered).toBe(false);
       expect(r1.triggered).toBe(false);
+      expect(r2.triggered).toBe(false);
     } finally {
       world.teardown();
     }
@@ -256,4 +270,84 @@ describe("maybeDirect — 在线润色回退", () => {
       world.teardown();
     }
   });
+});
+
+describe("maybeDirect — 引擎接线：simulateTick 实际驱动多游戏日（回归 §1.3 死代码 bug）", () => {
+  // 本描述块驱动真实 simulateTick() 循环跨越多个游戏日边界，而不是像上面各用例那样直接单测
+  // maybeDirect() 本身——此前 simulation-engine.ts 的接线条件是 `gameTime.tick===0`，但
+  // `didAdvanceDay===true` 分支恒先 return，导致该条件在任何真实 tick 循环中都不可达
+  // （只有 director-trigger.test.ts 直接调用 maybeDirect() 才能触发，从未在活跑世界里真正
+  // 发生过）。这里的用例专门覆盖"经由 simulateTick() 真实推进游戏日"这条链路。
+  afterEach(() => {
+    delete process.env.WX_AGENT_BRAIN;
+  });
+
+  const TICKS_PER_DAY = 96; // test/fixtures/baseline-world: 15 分钟/tick、closed 场景 → 96 tick/天。
+
+  let dbCounter = 0;
+  function dbPathFor(label: string): string {
+    dbCounter++;
+    return path.join(os.tmpdir(), `wx-director-sim-${label}-${Date.now()}-${dbCounter}.sqlite`);
+  }
+
+  it("驱动 3 个游戏日的真实 simulateTick 循环 → 落库出现 tags 含 director 的 event_triggered 行", async () => {
+    process.env.WX_AGENT_BRAIN = "1";
+    // 跨游戏日边界会触发日终快照（snapshot-store 按 DB 文件复制实现），:memory: 库无法被复制
+    // （同 test/quest-lifecycle.test.ts 的既有模式），须用临时目录里的真实文件路径。
+    const dbPath = dbPathFor("fires");
+    const world = await bootstrapOfflineWorld({ dbPath });
+    try {
+      // 开局 2 游戏日历史为空（baseline-world 两个角色默认不产生高 drama 对话/事件），
+      // 应在第 3 天的日边界满足"连续 2 日低迷"触发条件。
+      for (let i = 0; i < TICKS_PER_DAY * 3; i++) {
+        await world.engine.simulateTick();
+      }
+      expect(world.worldManager.getCurrentTime().day).toBeGreaterThanOrEqual(3);
+
+      const rows = world.modules.db
+        .getDb()
+        .prepare(
+          `SELECT game_day, tags FROM events WHERE type='event_triggered' AND tags LIKE '%"director"%'`,
+        )
+        .all() as { game_day: number; tags: string }[];
+
+      expect(rows.length).toBeGreaterThan(0);
+      for (const row of rows) {
+        expect(JSON.parse(row.tags)).toContain("director");
+        expect(JSON.parse(row.tags)).toContain("seeded_event");
+      }
+      // 事件必须只落库一次——回归"push 进 events 批被 finalizeTickEvents 二次 appendEvents
+      // 导致同一 id 主键冲突"这一类 bug（若曾经复发，上面的 simulateTick 循环本身就会先抛出
+      // SQLITE_CONSTRAINT 错误而让本用例失败，走不到这里）。
+      const ids = world.modules.db
+        .getDb()
+        .prepare(`SELECT id FROM events WHERE type='event_triggered' AND tags LIKE '%"director"%'`)
+        .all() as { id: string }[];
+      expect(new Set(ids.map((r) => r.id)).size).toBe(ids.length);
+    } finally {
+      world.teardown();
+      fs.rmSync(dbPath, { force: true });
+    }
+  }, 60_000);
+
+  it("门控关（WX_AGENT_BRAIN 未设置）→ 驱动 3 游戏日，maybeDirect 从不产生 director 事件", async () => {
+    delete process.env.WX_AGENT_BRAIN;
+    const dbPath = dbPathFor("gated-off");
+    const world = await bootstrapOfflineWorld({ dbPath });
+    try {
+      for (let i = 0; i < TICKS_PER_DAY * 3; i++) {
+        await world.engine.simulateTick();
+      }
+      expect(world.worldManager.getCurrentTime().day).toBeGreaterThanOrEqual(3);
+
+      const rows = world.modules.db
+        .getDb()
+        .prepare(`SELECT id FROM events WHERE type='event_triggered' AND tags LIKE '%"director"%'`)
+        .all();
+      expect(rows.length).toBe(0);
+    } finally {
+      world.teardown();
+      fs.rmSync(dbPath, { force: true });
+    }
+  }, 60_000);
 });

@@ -1,11 +1,13 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   setWorldDir,
   loadWorldConfig,
   loadSceneConfig,
+  loadCharacterProfiles,
   reloadConfigs,
 } from "../server/src/utils/config-loader.js";
 
@@ -76,5 +78,75 @@ describe("config-loader: 加载内置世界 config", () => {
     expect(scene.tickDurationMinutes).toBeGreaterThanOrEqual(1);
     expect(/^\d{2}:\d{2}$/.test(scene.startTime)).toBe(true);
     expect(scene.multiDay).toBeDefined();
+  });
+});
+
+// WX-TRAIT-REQ-001 / WX-TRAIT-AC-001d — normalizeCharacterProfile 的 traits 字段读取：
+// 向后兼容——现有无 traits 字段的角色档案经归一化后 traits 为 []，不抛错。
+// 镜像 test/persona-card-merge.test.ts 的临时世界目录 + loadCharacterProfiles 测试手法。
+describe("normalizeCharacterProfile：traits 字段读取 (WX-TRAIT-AC-001d)", () => {
+  let cleanupDir: string | null = null;
+
+  function makeTempWorldDir(): string {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "wx-traits-test-"));
+    fs.mkdirSync(path.join(dir, "config", "characters"), { recursive: true });
+    return dir;
+  }
+
+  function writeCharacter(worldDir: string, id: string, data: Record<string, unknown>): void {
+    fs.writeFileSync(
+      path.join(worldDir, "config", "characters", `${id}.json`),
+      JSON.stringify({ id, name: id, ...data }, null, 2),
+    );
+  }
+
+  afterEach(() => {
+    reloadConfigs();
+    if (cleanupDir) {
+      fs.rmSync(cleanupDir, { recursive: true, force: true });
+      cleanupDir = null;
+    }
+  });
+
+  it("AC-001d：无 traits 字段的旧角色档案 → 归一化后 traits 为 []，不抛错", () => {
+    const dir = makeTempWorldDir();
+    cleanupDir = dir;
+    writeCharacter(dir, "npc_legacy", { role: "老角色", personality: "无特征" });
+
+    setWorldDir(dir);
+    expect(() => loadCharacterProfiles()).not.toThrow();
+    const profiles = loadCharacterProfiles();
+    const legacy = profiles.find((p) => p.id === "npc_legacy")!;
+    expect(legacy.traits).toEqual([]);
+  });
+
+  it("traits 字段为合法字符串数组 → 原样保留", () => {
+    const dir = makeTempWorldDir();
+    cleanupDir = dir;
+    writeCharacter(dir, "npc_with_traits", {
+      role: "有特质角色",
+      personality: "无特征",
+      traits: ["trait_optimistic", "trait_warm"],
+    });
+
+    setWorldDir(dir);
+    const profiles = loadCharacterProfiles();
+    const withTraits = profiles.find((p) => p.id === "npc_with_traits")!;
+    expect(withTraits.traits).toEqual(["trait_optimistic", "trait_warm"]);
+  });
+
+  it("traits 数组含非字符串/空字符串元素 → 归一化时过滤掉，只保留合法非空字符串", () => {
+    const dir = makeTempWorldDir();
+    cleanupDir = dir;
+    writeCharacter(dir, "npc_mixed_traits", {
+      role: "混合元素角色",
+      personality: "无特征",
+      traits: ["trait_optimistic", 123, null, ""],
+    });
+
+    setWorldDir(dir);
+    expect(() => loadCharacterProfiles()).not.toThrow();
+    const profiles = loadCharacterProfiles();
+    expect(profiles.find((p) => p.id === "npc_mixed_traits")!.traits).toEqual(["trait_optimistic"]);
   });
 });

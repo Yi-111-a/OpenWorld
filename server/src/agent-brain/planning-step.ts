@@ -37,7 +37,9 @@ import {
   nextPeriodBoundaryTick,
   pickCrossMapEveningTarget,
   pickCrossMapReturnHop,
+  activityLabelFor,
   type DailyPlanClient,
+  type MoodSnapshot,
   type PlaceResolver,
   type PlanResult,
   type Period,
@@ -46,12 +48,15 @@ import {
   type SurvivalSnapshot,
   type WorldFacade,
 } from "./planning/index.js";
+import { moodForCharacter, effectiveThresholds } from "../core/mood.js";
+import { thresholdModifierSumFor } from "../core/trait-library.js";
 import * as economyStore from "../store/economy-store.js";
 import * as needsStore from "../store/needs-store.js";
 import {
   getCharacterPosition,
   getCharacterMapId,
   getCharacterIdsByMap,
+  updateCharacterState,
 } from "../store/character-state-store.js";
 import { appendEvent } from "../store/event-store.js";
 import { getDb } from "../store/db.js";
@@ -111,7 +116,7 @@ export function __resetPlanningCacheForTests(): void {
 /** Minimal char facade so this file is unit-testable against the real manager. */
 interface CharLike {
   getState(id: string): { location: string; dailyPlan: string | null };
-  getProfile(id: string): { id: string; role?: string };
+  getProfile(id: string): { id: string; role?: string; traits?: string[] };
   updateState(id: string, patch: { dailyPlan?: string | null }): void;
 }
 
@@ -237,6 +242,31 @@ function survivalOf(characterId: string, time: GameTime): SurvivalSnapshot {
   return { gold, stamina: settled.stamina };
 }
 
+/**
+ * WX-MOOD-REQ-002（spec/031 §4，中度阈值）—— read this NPC's real mood snapshot for the
+ * planner's `applyMoodOverride`. Mirrors `survivalOf`'s shape/role exactly: ZERO LLM, reads
+ * only existing memory data via `moodForCharacter`. `thresholdModifierSum` is now wired to
+ * this NPC's real traits via `thresholdModifierSumFor(traits)` (mirrors the already-live
+ * usage in dialogue-generator.ts); the caller passes `profile.traits` it already has in
+ * scope, so no redundant `getProfile` lookup here. A profile with no/empty traits sums to
+ * 0, matching the prior hardcoded behaviour byte-for-byte. Any failure degrades to `null`
+ * (→ `generateDailyPlan`/`buildPlan` treat a null mood as "this NPC entirely unaffected by
+ * the mood override", the pre-existing default), never throws.
+ */
+function moodOf(
+  characterId: string,
+  time: GameTime,
+  traits: string[] | undefined,
+): MoodSnapshot | null {
+  try {
+    const value = moodForCharacter(characterId, time);
+    const thresholds = effectiveThresholds(thresholdModifierSumFor(traits));
+    return { value, thresholds };
+  } catch {
+    return null;
+  }
+}
+
 /** The NPC's anchor point id (its current main-area point) used as a "work" anchor, if any. */
 function anchorPointIdOf(cm: CharacterManager, id: string): string | null {
   try {
@@ -304,6 +334,13 @@ export async function ensureDailyPlan(
     const profile = charLike.getProfile(characterId);
     const role = (profile as { role?: string }).role;
     const homeMapId = (profile as { mapId?: string | null }).mapId ?? null;
+    // WX-PLAN-REQ-016 (spec/016) — personal goal, when present, makes this NPC's plan eligible
+    // for the "goal errand" override (unaffected when the profile has none).
+    const personalGoal = (
+      profile as {
+        personalGoal?: { text: string; type: "fetch" | "deliver" | "talk"; itemName?: string; targetId?: string } | null;
+      }
+    ).personalGoal ?? null;
 
     const worldName = safe(() => wm.getWorldName(), "world");
     const seed = planSeed(worldName, characterId, time.day);
@@ -333,6 +370,11 @@ export async function ensureDailyPlan(
     );
 
     const survival = survivalOf(characterId, time);
+    // WX-MOOD-REQ-002（spec/031 §4）—— real mood snapshot, threaded the same way as `survival`
+    // just above. A failure (or a genuinely neutral/absent mood signal) degrades to null,
+    // which `buildPlan`/`applyMoodOverride` already treat as "unaffected" (byte-identical to
+    // before this snapshot existed).
+    const mood = moodOf(characterId, time, (profile as { traits?: string[] }).traits);
 
     // WX-LOC-REQ-005 (spec/025 §5) — one-time town-common-sense memory seeding. Idempotent
     // (per-worldDir + per-character caches inside town-knowledge.ts, plus a memory-tag dedup
@@ -354,6 +396,12 @@ export async function ensureDailyPlan(
       // WX-LOC-REQ-007 (spec/025 §7) — off its home map, the NPC's evening is a generic public
       // socialising stop (not its occupation semantics against the wrong map's buildings).
       awayFromHome: !onHomeMap,
+      // WX-PLAN-REQ-016 (spec/016) — occasionally, this NPC's personal-goal errand replaces its
+      // idle-mingling segment. No-op when the profile has no personalGoal.
+      personalGoal,
+      // WX-MOOD-REQ-002（spec/031 §4）—— real mood snapshot; null (failure/no signal) → this
+      // NPC's plan is entirely unaffected by the mood override (byte-identical to before).
+      mood,
     });
 
     // Persist the authoritative plan JSON (idempotent write).
@@ -453,6 +501,12 @@ export function planFollowMove(
   const walkable = walkableOn(ctx);
 
   const segment = currentSegment(entry.result.segments, time, wm);
+
+  // WX-ACT-REQ-002 (spec/028) — display-only "current plan activity" label, a field
+  // completely independent of the legacy currentAction/currentActionTarget system (never
+  // read by needs-manager/action-executor). Synced every plan-follow tick so it tracks the
+  // NPC's current segment (and clears when the segment can't be determined this tick).
+  syncPlanActivityLabel(characterId, segment);
 
   // WX-PLAN-REQ-015 (spec/023 §2) — cross-map evening convergence: an NPC alone on its own map
   // (docs/living-town-plan.md §3 tail: 苏姐@cell_0_1/铁锤@cell_1_1) never accumulates any
@@ -674,6 +728,18 @@ function sceneClockOf(wm: WorldManager): {
   }
   const ticksPerDay = safe(() => getTicksPerScene(), 96);
   return { startHour, minutesPerTick, ticksPerDay };
+}
+
+/**
+ * WX-ACT-REQ-002 (spec/028) — write the display-only planActivityLabel from the current
+ * segment's activityTag (null when the segment can't be determined this tick). Writes
+ * directly to the store (mirrors this file's existing getCharacterPosition/getCharacterMapId
+ * direct-store reads) — NOT via CharacterManager, and NEVER touches currentAction/
+ * currentActionTarget. Never throws.
+ */
+function syncPlanActivityLabel(characterId: string, segment: ResolvedSegment | null): void {
+  const label = segment ? activityLabelFor(segment.activityTag) : null;
+  safe(() => updateCharacterState(characterId, { planActivityLabel: label }), undefined);
 }
 
 function safe<T>(fn: () => T, fallback: T): T {

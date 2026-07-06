@@ -34,7 +34,8 @@ function publishDebug(): void {
   };
 }
 
-/** 拉取多图信息（幂等）；多图时默认激活第一张（若尚未设定）。 */
+/** 拉取多图信息（幂等）；默认激活第一张图（若尚未设定），单图/多图世界都设置，
+ * 以便 mapAssetUrls() 能取到当前图自带的 assets 路径（见下）。 */
 export async function loadMapInfo(): Promise<void> {
   try {
     const res = await fetch("/api/maps");
@@ -44,7 +45,7 @@ export async function loadMapInfo(): Promise<void> {
       return;
     }
     info = (await res.json()) as MultiMapInfo;
-    if (info.multiMap && !activeMapId) {
+    if (!activeMapId) {
       const restored = restoreActive();
       const valid = restored && info.maps.some((m) => m.id === restored);
       activeMapId = valid ? restored : info.maps[0]?.id ?? null;
@@ -86,13 +87,23 @@ export function outgoingEdges(): MapEdge[] {
   return getMapGraph().filter((e) => e.fromMapId === activeMapId);
 }
 
-/** 当前图资产 URL：多图按 mapId 子目录，单图用根路径（不破坏 Phase 1）。 */
+/**
+ * 当前图资产 URL。
+ *
+ * 真值来源是当前图自带的 `assets.tmj`/`assets.background`（由生成器写 world.json 时
+ * 按 bundle 实际磁盘布局逐图确定性写入，见 map.ts normalizeWorldToMaps /
+ * build-world.mjs / structure-pipeline.mjs / quad-world-runner.mjs）——而不是
+ * "世界有几张图"。二者曾被错误地等同：`multiMap = maps.length > 1`，但 chain-C /
+ * structure-first 生成器无论几张图都把文件嵌套写在 map/<mapId>/ 下，
+ * 一张图的 chain-C 世界仍是嵌套布局，此时用「单图→根路径」的旧启发式会 404。
+ *
+ * 旧版手写单图世界（world.json 无 maps[]）经 normalizeWorldToMaps 规整成一张
+ * assets:{} 的合成图，没有 assets 字段 → 回退到 Phase 1 的根路径约定，行为不变。
+ */
 export function mapAssetUrls(): { tmj: string; background: string } {
-  if (isMultiMap() && activeMapId) {
-    return {
-      tmj: `/assets/map/${activeMapId}/06-final.tmj`,
-      background: `/assets/map/${activeMapId}/06-background.png`,
-    };
+  const active = getActiveMap();
+  if (active?.assets?.tmj && active?.assets?.background) {
+    return { tmj: `/assets/${active.assets.tmj}`, background: `/assets/${active.assets.background}` };
   }
   return { tmj: "/assets/map/06-final.tmj", background: "/assets/map/06-background.png" };
 }

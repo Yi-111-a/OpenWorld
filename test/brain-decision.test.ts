@@ -18,9 +18,11 @@ import {
   findConversationCandidate,
   wanderDestination,
   isInBounds,
+  PLAYER_CONVERSATION_COOLDOWN,
 } from "../server/src/agent-brain/decision/index.js";
 import type { DecisionInput } from "../server/src/agent-brain/decision/index.js";
 import { AgentIntentSchema } from "../server/src/agent-brain/intent-schema.js";
+import { cooldownModifier } from "../server/src/core/relationship.js";
 
 beforeAll(() => {
   // Force offline so `decide` never attempts a network request even if a stray
@@ -154,6 +156,149 @@ describe("decide (WX-BRAIN-AC-001)", () => {
     });
     const candidate = findConversationCandidate(input);
     expect(candidate?.characterId).toBe("npc-ok");
+  });
+
+  // WX-REL-AC-007b (spec/031 §3) — friends become eligible for a new conversation
+  // SOONER than strangers, under the same elapsed real-time since their last chat.
+  it("WX-REL-AC-007b: a 'friend'-labeled peer re-enters the candidate pool sooner than a 'stranger'-labeled peer", () => {
+    const now = 1_700_000_000_000;
+    // Elapsed since last conversed: strictly between the friend-adjusted cooldown
+    // (60000 * 0.5 = 30000ms) and the unadjusted / stranger cooldown (60000ms).
+    const elapsed = 45_000;
+    const lastConversedAt = now - elapsed;
+
+    const friendInput = baseInput({
+      selfX: 0,
+      selfY: 0,
+      now,
+      peers: [
+        {
+          characterId: "npc-friend",
+          x: 1,
+          y: 1,
+          controlled: false,
+          lastConversedAt,
+          cooldownMultiplier: cooldownModifier("朋友"),
+        },
+      ],
+    });
+    const strangerInput = baseInput({
+      selfX: 0,
+      selfY: 0,
+      now,
+      peers: [
+        {
+          characterId: "npc-stranger",
+          x: 1,
+          y: 1,
+          controlled: false,
+          lastConversedAt,
+          cooldownMultiplier: cooldownModifier("陌生人"),
+        },
+      ],
+    });
+
+    // At 45s elapsed: friend's effective cooldown (30s) has already lapsed → eligible.
+    expect(findConversationCandidate(friendInput)?.characterId).toBe("npc-friend");
+    // Stranger's effective cooldown (60s, unchanged) has NOT lapsed → still excluded.
+    expect(findConversationCandidate(strangerInput)).toBeUndefined();
+  });
+
+  // WX-REL-AC-007c (spec/031 §3) — regression: when the relationship lookup is
+  // unavailable / defaults to neutral (no `cooldownMultiplier` supplied at all, the
+  // exact shape every caller used before this field existed), cooldown timing must be
+  // BYTE-IDENTICAL to the pre-change flat PLAYER_CONVERSATION_COOLDOWN behaviour.
+  it("WX-REL-AC-007c: missing cooldownMultiplier behaves exactly as the pre-existing flat cooldown", () => {
+    const now = 1_700_000_000_000;
+
+    // Just under the flat cooldown boundary → still excluded (unchanged behaviour).
+    const stillCooling = baseInput({
+      selfX: 0,
+      selfY: 0,
+      now,
+      peers: [
+        {
+          characterId: "npc-recent",
+          x: 1,
+          y: 1,
+          controlled: false,
+          lastConversedAt: now - (PLAYER_CONVERSATION_COOLDOWN - 1),
+        },
+      ],
+    });
+    expect(findConversationCandidate(stillCooling)).toBeUndefined();
+
+    // Just past the flat cooldown boundary → eligible again (unchanged behaviour).
+    const justElapsed = baseInput({
+      selfX: 0,
+      selfY: 0,
+      now,
+      peers: [
+        {
+          characterId: "npc-recent",
+          x: 1,
+          y: 1,
+          controlled: false,
+          lastConversedAt: now - (PLAYER_CONVERSATION_COOLDOWN + 1),
+        },
+      ],
+    });
+    expect(findConversationCandidate(justElapsed)?.characterId).toBe("npc-recent");
+  });
+
+  // WX-MOOD-AC-002d (spec/031 §4, 中度阈值) — an agent whose own mood is below the major
+  // threshold never INITIATES a conversation (no start_conversation intent), regardless of
+  // seed/peer proximity. This is a distinct gate from selfControlled.
+  it("WX-MOOD-AC-002d: moodBelowMajorThreshold agent never produces start_conversation", async () => {
+    const input = baseInput({
+      selfX: 0,
+      selfY: 0,
+      moodBelowMajorThreshold: true,
+      peers: [
+        { characterId: "npc-near", x: 1, y: 1, controlled: false }, // would otherwise be nearest eligible
+      ],
+    });
+    for (let seed = 1; seed <= 200; seed++) {
+      const intent = deterministicDecision({ ...input, seed });
+      expect(intent.kind).not.toBe("start_conversation");
+      expect(intent).toEqual({ kind: "idle", reason: "mood too low to initiate" });
+    }
+    // Same via the async entrypoint (offline path IS the fallback in this suite).
+    const viaEntrypoint = await decide(input);
+    expect(viaEntrypoint).toEqual({ kind: "idle", reason: "mood too low to initiate" });
+  });
+
+  it("WX-MOOD-AC-002d: moodBelowMajorThreshold omitted/false behaves exactly as before (regression)", async () => {
+    const input = baseInput({
+      selfX: 0,
+      selfY: 0,
+      peers: [{ characterId: "npc-near", x: 1, y: 1, controlled: false }],
+    });
+    const withoutField = deterministicDecision(input);
+    const withFalse = deterministicDecision({ ...input, moodBelowMajorThreshold: false });
+    expect(withFalse).toEqual(withoutField);
+  });
+
+  // WX-MOOD-AC-002d — the mood gate only blocks INITIATING; it must not appear anywhere in the
+  // accept-an-invitation code path. That path is findConversationCandidate (used to pick WHO a
+  // peer might invite) + the acceptModifier/cooldownModifier logic exercised elsewhere in this
+  // file (WX-REL-AC-007b/c) — none of those read `moodBelowMajorThreshold` at all, confirmed by
+  // inspection of decision/fallback.ts (the field is read exactly once, in the early-return
+  // above, before findConversationCandidate is ever called). No separate "accepts invitation"
+  // entrypoint exists at this pure-decision level to assert against directly — the actual
+  // accept/decline roll for an INCOMING invite lives in the dialogue/session layer (server/src/
+  // simulation), not in `deterministicDecision` (which only models the deciding agent's own next
+  // move). This test documents that boundary rather than re-asserting unrelated behaviour.
+  it("WX-MOOD-AC-002d: mood gate does not alter findConversationCandidate (the accept-path helper)", () => {
+    const input = baseInput({
+      selfX: 0,
+      selfY: 0,
+      moodBelowMajorThreshold: true,
+      peers: [{ characterId: "npc-near", x: 1, y: 1, controlled: false }],
+    });
+    // findConversationCandidate has no knowledge of moodBelowMajorThreshold; it still resolves
+    // the nearest eligible peer exactly as it would for a mood-unaffected agent.
+    expect(findConversationCandidate(input)?.characterId).toBe("npc-near");
   });
 
   it("controlled deciding agent → idle (never a decision subject, no move/conversation)", async () => {

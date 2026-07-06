@@ -14,8 +14,9 @@
 // Never throws. Spec: spec/016.
 
 import type { DailyPlan, PlanItem } from "../../types/character.js";
-import type { PlaceResolver, SurvivalSnapshot } from "./types.js";
+import type { PlaceResolver, SurvivalSnapshot, MoodSnapshot } from "./types.js";
 import { buildPlan, type PlanResult } from "./planner.js";
+import type { PersonalGoal } from "./goal-errand.js";
 
 /** The taskType logged/counted for daily-plan personalisation calls. */
 export const DAILY_PLAN_TASK_TYPE = "daily_plan";
@@ -122,6 +123,10 @@ export async function generateDailyPlan(params: {
   worldSeed?: number | string;
   /** WX-LOC-REQ-007 (spec/025 §7) — see planner.buildPlan's awayFromHome param. Omit → false. */
   awayFromHome?: boolean;
+  /** WX-PLAN-REQ-016 (spec/016) — see planner.buildPlan's personalGoal param. Omit → unaffected. */
+  personalGoal?: PersonalGoal | null;
+  /** WX-MOOD-REQ-002 (spec/031 §4) — see planner.buildPlan's mood param. Omit → unaffected. */
+  mood?: MoodSnapshot | null;
 }): Promise<{ result: PlanResult; plan: DailyPlan }> {
   const base = buildPlan({
     characterId: params.characterId,
@@ -132,6 +137,8 @@ export async function generateDailyPlan(params: {
     survival: params.survival ?? null,
     worldSeed: params.worldSeed,
     awayFromHome: params.awayFromHome,
+    personalGoal: params.personalGoal,
+    mood: params.mood ?? null,
   });
 
   if (!params.client) {

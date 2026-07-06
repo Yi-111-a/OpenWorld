@@ -28,6 +28,14 @@ export interface PerceivedPeer {
    * peer, or undefined if never. Used for the per-pair PLAYER_CONVERSATION_COOLDOWN.
    */
   lastConversedAt?: number;
+  /**
+   * WX-REL-REQ-007 (spec/031 §3) — optional multiplier applied to
+   * PLAYER_CONVERSATION_COOLDOWN for THIS specific pair, derived by the caller from
+   * `cooldownModifier(relationshipLabel)` (core/relationship.ts). Omitted (the default,
+   * and the behaviour for every caller before this field existed) → treated as 1.0,
+   * i.e. byte-identical to the pre-existing flat-cooldown behaviour (WX-REL-AC-007c).
+   */
+  cooldownMultiplier?: number;
 }
 
 /** Rectangular walkable bounds of the current map (inclusive interior). */
@@ -82,4 +90,14 @@ export interface DecisionInput {
    * this codebase provides no non-zero implementation.
    */
   acceptModifier?: AcceptModifierFn;
+  /**
+   * WX-MOOD-REQ-002 (spec/031 §4, 中度阈值) — set true when the deciding agent's own mood is
+   * below its `effectiveThresholds(...).major`. Blocks ONLY this agent from being the one who
+   * INITIATES a conversation this tick (deterministicDecision returns idle immediately, before
+   * even considering `findConversationCandidate`). Does NOT affect whether this agent ACCEPTS
+   * an invitation from someone else — that path is a separate acceptModifier/cooldownModifier
+   * flow elsewhere and is untouched by this field. Omitted (the default, and the behaviour for
+   * every caller before this field existed) → exactly as before (WX-MOOD-AC-002f).
+   */
+  moodBelowMajorThreshold?: boolean;
 }

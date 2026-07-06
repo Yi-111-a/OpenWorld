@@ -143,6 +143,62 @@ describe("WX-PLAN-REQ-003 — plan-follow movement", () => {
   });
 });
 
+describe("WX-PLAN-REQ-016 — goal-errand override regression (backward-compat)", () => {
+  it("AC-016.3 — no personalGoal param → plan byte-identical to pre-REQ-016 behaviour", async () => {
+    const seed = planSeed("world", "npc_1", 2);
+    const withoutParam = await generateDailyPlan({ characterId: "npc_1", role: "夜市摊主", gameDay: 2, seed, resolver: fakeResolver() });
+    const withNullGoal = await generateDailyPlan({ characterId: "npc_1", role: "夜市摊主", gameDay: 2, seed, resolver: fakeResolver(), personalGoal: null });
+    expect(withNullGoal.plan).toEqual(withoutParam.plan);
+    expect(withNullGoal.result.segments).toEqual(withoutParam.result.segments);
+  });
+
+  it("AC-016.2 — with personalGoal, on a day shouldPursueGoalToday hits, the wander segment becomes a goal errand", () => {
+    const personalGoal = { text: "寻回旧友的信物", type: "fetch" as const };
+    // Scan a bounded range of game days for one where the errand actually triggers (avoids
+    // coupling this test to the internal hash implementation while staying deterministic).
+    let hitDay: number | null = null;
+    for (let day = 0; day < 60; day++) {
+      const seed = planSeed("world_g", "npc_goal", day);
+      const withGoal = buildPlan({
+        characterId: "npc_goal",
+        role: "夜市摊主",
+        gameDay: day,
+        seed,
+        resolver: fakeResolver(),
+        worldSeed: "world_g",
+        personalGoal,
+      });
+      if (withGoal.segments.some((s) => s.activityTag === "goal")) {
+        hitDay = day;
+        break;
+      }
+    }
+    expect(hitDay).not.toBeNull();
+
+    const seed = planSeed("world_g", "npc_goal", hitDay!);
+    const withGoal = buildPlan({
+      characterId: "npc_goal", role: "夜市摊主", gameDay: hitDay!, seed, resolver: fakeResolver(),
+      worldSeed: "world_g", personalGoal,
+    });
+    const withoutGoal = buildPlan({
+      characterId: "npc_goal", role: "夜市摊主", gameDay: hitDay!, seed, resolver: fakeResolver(),
+      worldSeed: "world_g",
+    });
+
+    const goalSeg = withGoal.segments.find((s) => s.activityTag === "goal");
+    expect(goalSeg).toBeDefined();
+    expect(goalSeg!.plan).toContain(personalGoal.text);
+    expect(goalSeg!.wander).toBe(true);
+
+    // Every other segment (by period) is unaffected.
+    for (const s of withGoal.segments) {
+      if (s.activityTag === "goal") continue;
+      const baseline = withoutGoal.segments.find((b) => b.period === s.period);
+      expect(s).toEqual(baseline);
+    }
+  });
+});
+
 describe("WX-PLAN-REQ-004 — future-only replan + unreachable repair", () => {
   const seed = planSeed("world", "npc_1", 4);
   const base = () => buildPlan({ characterId: "npc_1", role: "船坞工头", gameDay: 4, seed, resolver: fakeResolver() });

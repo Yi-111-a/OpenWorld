@@ -90,6 +90,12 @@ export function isInBounds(
  * per-pair PLAYER_CONVERSATION_COOLDOWN, then return the NEAREST remaining peer.
  * Additionally (WorldX red line) excludes self and any player-controlled peer.
  * Ties broken deterministically by characterId so selection is byte-stable.
+ *
+ * WX-REL-REQ-007 (spec/031 §3) — the effective per-pair cooldown is
+ * `PLAYER_CONVERSATION_COOLDOWN * (p.cooldownMultiplier ?? 1.0)`: friends/lovers
+ * (multiplier 0.5) become eligible sooner, enemies (1.5) later. A peer with no
+ * `cooldownMultiplier` (the default, and the only value ever supplied before this
+ * field existed) behaves EXACTLY as before (WX-REL-AC-007c).
  */
 export function findConversationCandidate(
   input: DecisionInput,
@@ -97,11 +103,12 @@ export function findConversationCandidate(
   const eligible = input.peers.filter((p) => {
     if (p.characterId === input.selfId) return false; // never self
     if (p.controlled) return false; // controlled peers are off-limits
+    const effectiveCooldown = PLAYER_CONVERSATION_COOLDOWN * (p.cooldownMultiplier ?? 1.0);
     if (
       p.lastConversedAt !== undefined &&
-      input.now < p.lastConversedAt + PLAYER_CONVERSATION_COOLDOWN
+      input.now < p.lastConversedAt + effectiveCooldown
     ) {
-      return false; // per-pair cooldown
+      return false; // per-pair cooldown (relationship-adjusted)
     }
     return true;
   });
@@ -144,6 +151,15 @@ function idle(reason: string): AgentIntent {
 export function deterministicDecision(input: DecisionInput): AgentIntent {
   if (input.selfControlled) {
     return idle("controlled character is not a decision subject");
+  }
+
+  // WX-MOOD-REQ-002 (spec/031 §4, 中度阈值) — mood too low to initiate: this ONLY blocks the
+  // deciding agent from being the one who starts a conversation this tick (it never even
+  // reaches findConversationCandidate below). It does NOT affect whether this agent ACCEPTS an
+  // invitation from someone else — that is a separate code path elsewhere (acceptModifier /
+  // cooldownModifier), untouched by this early-return.
+  if (input.moodBelowMajorThreshold) {
+    return idle("mood too low to initiate");
   }
 
   const rand = mulberry32(input.seed);

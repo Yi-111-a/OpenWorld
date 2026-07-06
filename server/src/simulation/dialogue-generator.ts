@@ -32,6 +32,8 @@ import {
   isDeterministicGossipEnabled,
   shouldForceWindDown,
 } from "../agent-brain/memory/gossip.js";
+import { pickTraitFallbackLine, pickLowMoodFallbackLine, thresholdModifierSumFor } from "../core/trait-library.js";
+import { moodForCharacter, effectiveThresholds } from "../core/mood.js";
 
 /**
  * WX-FLAVOR-REQ-003 — 地点系统接缝：可选 provider，由主控在真正接线地点系统时注入。
@@ -90,6 +92,7 @@ export class DialogueGenerator {
             knownCharacters: this.formatKnownCharacters(),
             knownLocations: this.formatKnownLocations(),
             locationCard: context.locationCard ?? undefined,
+            moodBelowMinor: context.moodBelowMinor,
           });
 
       const result = await this.llmClient.call({
@@ -117,11 +120,24 @@ export class DialogueGenerator {
 
       const tags = llmOutput.tags || [];
 
+      // WX-TRAIT-REQ-002 — 离线/确定性占位台词（tags 含 "offline"，见
+      // llm/offline-provider.ts#buildOfflineStructuredData 的 dialogue_turn 分支）目前对所有
+      // 角色都是同一句固定模板。若说话人有 traits，改用其 traits[0] 对应的一小组固定兜底句
+      // （trait-library.ts#traitFallbackLines）中按确定性哈希选出的一句，而不是通用模板。
+      // 没有 traits 的角色（向后兼容路径，WX-TRAIT-AC-002b）不做任何替换，内容与改动前逐字节一致。
+      //
+      // WX-MOOD-REQ-002（spec/031 §4，轻度阈值）—— mood < minor 时优先套用"情绪低落"兜底句
+      // （与 trait 语气分支并列独立、mood 优先——低落时的语气本就该盖过日常性格语气；mood 正常
+      // 区间/无法算出 mood 时完全不受影响，回落到原有 trait/通用模板分支，逐字节不变）。
+      const speakerContent = tags.includes("offline")
+        ? this.applyMoodOrTraitFallbackLine(normalizedSpeaker, session, gameTime, llmOutput.content)
+        : llmOutput.content;
+
       // WX-GOSSIP-REQ-004：近似复读检测——同一说话人最近 N=6 句里出现高度相似内容 → 强制收尾。
       // 离线/确定性占位台词（tags 含 offline/deterministic）本就模板化，白名单不误伤。
       const isRepeat = shouldForceWindDown(
         normalizedSpeaker,
-        llmOutput.content,
+        speakerContent,
         session.transcript,
         tags,
       );
@@ -129,7 +145,7 @@ export class DialogueGenerator {
       return {
         turn: {
           speaker: normalizedSpeaker,
-          content: llmOutput.content,
+          content: speakerContent,
           ...(innerMonologue ? { innerMonologue } : {}),
         },
         shouldContinue: isRepeat ? false : llmOutput.shouldContinue,
@@ -249,6 +265,7 @@ export class DialogueGenerator {
       knownCharacters: this.formatKnownCharacters(),
       knownLocations: this.formatKnownLocations(),
       locationCard: context.locationCard ?? undefined,
+      moodBelowMinor: context.moodBelowMinor,
     });
   }
 
@@ -305,6 +322,15 @@ export class DialogueGenerator {
       .map((m) => `- ${formatHearsayContent(m.content)}`)
       .join("\n");
 
+    // WX-MOOD-REQ-002（spec/031 §4，轻度阈值）—— 双方各自"mood 是否低于 minor 阈值"，供真实
+    // LLM 路径的 prompt 组装（formatPersonaCardBlockForPair）追加"情绪提示"行。计算失败
+    // （极早期无记忆表等）一律按 false 处理，绝不因此中断对话生成（同 applyMoodOrTraitFallbackLine
+    // 的失败降级原则）。
+    const moodBelowMinor: Record<string, boolean> = {
+      [initiatorId]: this.isMoodBelowMinor(initiatorId, profileA.traits, gameTime),
+      [responderId]: this.isMoodBelowMinor(responderId, profileB.traits, gameTime),
+    };
+
     return {
       initiatorId,
       responderId,
@@ -316,6 +342,7 @@ export class DialogueGenerator {
       locationCard,
       hearsayA,
       hearsayB,
+      moodBelowMinor,
       participants: [
         {
           profile: profileA,
@@ -553,6 +580,78 @@ export class DialogueGenerator {
 
     // session 目前未被读取（保留形参以便未来按会话上下文扩展选择策略，如排除刚讨论过的话题）。
     void session;
+  }
+
+  /**
+   * WX-TRAIT-REQ-002 — 离线兜底台词的 trait 分支：说话人有 `traits` 时，用
+   * `pickTraitFallbackLine` 从其 `traits[0]` 对应的固定句池中确定性选一句替换掉通用占位句；
+   * 没有 `traits`（`undefined` 或空数组，向后兼容路径）或该 trait 无对应句池
+   * （理论上不会发生，因为 `traitsFor` 恒产合法 id）时，原样返回 `fallbackContent`
+   * （即 offline-provider.ts 的通用占位句，行为与改动前逐字节一致）。
+   *
+   * 种子取 `session.id + session.totalTurns`：同一会话同一轮次两次调用产同一句
+   * （WX-TRAIT-AC-002c），不同轮次/不同会话大概率选到不同句子。
+   */
+  /**
+   * WX-MOOD-REQ-002（spec/031 §4，轻度阈值）—— 判定某角色当前 mood 是否低于其 minor 阈值，
+   * 供真实 LLM 路径的 prompt 组装用。计算失败一律返回 false（按"mood 正常"处理，不中断流程）。
+   */
+  private isMoodBelowMinor(
+    characterId: string,
+    traits: string[] | undefined,
+    gameTime: GameTime,
+  ): boolean {
+    try {
+      const thresholds = effectiveThresholds(thresholdModifierSumFor(traits));
+      return moodForCharacter(characterId, gameTime) < thresholds.minor;
+    } catch {
+      return false;
+    }
+  }
+
+  private applyTraitFallbackLine(
+    speakerId: string,
+    session: DialogueSession,
+    fallbackContent: string,
+  ): string {
+    let traits: string[] | undefined;
+    try {
+      traits = this.characterManager.getProfile(speakerId)?.traits;
+    } catch {
+      traits = undefined;
+    }
+    const callSeed = `${session.id}|${session.totalTurns}`;
+    const picked = pickTraitFallbackLine(speakerId, traits, callSeed);
+    return picked ?? fallbackContent;
+  }
+
+  /**
+   * WX-MOOD-REQ-002（spec/031 §4，轻度阈值）—— 在既有 `applyTraitFallbackLine` 之前先判定
+   * mood：说话人 mood < effectiveThresholds(...).minor 时，改用"情绪低落"兜底句
+   * （`pickLowMoodFallbackLine`，与 trait 句池并列独立，见 trait-library.ts 注释）；否则原样
+   * 委托给已验证过的 `applyTraitFallbackLine`（trait 分支/通用模板兜底，行为不变）。
+   * 算不出 mood（如极早期无记忆表/查询异常）一律按"mood 正常"处理，退回 trait 分支
+   * （WX-MOOD-AC-002f 向后兼容——不应该因为 mood 计算失败而破坏已验证的 trait 兜底路径）。
+   */
+  private applyMoodOrTraitFallbackLine(
+    speakerId: string,
+    session: DialogueSession,
+    gameTime: GameTime,
+    fallbackContent: string,
+  ): string {
+    try {
+      const traits = this.characterManager.getProfile(speakerId)?.traits;
+      const thresholdSum = thresholdModifierSumFor(traits);
+      const thresholds = effectiveThresholds(thresholdSum);
+      const mood = moodForCharacter(speakerId, gameTime);
+      if (mood < thresholds.minor) {
+        const callSeed = `${session.id}|${session.totalTurns}`;
+        return pickLowMoodFallbackLine(speakerId, callSeed);
+      }
+    } catch {
+      // mood 计算失败 → 按"mood 正常"处理，退回既有 trait 分支（不让 mood 故障影响既有行为）。
+    }
+    return this.applyTraitFallbackLine(speakerId, session, fallbackContent);
   }
 
   private normalizeSpeaker(

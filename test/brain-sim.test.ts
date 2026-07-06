@@ -1,8 +1,19 @@
 import { describe, it, expect, afterEach } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import {
   bootstrapOfflineWorld,
   runOfflineSimulation,
 } from "./helpers/world-harness.js";
+
+// Day-boundary ticks call worldManager.createSnapshot(), which fs.copyFileSync()s the DB file —
+// this requires a real file-backed DB (":memory:" has no file to copy), mirroring
+// helpers/emergence-experiment.ts's multi-day pattern.
+function tmpDbPath(): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "wx-mental-break-"));
+  return path.join(dir, "world.db");
+}
 
 // WX-BRAIN-REQ-005 / WX-BRAIN-AC-005 — stepAiBrain 接入 simulateTick + WX_AGENT_BRAIN 门控。
 //
@@ -179,5 +190,189 @@ describe("stepAiBrain 重启恢复（WX-BRAIN-AC-005）", () => {
       (c) => c.currentAction === "in_conversation" || c.currentAction === "post_dialogue",
     );
     expect(hasDialogue || hasConversationAction).toBe(true);
+  });
+});
+
+// WX-MOOD-REQ-002（spec/031 §4，重度阈值）—— real mood wiring: simulation-engine.ts must call
+// maybeTriggerMentalBreak() once per new game day per character, with a REAL mood value (via
+// core/mood.ts#moodForCharacter + effectiveThresholds) — not just have the module exist unused.
+// Gated on isBrainEnabled() exactly like the director block (WX_AGENT_BRAIN default off).
+describe("simulateTick — mental-break 真实接线（WX-MOOD-REQ-002）", () => {
+  it("门控开 + 低 mood 记忆 → 新一天首个 tick 产出 mental_break_triggered 事件", async () => {
+    process.env.WX_AGENT_BRAIN = "1";
+    const world = await bootstrapOfflineWorld({ dbPath: tmpDbPath() });
+    try {
+      const time0 = world.worldManager.getCurrentTime();
+      const target = world.characterManager.getAllProfiles()[0];
+
+      // Seed a very strongly negative mood — well below effectiveThresholds(0).extreme (5).
+      // NOTE: with WX_AGENT_BRAIN on, stepAiBrain runs every tick between here and the next day
+      // boundary (~96 ticks in this fixture's scene config), and each completed autonomous
+      // conversation writes a POSITIVE-valence memory for both participants (bridge's
+      // leave_conversation double write) — so a small number of negative memories fully
+      // recovers by the time the day rolls over. 60 strongly negative memories keeps the mood
+      // well below the extreme threshold even after that much positive drift.
+      for (let i = 0; i < 60; i++) {
+        world.characterManager.memoryManager.addMemory({
+          characterId: target.id,
+          type: "experience",
+          content: `极度伤心事 ${i}`,
+          gameTime: time0,
+          importance: 5,
+          emotionalValence: -1,
+          emotionalIntensity: 10,
+        });
+      }
+      world.characterManager.memoryManager.clearCache();
+
+      // Run ticks until the day rolls over (the mental-break check runs once per new day, inside
+      // the didAdvanceDay branch — see simulation-engine.ts), bounded to avoid an infinite loop.
+      let sawTickZero = false;
+      for (let i = 0; i < 200 && !sawTickZero; i++) {
+        await world.engine.simulateTick();
+        if (world.worldManager.getCurrentTime().tick === 0) sawTickZero = true;
+      }
+      expect(sawTickZero).toBe(true);
+
+      const rows = world.modules.db
+        .getDb()
+        .prepare(`SELECT type, actor_id, tags FROM events WHERE type='mental_break_triggered'`)
+        .all() as Array<{ type: string; actor_id: string; tags: string }>;
+      expect(rows.some((r) => r.actor_id === target.id)).toBe(true);
+
+      // A memory recording the public outburst should also have been written (mental-break.ts's
+      // own behaviour, now reached through the real tick loop rather than direct unit invocation).
+      const mems = world.characterManager.memoryManager.getRecentMemories(target.id, 100);
+      expect(mems.some((m: { tags: string[] }) => m.tags.includes("mental_break"))).toBe(true);
+    } finally {
+      world.teardown();
+    }
+  });
+
+  // WX-MOOD-REQ-002 — trait-sum wiring proof: `thresholdModifierSumFor(profile.traits)` must
+  // actually flow into simulation-engine.ts's `effectiveThresholds` call that gates
+  // `maybeTriggerMentalBreak`, not just exist unused. `trait_irritable` has
+  // `moodThresholdModifier: -6`, which LOWERS `extreme` from 5 (no traits) to 29/7≈4.14 —
+  // making a moderately-negative mood LESS likely to trip the extreme threshold for an
+  // irritable character than for a plain one. Two characters get IDENTICAL negative memories
+  // (enough to cross the plain extreme(5) but not the lowered irritable extreme(~4.14)); only
+  // the plain character's mental break should fire by the next day boundary.
+  it("trait_irritable(-6) 的 NPC 在同等负面记忆下不像无 trait 的 NPC 那样触发 mental break（真实 traits 求和接线）", async () => {
+    process.env.WX_AGENT_BRAIN = "1";
+    const world = await bootstrapOfflineWorld({ dbPath: tmpDbPath() });
+    try {
+      const { effectiveThresholds } = await import("../server/src/core/mood.js");
+      const { thresholdModifierSumFor } = await import("../server/src/core/trait-library.js");
+
+      const time0 = world.worldManager.getCurrentTime();
+      const profiles = world.characterManager.getAllProfiles();
+      expect(profiles.length).toBeGreaterThanOrEqual(2);
+      const [irritableRef, plainRef] = profiles;
+      const irritableId = irritableRef.id as string;
+      const plainId = plainRef.id as string;
+
+      const irritableProfile = world.characterManager.getProfile(irritableId);
+      irritableProfile.traits = ["trait_irritable"];
+      const plainProfile = world.characterManager.getProfile(plainId);
+      expect(plainProfile.traits ?? []).toEqual([]);
+
+      // Sanity: thresholds genuinely diverge (proves the sum isn't silently ignored).
+      const irritableThresholds = effectiveThresholds(
+        thresholdModifierSumFor(irritableProfile.traits),
+      );
+      const plainThresholds = effectiveThresholds(thresholdModifierSumFor(plainProfile.traits));
+      expect(irritableThresholds.extreme).toBeLessThan(plainThresholds.extreme);
+
+      // Identical, moderately-negative memories for both — empirically tuned (offline,
+      // deterministic harness — no wall-clock/randomness, so this is stable across runs) so the
+      // resulting mood at the next day boundary lands strictly between the two characters'
+      // extreme thresholds: crossing plain's extreme(5) but NOT surviving the (smaller) margin
+      // needed to clear the irritable NPC's lowered extreme(~4.14).
+      for (const id of [irritableId, plainId]) {
+        for (let i = 0; i < 9; i++) {
+          world.characterManager.memoryManager.addMemory({
+            characterId: id,
+            type: "experience",
+            content: `不太顺心 ${i}`,
+            gameTime: time0,
+            importance: 5,
+            emotionalValence: -1,
+            emotionalIntensity: 10.1,
+          });
+        }
+      }
+      world.characterManager.memoryManager.clearCache();
+
+      let sawTickZero = false;
+      for (let i = 0; i < 200 && !sawTickZero; i++) {
+        await world.engine.simulateTick();
+        if (world.worldManager.getCurrentTime().tick === 0) sawTickZero = true;
+      }
+      expect(sawTickZero).toBe(true);
+
+      const rows = world.modules.db
+        .getDb()
+        .prepare(`SELECT type, actor_id FROM events WHERE type='mental_break_triggered'`)
+        .all() as Array<{ type: string; actor_id: string }>;
+      expect(rows.some((r) => r.actor_id === plainId)).toBe(true);
+      expect(rows.some((r) => r.actor_id === irritableId)).toBe(false);
+    } finally {
+      world.teardown();
+    }
+  });
+
+  it("回归：门控关闭时，即使有极低 mood 记忆，也绝不触发 mental_break_triggered", async () => {
+    delete process.env.WX_AGENT_BRAIN;
+    const world = await bootstrapOfflineWorld({ dbPath: tmpDbPath() });
+    try {
+      const time0 = world.worldManager.getCurrentTime();
+      const target = world.characterManager.getAllProfiles()[0];
+      for (let i = 0; i < 10; i++) {
+        world.characterManager.memoryManager.addMemory({
+          characterId: target.id,
+          type: "experience",
+          content: `极度伤心事 ${i}`,
+          gameTime: time0,
+          importance: 5,
+          emotionalValence: -1,
+          emotionalIntensity: 10,
+        });
+      }
+      world.characterManager.memoryManager.clearCache();
+
+      for (let i = 0; i < 200; i++) {
+        await world.engine.simulateTick();
+        if (world.worldManager.getCurrentTime().tick === 0 && i > 5) break;
+      }
+
+      const rows = world.modules.db
+        .getDb()
+        .prepare(`SELECT type FROM events WHERE type='mental_break_triggered'`)
+        .all() as Array<{ type: string }>;
+      expect(rows.length).toBe(0);
+    } finally {
+      world.teardown();
+    }
+  });
+
+  it("回归：门控开但无低 mood 记忆的角色，不会被误触发 mental break", async () => {
+    process.env.WX_AGENT_BRAIN = "1";
+    const world = await bootstrapOfflineWorld({ dbPath: tmpDbPath() });
+    try {
+      let sawTickZero = false;
+      for (let i = 0; i < 200 && !sawTickZero; i++) {
+        await world.engine.simulateTick();
+        if (world.worldManager.getCurrentTime().tick === 0) sawTickZero = true;
+      }
+      expect(sawTickZero).toBe(true);
+
+      const rows = world.modules.db
+        .getDb()
+        .prepare(`SELECT type FROM events WHERE type='mental_break_triggered'`)
+        .all() as Array<{ type: string }>;
+      expect(rows.length).toBe(0);
+    } finally {
+      world.teardown();
+    }
   });
 });

@@ -40,12 +40,15 @@ function clamp(n, lo, hi) {
 /**
  * 角色数公式（共享契约）：
  * blockCount = gridCols*gridRows；
- * characterCount = clamp(round(blockCount*density), blockCount, blockCount*2)，再 min(_, 24)。
+ * characterCount = clamp(round(blockCount*density), blockCount, blockCount*4)，再 min(_, 24)。
+ * 上限从 blockCount*2 放宽到 blockCount*4（2026-07-05，见 spec/030 变更记录）——原上限只允许
+ * 每格最多约 2 人，无法满足"每格 N 人"的显式密度需求；24 的绝对硬顶保持不变（角色数越多，
+ * 真实精灵图生成的 API 调用越多，故仍需要一个不随 density 失控的安全上限）。
  */
 export function computeCounts(gridCols, gridRows, density = 1.5) {
   const blockCount = gridCols * gridRows;
   const raw = Math.round(blockCount * density);
-  const characterCount = Math.min(clamp(raw, blockCount, blockCount * 2), 24);
+  const characterCount = Math.min(clamp(raw, blockCount, blockCount * 4), 24);
   return { blockCount, characterCount };
 }
 
@@ -277,6 +280,8 @@ export async function runDesign({ userPrompt, gridCols, gridRows, density = 1.5,
       lastRow,
       lastCol,
       blockCount,
+      characterCount,
+      charactersPerCell: Math.round(characterCount / blockCount),
     });
     layout = await chatJSON({
       systemMessage: step3System,

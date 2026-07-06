@@ -29,7 +29,14 @@ import { stepAiNeeds } from "../services/needs-ai.js";
 import { stepAiCombat } from "../services/combat-ai.js";
 import { stepAiBrain, isBrainEnabled } from "../agent-brain/index.js";
 import { stepVendorRestock } from "../services/vendor-restock.js";
+import { seedQuests } from "../services/quest-seed.js";
+import { expireStaleOfferedQuests } from "../store/quest-store.js";
+import { QUEST_OFFER_EXPIRE_AFTER_DAYS } from "../core/quests.js";
 import { maybeDirect } from "./director.js";
+import { maybeTriggerMentalBreak } from "./mental-break.js";
+import { moodForCharacter, effectiveThresholds } from "../core/mood.js";
+import { thresholdModifierSumFor } from "../core/trait-library.js";
+import { hashString } from "./director-seeds.js";
 import {
   buildDecideDeps,
   buildConversationTurnGenerator,
@@ -47,10 +54,36 @@ import { calculateDramScore, flagHighDramaEvents } from "../content/drama-scorer
 import { extractQuotes } from "../content/quote-extractor.js";
 import { generateDailySummary } from "../content/summary-generator.js";
 
-function shuffle<T>(arr: T[]): T[] {
+/**
+ * mulberry32 — small deterministic PRNG (same family/implementation as
+ * agent-brain/decision/fallback.ts's mulberry32; duplicated locally rather than imported
+ * to keep simulation/ and agent-brain/decision/ independent — both are tiny, stable, and
+ * this module has no other reason to depend on the decision subsystem). Given the same
+ * 32-bit seed it yields the same [0,1) sequence on every platform.
+ */
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Deterministic Fisher-Yates shuffle, seeded by `seed` (a 32-bit int). Same seed → same
+ * output order, on every run/platform (WX bug fix: this previously called Math.random(),
+ * which broke cross-run determinism for test/experiment-bar-night.test.ts — two runs with
+ * the identical seed/world produced different per-tick character processing order, which
+ * cascaded into different conversation pairings/timings each run).
+ */
+function shuffle<T>(arr: T[], seed: number): T[] {
+  const rand = mulberry32(seed);
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rand() * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
@@ -99,32 +132,116 @@ export class SimulationEngine {
     if (didAdvanceDay) {
       // Phase 15（WX-ECON-REQ-009）：跨游戏日 → 商贩按已售存量回补（无售出恒零动作 → 基线不跨日无影响）。
       try { stepVendorRestock(gameTime); } catch (err) { console.error("[SimEngine] Vendor restock error:", err); }
+      // WX-QUEST-REQ-010 — 跨游戏日 → 重新扫描全体 NPC 记忆派生任务（幂等 INSERT OR IGNORE，
+      // 不会重复/复活任务；此前只在世界加载时播种一次，导致"导演"等系统在活跑期间新写入的
+      // 合格记忆永远不会被翻出来生成任务）+ 清扫长期无人问津的过期 offer（不影响任何已
+      // accepted/completed 的进度）。两者均为确定性纯规则 + 幂等落库，无 LLM、无随机。
+      try {
+        seedQuests({
+          npcs: this.characterManager.getAllProfiles().map((p) => ({ id: p.id, name: p.name })),
+          getMemories: (id) => memoryStore.getMemoriesByCharacter(id),
+          gameTime,
+          resolveName: (id) => {
+            try {
+              return this.characterManager.getProfile(id).name;
+            } catch {
+              return undefined;
+            }
+          },
+        });
+        expireStaleOfferedQuests(gameTime.day, QUEST_OFFER_EXPIRE_AFTER_DAYS);
+      } catch (err) {
+        console.error("[SimEngine] Quest lifecycle step error:", err);
+      }
+
+      // WX-MOOD-REQ-002（spec/031 §4，重度阈值）—— 新一天开始时，逐角色检查 mood 是否跌破
+      // extreme 阈值，触发一次性"精神崩溃"。门控同导演系统（默认关时 isBrainEnabled() 为
+      // false，整个循环不执行、不读取任何状态——基线逐字节不变）。
+      //
+      // 放置位置的判断依据（与本任务原计划"main 体 gameTime.tick===0"不同，记录改动理由）：
+      // `advanceTick()` 的实现决定了 `newTick===0` 与 `newDay!==day`（即 `didAdvanceDay`）
+      // 恒同时成立——跨日的那一 tick 必然同时是 tick 0 且 `didAdvanceDay===true`，而
+      // `didAdvanceDay===true` 分支在上面已经 `return` 了。也就是说 main 体里"gameTime.tick===0"
+      // 这个条件在当前引擎实现下不可达（下面的导演系统同款判断——spec/023 一样从未在真实
+      // simulateTick 循环里被触发过，只在 director-trigger.test.ts 里直接单测 maybeDirect() 本身）。
+      // 因此把"新一天开始时执行一次"这个真正意图放在这里——与同一分支内的 stepVendorRestock /
+      // seedQuests（本来就是"跨游戏日→做一次"的既有真实接线范式）对齐，而不是照抄一个不可达
+      // 的旧条件。每个角色独立 try/catch（镜像 tickPassiveUpdate 循环的按角色隔离失败方式）：
+      // 一个角色的 mood 计算/触发失败不影响其余角色。
+      //
+      // 注意：不把 result.event push 进本 tick 的 `events` 批——`maybeTriggerMentalBreak`
+      // 内部已自行 `eventStore.appendEvent(event)`（mirrors director.ts 的"直接调用同一批
+      // 落库原语"模式），若再 push 进 `events` 会被下面的 `finalizeTickEvents`→
+      // `eventStore.appendEvents(events)` 二次写入，触发事件 id 主键冲突（同一 id 落库两次）。
+      if (isBrainEnabled()) {
+        for (const profile of this.characterManager.getAllProfiles()) {
+          try {
+            const mood = moodForCharacter(profile.id, gameTime);
+            // thresholdModifierSum 现已接线到该角色的真实 traits（thresholdModifierSumFor，
+            // 镜像 agent-brain/step.ts、agent-brain/planning-step.ts、dialogue-generator.ts
+            // 同一处的接线）；无 traits 的角色求和恒为 0，行为与改动前逐字节一致。
+            const thresholds = effectiveThresholds(thresholdModifierSumFor(profile.traits));
+            const location = this.characterManager.getState(profile.id).location;
+            maybeTriggerMentalBreak({
+              worldManager: this.worldManager,
+              characterManager: this.characterManager,
+              characterId: profile.id,
+              mood,
+              extremeThreshold: thresholds.extreme,
+              gameTime,
+              location,
+            });
+          } catch (err) {
+            console.error(`[SimEngine] Mental-break check error for ${profile.id}:`, err);
+          }
+        }
+      }
+
+      // WX-DIR-REQ-001/002（spec/023）— 导演系统：新一天开始时尝试一次 drama 低迷检测 + 种子
+      // 事件注入。门控关（默认）时 isBrainEnabled() 为 false，整个块不执行、不读取任何状态——
+      // 基线逐字节不变。try/catch 包裹：导演失败绝不破坏 tick（镜像 stepAiBrain 的 house style）。
+      //
+      // 放置位置的修正（与本模块原计划"main 体 gameTime.tick===0"不同，记录改动理由，同
+      // WX-MOOD-REQ-002 的既有记录）：`advanceTick()` 保证 `newTick===0` 与 `didAdvanceDay===true`
+      // 恒同时成立，而 `didAdvanceDay===true` 分支本就在此 return——main 体里的
+      // "gameTime.tick===0" 判断在当前引擎实现下不可达（此前只在 director-trigger.test.ts 里
+      // 直接单测 maybeDirect() 本身，从未在真实 simulateTick 循环中触发过）。因此把"新一天开始时
+      // 执行一次"这个真正意图移到这里——与同一分支内的 stepVendorRestock / seedQuests / mood
+      // 检查（本来就是"跨游戏日→做一次"的既有真实接线范式）对齐。
+      //
+      // 注意：不把 directorResult.event push 进本 tick 的 `events` 批——`maybeDirect` 内部已自行
+      // `eventStore.appendEvent(event)`（spec/023 §1.2），若再 push 进 `events` 会被下面的
+      // `finalizeTickEvents`→`eventStore.appendEvents(events)` 二次写入，触发事件 id 主键冲突
+      // （同一 id 落库两次——镜像上面 mood 段落同一注意事项）。
+      if (isBrainEnabled()) {
+        try {
+          await maybeDirect({
+            worldManager: this.worldManager,
+            characterManager: this.characterManager,
+            gameTime,
+          });
+        } catch (err) {
+          console.error("[SimEngine] Director step error:", err);
+        }
+      }
+
       events.push(...await this.runCycleTransition(previousTime));
       return this.finalizeTickEvents(events);
-    }
-
-    // WX-DIR-REQ-001/002（spec/023）— 导演系统：新一天的第一个非过渡 tick（gameTime.tick===0，
-    // 因为 didAdvanceDay 分支已经消费了"日边界"那一 tick 并 return，走到这里就是新一天真正开始
-    // 后的第一次 simulateTick 主体）尝试一次 drama 低迷检测 + 种子事件注入。门控关（默认）时
-    // isBrainEnabled() 为 false，整个块不执行、不读取任何状态——基线逐字节不变。try/catch 包裹：
-    // 导演失败绝不破坏 tick（镜像 stepAiBrain 的 house style）。
-    if (gameTime.tick === 0 && isBrainEnabled()) {
-      try {
-        const directorResult = await maybeDirect({
-          worldManager: this.worldManager,
-          characterManager: this.characterManager,
-          gameTime,
-        });
-        if (directorResult.event) events.push(directorResult.event);
-      } catch (err) {
-        console.error("[SimEngine] Director step error:", err);
-      }
     }
 
     // 被控角色排除出 AI 决策（WX-MOVE-REQ-003）：每 tick 读一次权威被控集合。
     this.controlledIds = new Set(listControlledCharacterIds());
 
-    const allChars = shuffle(this.characterManager.getAllProfiles());
+    // 确定性 shuffle 种子（bug fix）：镜像 director.ts 的 "worldName|purpose|<time key>" 派生
+    // 约定（见 director.ts 的 `hashString(`${worldName}|director|${gameTime.day}`)`），但这里
+    // 用 absNow（绝对 tick）而非 day 作为时间键——shuffle 意在"打散每 tick 的角色处理顺序以避免
+    // 系统性偏向"，必须逐 tick 变化，而 director 的选种只需逐日变化一次。同一
+    // (worldName, absNow) → 同一 shuffle 顺序（跨进程/跨平台可复现），且随 tick 推进自然变化
+    // （保留原本"避免总是先处理同一批角色"的设计意图，只是把来源从 Math.random() 换成确定性
+    // 种子 PRNG）。
+    const worldName = this.worldManager.getWorldName();
+    const shuffleSeed = hashString(`${worldName}|tick_shuffle|${absNow}`);
+    const allChars = shuffle(this.characterManager.getAllProfiles(), shuffleSeed);
 
     for (const char of allChars) {
       events.push(

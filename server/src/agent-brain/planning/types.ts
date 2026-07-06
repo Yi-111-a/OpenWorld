@@ -36,7 +36,8 @@ export type ActivityTag =
   | "trade" // buying / selling at market
   | "socialize" // idle mingling in public
   | "rest" // sleeping / resting at home
-  | "eat"; // eating
+  | "eat" // eating
+  | "goal"; // WX-PLAN-REQ-016 — pursuing the NPC's personal goal (errand)
 
 /** One planned segment before it is resolved to a concrete world target. */
 export interface TemplateItem {
@@ -91,6 +92,24 @@ export interface SurvivalSnapshot {
   gold: number;
   /** Settled stamina 0–100 (already time-decayed by the caller). */
   stamina: number;
+}
+
+/**
+ * WX-MOOD-REQ-002（spec/031 §4，中度阈值）—— the NPC mood snapshot the planner reads to apply
+ * the mood-override rewrite (`applyMoodOverride`), mirroring `SurvivalSnapshot`'s shape/role.
+ * `thresholds` is the caller-computed `effectiveThresholds(thresholdModifierSum)` result
+ * (core/mood.ts) — the planner itself never imports mood.ts (keeps planner.ts's existing
+ * zero-cross-module-import posture for its pure rewrite functions, mirrors how
+ * `SurvivalSnapshot` carries pre-settled values rather than raw needs state).
+ */
+export interface MoodSnapshot {
+  /** Current mood value (already computed by the caller, e.g. moodForCharacter). */
+  value: number;
+  thresholds: {
+    minor: number;
+    major: number;
+    extreme: number;
+  };
 }
 
 /** Re-export PlanItem so downstream imports have one place. */
