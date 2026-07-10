@@ -2646,6 +2646,60 @@
         "client/src/ui/panels/__tests__/GodPanel-addCharacter.test.tsx"
       ],
       "evidence": []
+    },
+    {
+      "id": "WX-CREATE-REQ-001",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-CREATE-AC-001"
+      ],
+      "tasks": [
+        "TASK-P33-001"
+      ],
+      "tests": [
+        "test/create-job-manager.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-CREATE-REQ-002",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-CREATE-AC-002"
+      ],
+      "tasks": [
+        "TASK-P33-002"
+      ],
+      "tests": [
+        "test/create-job-manager.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-CREATE-REQ-003",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-CREATE-AC-003"
+      ],
+      "tasks": [
+        "TASK-P33-003"
+      ],
+      "tests": [
+        "test/create-job-manager.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-CREATE-REQ-004",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-CREATE-AC-004"
+      ],
+      "tasks": [
+        "TASK-P33-004"
+      ],
+      "tests": [],
+      "evidence": []
     }
   ]
 }

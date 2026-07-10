@@ -311,9 +311,9 @@ function InputView({
     label: string;
     estimate: string;
   }> = [
-    { value: 1, label: "1K", estimate: "~30–110k tokens" },
-    { value: 2, label: "2K", estimate: "~40–130k tokens" },
-    { value: 4, label: "4K", estimate: "~50–160k tokens" },
+    { value: 1, label: t("create.sizeOption1x1Label"), estimate: t("create.sizeOption1x1Estimate") },
+    { value: 2, label: t("create.sizeOption2x2Label"), estimate: t("create.sizeOption2x2Estimate") },
+    { value: 4, label: t("create.sizeOption3x3Label"), estimate: t("create.sizeOption3x3Estimate") },
   ];
 
   return (
