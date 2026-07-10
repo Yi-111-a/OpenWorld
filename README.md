@@ -67,6 +67,28 @@ AI 角色们会在这个世界里自主生活：他们做决策、与场景交�
 
 > 🚧 项目当前处于 Alpha 阶段，核心可用，持续优化中
 
+## 关于本 Fork
+
+本仓库是 [YGYOOO/WorldX](https://github.com/YGYOOO/WorldX)（MIT）的 fork，在保留其"一句话生成鲜活 AI 世界 + 精美出图"内核的基础上，
+用**规格 → 任务 → 测试 → 证据 → 追踪矩阵 → 离线全绿门禁**的 Harness 工程纪律，把它继续做成了一个更完整的开放世界模拟：
+
+- **自由移动 / 附身任意角色** —— WASD 实时移动 + 点击寻路；单击看人物面板、双击接管、再双击释放；被控角色照常与其余 AI 角色共存模拟
+- **多地图生成 + 无缝穿行** —— 边缘门 + 世界地图两种切图方式；支持整图一次出图、等分切块、无缝拼接的 2×2 大世界
+- **经济 / 数值 / 任务 / 声望 / 战斗** —— 每角色独立钱包与物品库、商铺买卖；生命值与体力两条数值；NPC 委托的涌现式记忆驱动任务；有向声望影响价格与态度；确定性规则结算的战斗系统
+- **自由智能体大脑（`WX_AGENT_BRAIN`）** —— 移植 AI Town 式的角色大脑（决策 / 对话 / 记忆 / 反思），LLM 只产意图、经命令与规则落地权威状态
+- **"活小镇"社交深度** —— 角色作息计划、性格特质（Trait）、情绪（Mood）聚合与阈值化后果、关系系统（陌生人 / 熟人 / 朋友 / 恋人 / 仇人）、八卦传播、导演系统（RimWorld Storyteller 式戏剧编排，含关系冲突/和解主题事件）
+- **网格世界一键生成管线** —— 一句话 → LLM 世界/角色设计 → 结构先行的碰撞真值 → 条件化出图 → 完整可玩 bundle，支持多主题、多风格
+- **运行时新增角色** —— 一句话人设扩写，结合既有世界观/势力自动融入，自动生成精灵图，重启后持久化
+
+完整 Phase 路线图、每个 Phase 的规格与验收出口见 [`PHASES.md`](./PHASES.md)；工程纪律见 [`CLAUDE.md`](./CLAUDE.md)。
+
+克隆本 fork：
+```bash
+git clone https://github.com/Yi-111-a/WorldX.git
+```
+
+> 以下"快速开始"章节沿用上游 WorldX 的运行方式，本 fork 在其之上运行，无需额外配置。
+
 ## 快速开始
 
 ### 前置条件
@@ -79,7 +101,7 @@ AI 角色们会在这个世界里自主生活：他们做决策、与场景交�
 想先看看效果？项目内置了两个预生成的世界，配置 **世界驱动** 模型的大模型即可运行。
 
 ```bash
-git clone https://github.com/YGYOOO/WorldX.git
+git clone https://github.com/Yi-111-a/WorldX.git
 cd WorldX
 cp .env.example .env
 # 编辑 .env —— 只填 SIMULATION_* 三行即可
@@ -275,6 +297,11 @@ WorldX/
 ├── shared/               # 共享工具（结构化输出解析）
 ├── library/worlds/       # 内置示例世界
 ├── output/worlds/        # 你生成的世界
+├── spec/                 # 本 fork 的规格文档（Requirement ID → 验收标准）
+├── harness/              # 追踪矩阵 + 离线验证门禁
+├── evidence/             # 每个 Phase 的真实运行证据
+├── docs/adr/             # 架构决策记录
+├── PHASES.md             # 本 fork 的 Phase 路线图（单一真相）
 └── .env.example          # 配置模板
 ```
 

@@ -17,3 +17,6 @@ library/worlds/*/timelines/
 
 # 真实出图产物（大文件，不入库）
 output/real-maps/
+
+# 本地代码图谱工具产物（graphify，非本仓库源码，不入库）
+graphify-out/
