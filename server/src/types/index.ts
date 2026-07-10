@@ -12,6 +12,8 @@ export type {
   ObjectRuntimeState,
   WorldGlobalEntry,
   WorldConfig,
+  WorldFactionConfig,
+  WorldMetadataConfig,
 } from "./world.js";
 
 export type {

@@ -176,6 +176,7 @@
     "subtitle": "Inject events or memories into the world. Characters will perceive these changes via LLM.",
     "tabBroadcast": "Broadcast",
     "tabWhisper": "Whisper / Dream",
+    "tabAddCharacter": "Add Character",
     "broadcastContent": "Broadcast content",
     "broadcastPlaceholder": "e.g. A sudden downpour drenches the entire area…",
     "scopeLabel": "Scope",
@@ -213,7 +214,15 @@
     "presetWind": "Fierce gale",
     "presetWindContent": "A fierce wind sweeps through, scattering objects everywhere.",
     "presetBirds": "Eerie flock",
-    "presetBirdsContent": "A flock of dark birds circles overhead, lingering as if watching something."
+    "presetBirdsContent": "A flock of dark birds circles overhead, lingering as if watching something.",
+    "addCharacterBlurbLabel": "One-line persona (will be woven into the current world/factions)",
+    "addCharacterPlaceholder": "e.g. A quiet blacksmith, once a soldier in his youth, now just wants a peaceful life…",
+    "addCharacterSubmit": "Create character",
+    "addCharacterSuccess": "Character \"{{name}}\" ({{id}}) created",
+    "spriteGenerating": "Generating sprite…",
+    "spriteDone": "Sprite generated",
+    "spriteFailed": "Sprite generation failed (character was still created, using placeholder rendering)",
+    "spriteSkipped": "Character created (no image generation configured, using placeholder rendering)"
   },
   "sandbox": {
     "title": "Sandbox Chat",

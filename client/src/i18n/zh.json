@@ -176,6 +176,7 @@
     "subtitle": "向世界注入事件或记忆。LLM 会让角色「感知到」这些改变。",
     "tabBroadcast": "世界广播",
     "tabWhisper": "耳语/托梦",
+    "tabAddCharacter": "添加角色",
     "broadcastContent": "广播内容",
     "broadcastPlaceholder": "例：天空忽然下起倾盆大雨……",
     "scopeLabel": "范围",
@@ -213,7 +214,15 @@
     "presetWind": "狂风大作",
     "presetWindContent": "狂风忽然席卷而来，外面的东西被吹得到处都是。",
     "presetBirds": "诡异鸟群",
-    "presetBirdsContent": "一群黑色的鸟在空中盘旋，久久不散，像是在盯着什么。"
+    "presetBirdsContent": "一群黑色的鸟在空中盘旋，久久不散，像是在盯着什么。",
+    "addCharacterBlurbLabel": "一句话人设（会融入当前世界观/势力）",
+    "addCharacterPlaceholder": "例：一个沉默寡言的铁匠，年轻时当过兵，如今只想安稳过日子……",
+    "addCharacterSubmit": "创建角色",
+    "addCharacterSuccess": "角色「{{name}}」（{{id}}）已创建",
+    "spriteGenerating": "精灵图生成中…",
+    "spriteDone": "精灵图已生成",
+    "spriteFailed": "精灵图生成失败（角色本身已创建，暂用占位渲染）",
+    "spriteSkipped": "角色已创建（未配置图像生成，使用占位渲染）"
   },
   "sandbox": {
     "title": "架空对话",

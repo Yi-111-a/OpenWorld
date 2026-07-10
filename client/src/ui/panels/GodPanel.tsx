@@ -4,7 +4,10 @@ import { useTranslation } from "react-i18next";
 import { apiClient } from "../services/api-client";
 import type { CharacterInfo } from "../../types/api";
 
-type TabKey = "broadcast" | "whisper";
+type TabKey = "broadcast" | "whisper" | "addCharacter";
+
+const SPRITE_POLL_INTERVAL_MS = 3000;
+const SPRITE_POLL_MAX_ATTEMPTS = 10;
 
 const PRESET_CARD_KEYS = [
   { emoji: "☔", labelKey: "god.presetRain", contentKey: "god.presetRainContent", tone: "tense" },
@@ -31,6 +34,9 @@ export function GodPanel({ onClose }: { onClose: () => void }) {
   const [whisperContent, setWhisperContent] = useState("");
   const [whisperImportance, setWhisperImportance] = useState(8);
   const [whisperType, setWhisperType] = useState<"observation" | "dream" | "reflection" | "experience">("observation");
+
+  const [addCharBlurb, setAddCharBlurb] = useState("");
+  const [spriteStatusKey, setSpriteStatusKey] = useState<string | null>(null);
 
   useEffect(() => {
     apiClient
@@ -107,6 +113,57 @@ export function GodPanel({ onClose }: { onClose: () => void }) {
     }
   };
 
+  // WX-ADDCHAR-REQ-005（spec/032 §5）：最多轮询 SPRITE_POLL_MAX_ATTEMPTS 次，每次间隔
+  // SPRITE_POLL_INTERVAL_MS；超过上限即静默停止（最终一致，不报错）。
+  const pollSpriteStatus = (characterId: string, attempt: number) => {
+    setTimeout(() => {
+      apiClient
+        .getSpriteStatus(characterId)
+        .then((res) => {
+          if (res.status === "done") {
+            setSpriteStatusKey("god.spriteDone");
+            return;
+          }
+          if (res.status === "failed") {
+            setSpriteStatusKey("god.spriteFailed");
+            return;
+          }
+          if (attempt < SPRITE_POLL_MAX_ATTEMPTS) {
+            pollSpriteStatus(characterId, attempt + 1);
+          }
+        })
+        .catch((err) => {
+          console.warn("[GodPanel] sprite status poll failed", err);
+        });
+    }, SPRITE_POLL_INTERVAL_MS);
+  };
+
+  const doAddCharacter = async () => {
+    if (busy) return;
+    const trimmed = addCharBlurb.trim();
+    if (!trimmed) {
+      showFlash("err", t("god.emptyContent"));
+      return;
+    }
+    setBusy(true);
+    setSpriteStatusKey(null);
+    try {
+      const resp = await apiClient.addCharacter({ blurb: trimmed });
+      showFlash("ok", t("god.addCharacterSuccess", { name: resp.name, id: resp.id }));
+      setAddCharBlurb("");
+      if (resp.spriteJob === "triggered") {
+        setSpriteStatusKey("god.spriteGenerating");
+        pollSpriteStatus(resp.id, 1);
+      } else {
+        setSpriteStatusKey("god.spriteSkipped");
+      }
+    } catch (err) {
+      showFlash("err", t("god.failedPrefix", { error: err instanceof Error ? err.message : String(err) }));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div style={backdropStyle} onClick={onClose}>
       <div style={panelStyle} onClick={(e) => e.stopPropagation()}>
@@ -122,13 +179,17 @@ export function GodPanel({ onClose }: { onClose: () => void }) {
         </div>
 
         <div style={tabsStyle}>
-          {(["broadcast", "whisper"] as TabKey[]).map((key) => (
+          {(["broadcast", "whisper", "addCharacter"] as TabKey[]).map((key) => (
             <button
               key={key}
               onClick={() => setTab(key)}
               style={tabBtnStyle(tab === key)}
             >
-              {key === "broadcast" ? t("god.tabBroadcast") : t("god.tabWhisper")}
+              {key === "broadcast"
+                ? t("god.tabBroadcast")
+                : key === "whisper"
+                  ? t("god.tabWhisper")
+                  : t("god.tabAddCharacter")}
             </button>
           ))}
         </div>
@@ -251,6 +312,22 @@ export function GodPanel({ onClose }: { onClose: () => void }) {
               </button>
             </div>
           )}
+
+          {tab === "addCharacter" && (
+            <div style={sectionStyle}>
+              <label style={labelStyle}>{t("god.addCharacterBlurbLabel")}</label>
+              <textarea
+                value={addCharBlurb}
+                onChange={(e) => setAddCharBlurb(e.target.value)}
+                placeholder={t("god.addCharacterPlaceholder")}
+                rows={4}
+                style={textareaStyle}
+              />
+              <button onClick={doAddCharacter} disabled={busy} style={primaryBtnStyle(busy)}>
+                {busy ? t("god.sending") : t("god.addCharacterSubmit")}
+              </button>
+            </div>
+          )}
         </div>
 
         {flash && (
@@ -264,6 +341,10 @@ export function GodPanel({ onClose }: { onClose: () => void }) {
           >
             {flash.text}
           </div>
+        )}
+
+        {tab === "addCharacter" && spriteStatusKey && (
+          <div style={spriteStatusStyle}>{t(spriteStatusKey)}</div>
         )}
       </div>
     </div>
@@ -385,6 +466,12 @@ const flashStyle: CSSProperties = {
   padding: "8px 12px",
   borderRadius: 8,
   fontSize: 12,
+};
+
+const spriteStatusStyle: CSSProperties = {
+  margin: "-6px 14px 14px",
+  fontSize: 11,
+  opacity: 0.7,
 };
 
 function tabBtnStyle(active: boolean): CSSProperties {

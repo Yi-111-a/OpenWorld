@@ -2576,6 +2576,76 @@
         "test/mental-break.test.ts"
       ],
       "evidence": []
+    },
+    {
+      "id": "WX-ADDCHAR-REQ-001",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-ADDCHAR-AC-001"
+      ],
+      "tasks": [
+        "TASK-P32-001"
+      ],
+      "tests": [
+        "test/character-expand.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-ADDCHAR-REQ-002",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-ADDCHAR-AC-002"
+      ],
+      "tasks": [
+        "TASK-P32-002"
+      ],
+      "tests": [
+        "test/character-manager-add.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-ADDCHAR-REQ-003",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-ADDCHAR-AC-003"
+      ],
+      "tasks": [
+        "TASK-P32-003"
+      ],
+      "tests": [
+        "test/character-add-api.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-ADDCHAR-REQ-004",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-ADDCHAR-AC-004"
+      ],
+      "tasks": [
+        "TASK-P32-004"
+      ],
+      "tests": [
+        "test/character-sprite-job.test.ts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "WX-ADDCHAR-REQ-005",
+      "status": "implemented",
+      "acceptanceCriteria": [
+        "WX-ADDCHAR-AC-005"
+      ],
+      "tasks": [
+        "TASK-P32-005"
+      ],
+      "tests": [
+        "client/src/ui/panels/__tests__/GodPanel-addCharacter.test.tsx"
+      ],
+      "evidence": []
     }
   ]
 }

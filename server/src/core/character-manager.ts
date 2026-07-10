@@ -34,67 +34,107 @@ export class CharacterManager {
     const occupiedPointIds = new Set<string>();
     const spawnSeedSalt = `init:${Date.now().toString(36)}`;
     for (const profile of profiles) {
-      const state = buildInitialCharacterState(
-        profile,
-        this.worldManager,
-        occupiedPointIds,
-        spawnSeedSalt,
-      );
+      this.initializeOneCharacter(profile, occupiedPointIds, spawnSeedSalt);
+    }
+  }
+
+  /**
+   * WX-ADDCHAR-REQ-002（spec/032 §2）—— 非行为改变重构：抽出 `initialize()` 原内联循环体，
+   * 供 `initialize()`（批量、共享同一 occupiedPointIds/spawnSeedSalt）与 `addProfile()`
+   * （单个、独立 occupiedPointIds/spawnSeedSalt）复用，逻辑与重构前逐字节一致。
+   * 落生成的出生点（若有）写回调用方传入的 `occupiedPointIds`，供批量循环里下一个角色
+   * 避让本角色抢到的锚点。
+   */
+  private initializeOneCharacter(
+    profile: CharacterProfile,
+    occupiedPointIds: Set<string>,
+    spawnSeedSalt: string,
+  ): void {
+    const state = buildInitialCharacterState(
+      profile,
+      this.worldManager,
+      occupiedPointIds,
+      spawnSeedSalt,
+    );
+    if (state.mainAreaPointId) {
+      occupiedPointIds.add(state.mainAreaPointId);
+    }
+    charStateStore.initCharacterState(state);
+
+    for (const initMem of profile.initialMemories) {
+      if (
+        memoryStore.hasMemory(
+          profile.id,
+          initMem.type,
+          initMem.content,
+          1,
+          0,
+        )
+      ) {
+        continue;
+      }
+
+      this.memoryManager.addMemory({
+        characterId: profile.id,
+        type: initMem.type,
+        content: initMem.content,
+        gameTime: { day: 1, tick: 0 },
+        importance: initMem.importance,
+        emotionalValence: initMem.emotionalValence,
+        emotionalIntensity: initMem.emotionalIntensity,
+        relatedCharacters: initMem.relatedCharacters,
+        relatedLocation: initMem.relatedLocation,
+        relatedObjects: initMem.relatedObjects,
+        tags: initMem.tags,
+      });
+    }
+
+    if (profile.backstory) {
+      const backstoryMemContent = profile.backstory;
+      if (
+        !memoryStore.hasMemory(profile.id, "experience", backstoryMemContent, 1, 0)
+      ) {
+        this.memoryManager.addMemory({
+          characterId: profile.id,
+          type: "experience",
+          content: backstoryMemContent,
+          gameTime: { day: 1, tick: 0 },
+          importance: 8,
+          emotionalValence: 0,
+          emotionalIntensity: 3,
+          relatedCharacters: [],
+          relatedLocation: profile.startPosition,
+          relatedObjects: [],
+          tags: ["backstory"],
+        });
+      }
+    }
+  }
+
+  /**
+   * WX-ADDCHAR-REQ-002（spec/032 §2）—— 运行时新增角色：把 profile 加入内存态 Map、
+   * 算出生位置（避让所有既有角色*当前*占用的 mainAreaPointId，而不是重放各自的初始出生点——
+   * 既有角色可能早已因模拟走动离开了出生点，用"当前占用点"集合能更准确地避免新角色刚出生
+   * 就和某个正在原地的角色叠在一起）、初始化角色状态行 + 写入初始记忆/背景记忆。
+   * 不落盘、不发事件、不触碰任何既有角色的状态——这三件事分别由 `writeCharacterProfile`
+   * （config-loader.ts）、调用方（API 路由，spec/032 §3）、"只读其它角色的状态、只写自己的
+   * 状态行"这条不变量负责。
+   */
+  addProfile(profile: CharacterProfile, opts?: { mapId?: string | null }): void {
+    if (opts && opts.mapId !== undefined) {
+      profile.mapId = opts.mapId;
+    }
+
+    const occupiedPointIds = new Set<string>();
+    for (const existing of this.getAllProfiles()) {
+      const state = charStateStore.getCharacterState(existing.id);
       if (state.mainAreaPointId) {
         occupiedPointIds.add(state.mainAreaPointId);
       }
-      charStateStore.initCharacterState(state);
-
-      for (const initMem of profile.initialMemories) {
-        if (
-          memoryStore.hasMemory(
-            profile.id,
-            initMem.type,
-            initMem.content,
-            1,
-            0,
-          )
-        ) {
-          continue;
-        }
-
-        this.memoryManager.addMemory({
-          characterId: profile.id,
-          type: initMem.type,
-          content: initMem.content,
-          gameTime: { day: 1, tick: 0 },
-          importance: initMem.importance,
-          emotionalValence: initMem.emotionalValence,
-          emotionalIntensity: initMem.emotionalIntensity,
-          relatedCharacters: initMem.relatedCharacters,
-          relatedLocation: initMem.relatedLocation,
-          relatedObjects: initMem.relatedObjects,
-          tags: initMem.tags,
-        });
-      }
-
-      if (profile.backstory) {
-        const backstoryMemContent = profile.backstory;
-        if (
-          !memoryStore.hasMemory(profile.id, "experience", backstoryMemContent, 1, 0)
-        ) {
-          this.memoryManager.addMemory({
-            characterId: profile.id,
-            type: "experience",
-            content: backstoryMemContent,
-            gameTime: { day: 1, tick: 0 },
-            importance: 8,
-            emotionalValence: 0,
-            emotionalIntensity: 3,
-            relatedCharacters: [],
-            relatedLocation: profile.startPosition,
-            relatedObjects: [],
-            tags: ["backstory"],
-          });
-        }
-      }
     }
 
+    this.profiles.set(profile.id, profile);
+    this.initializeOneCharacter(profile, occupiedPointIds, `add:${profile.id}`);
   }
 
   getProfile(charId: string): CharacterProfile {

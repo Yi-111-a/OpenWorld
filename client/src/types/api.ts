@@ -297,6 +297,20 @@ export interface QuestActionResult {
   quests?: QuestInfo[];
 }
 
+// 运行时新增角色（WX-ADDCHAR-REQ-003/004/005，spec/032）
+export interface AddCharacterResult {
+  id: string;
+  name: string;
+  role: string;
+  factionId?: string;
+  spriteJob: "triggered" | "skipped";
+}
+
+export interface SpriteStatusResult {
+  status: "none" | "generating" | "done" | "failed";
+  error?: string;
+}
+
 export interface LocationInfo {
   id: string;
   name: string;

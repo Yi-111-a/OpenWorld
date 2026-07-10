@@ -266,6 +266,18 @@ export const apiClient = {
     return postJSON("/god/whisper", params);
   },
 
+  // 运行时新增角色（WX-ADDCHAR-REQ-003/005，spec/032）
+  addCharacter(params: {
+    blurb: string;
+    mapId?: string;
+  }): Promise<import("../../types/api").AddCharacterResult> {
+    return postJSON("/characters", params);
+  },
+
+  getSpriteStatus(id: string): Promise<import("../../types/api").SpriteStatusResult> {
+    return fetchJSON(`/characters/${encodeURIComponent(id)}/sprite-status`);
+  },
+
   sandboxChatStart(params: {
     characterId: string;
     userIdentity?: string;

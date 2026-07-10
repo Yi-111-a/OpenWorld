@@ -29,7 +29,13 @@ export type SimEventType =
   // WX-MOOD-REQ-002（spec/031 §4，重度阈值）—— mood 跌破 extreme 阈值时的一次性"当众爆发"事件。
   // 镜像 director.ts 的 event_triggered 注入写法（直接 eventStore.appendEvent + addMemory，
   // 不经 HTTP、不新建执行引擎）；触发与否是确定性阈值判断，不由 LLM 决定（WX-SEC-REQ-001）。
-  | "mental_break_triggered";
+  | "mental_break_triggered"
+  // WX-ADDCHAR-REQ-002/003（spec/032）—— 运行时新增角色：一次性事件，标记某角色由
+  // `POST /api/characters` 在运行中途创建（区别于世界初始化时就存在的角色）。由 API 路由
+  // （§3）在 `CharacterManager.addProfile()` 成功后 append，`addProfile` 本身不发事件
+  // （保持"内存+落盘"纯操作与"发不发事件"两件事分工，镜像 mental-break.ts 与
+  // simulation-engine.ts 的既有分工）。
+  | "character_added";
 
 export interface SimulationEvent {
   id: string;

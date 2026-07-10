@@ -72,6 +72,68 @@ export function loadCharacterProfiles(): CharacterProfile[] {
   throw new Error("Characters directory not found");
 }
 
+/** WX-ADDCHAR-REQ-002（spec/032 §2）—— `characters-index.json` 里一条记录的形状。 */
+export interface CharacterIndexEntry {
+  id: string;
+  name: string;
+  mapId: string | null;
+}
+
+function charactersIndexPath(worldDir: string): string {
+  return path.join(worldDir, "config", "characters", "characters-index.json");
+}
+
+/**
+ * 读 `<worldDir>/config/characters/characters-index.json`（造世界生成器落盘的
+ * `[{id,name,mapId}]` 形状，如 `output/worlds/lotr-gate/config/characters/characters-index.json`）。
+ * 文件不存在/解析失败/形状不是数组 → 空数组，不抛（旧世界/手写 fixture 没有这个文件很正常，
+ * `writeCharacterProfile` 据此从零新建）。
+ */
+export function readCharactersIndex(worldDir: string): CharacterIndexEntry[] {
+  const filePath = charactersIndexPath(worldDir);
+  if (!fs.existsSync(filePath)) return [];
+  try {
+    const raw = JSON.parse(fs.readFileSync(filePath, "utf-8")) as unknown;
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((e): e is Record<string, unknown> => !!e && typeof e === "object")
+      .map((e) => ({
+        id: typeof e.id === "string" ? e.id : "",
+        name: typeof e.name === "string" ? e.name : "",
+        mapId: typeof e.mapId === "string" ? e.mapId : null,
+      }))
+      .filter((e) => e.id.length > 0);
+  } catch {
+    // 损坏的 JSON → 视为无索引，不抛（与 loadRelationshipSeed 同款优雅降级）。
+    return [];
+  }
+}
+
+/**
+ * WX-ADDCHAR-REQ-002（spec/032 §2）—— 落盘运行时新增的角色：写
+ * `config/characters/<id>.json`，并原子式（读出、去重 push、整体写回）更新
+ * `config/characters-index.json`。不改动任何既有角色文件（只追加，AC-002d 回归断言）。
+ * 纯 I/O，不做人设/势力校验（校验已在 character-expand.ts / CharacterManager.addProfile 完成）。
+ */
+export function writeCharacterProfile(worldDir: string, profile: CharacterProfile): void {
+  const charDir = path.join(worldDir, "config", "characters");
+  fs.mkdirSync(charDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(charDir, `${profile.id}.json`),
+    JSON.stringify(profile, null, 2),
+    "utf-8",
+  );
+
+  const index = readCharactersIndex(worldDir);
+  const withoutSelf = index.filter((e) => e.id !== profile.id);
+  withoutSelf.push({ id: profile.id, name: profile.name, mapId: profile.mapId ?? null });
+  fs.writeFileSync(
+    charactersIndexPath(worldDir),
+    JSON.stringify(withoutSelf, null, 2),
+    "utf-8",
+  );
+}
+
 /**
  * WX-FLAVOR-REQ-002 — 可选 `<worldDir>/config/personas.json`：
  * `{ npcId: PersonaCard }`。文件不存在/解析失败/结构不是普通对象 → 返回空 Map，
@@ -212,7 +274,14 @@ export function reloadConfigs(): void {
   cachedPromptTemplates.clear();
 }
 
-function normalizeCharacterProfile(
+/**
+ * WX-ADDCHAR-REQ-003（spec/032 §3）—— 导出既有的规整/校验逻辑，让运行时新增角色
+ * （`POST /api/characters`）能用与"重启后从磁盘加载"完全同一套规整规则构造内存态
+ * `CharacterProfile`，保证 addProfile() 当时的内存对象与之后 loadCharacterProfiles()
+ * 重新读盘得到的对象字段一致（AC-002b："重新 loadCharacterProfiles() 能读到新角色"）。
+ * 此前为模块私有函数，只被 loadCharacterProfiles() 调用；导出不改变其行为。
+ */
+export function normalizeCharacterProfile(
   raw: any,
   personaCards?: Map<string, PersonaCard>,
 ): CharacterProfile | null {

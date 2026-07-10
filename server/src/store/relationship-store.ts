@@ -255,6 +255,40 @@ export function loadRelationshipSeed(worldDir: string | null | undefined): SeedR
   }
 }
 
+// ---------------------------------------------------------------------------
+// 运行时新增角色·关系播种（WX-ADDCHAR-REQ-002，spec/032 §2）。
+// ---------------------------------------------------------------------------
+
+/**
+ * 检查 (fromId,toId) 方向是否已有关系行（不判定其数值/标签，只判定"存在与否"）。
+ */
+function hasRelationshipRow(fromId: string, toId: string): boolean {
+  const row = getDb()
+    .prepare(`SELECT 1 FROM relationships WHERE from_id = ? AND to_id = ?`)
+    .get(fromId, toId);
+  return !!row;
+}
+
+/**
+ * WX-ADDCHAR-REQ-002 — 新角色与每一个既有角色之间双向播种"陌生人"（affinity/familiarity
+ * 均为 0，label 不固定）中性关系行，避免关系图/冷却计算遇到"某一方没有关系记录"的未定义行为
+ * （spec/032 背景红线："不产生孤立数据"）。幂等：某个方向已有记录（无论数值如何，哪怕是
+ * 已被事件累积过的行）就跳过那个方向，不覆盖。`existingIds` 里出现 `newId` 自身会被跳过
+ * （不给自己建关系）。
+ */
+export function seedNeutralRelationships(newId: string, existingIds: string[]): void {
+  for (const otherId of existingIds) {
+    if (otherId === newId) continue;
+
+    if (!hasRelationshipRow(newId, otherId)) {
+      upsertRelationship(DEFAULT_ROW(newId, otherId));
+    }
+    if (!hasRelationshipRow(otherId, newId)) {
+      upsertRelationship(DEFAULT_ROW(otherId, newId));
+    }
+  }
+}
+
 /**
  * WX-REL-REQ-004 — 幂等播种：对每条种子记录，若 (fromId,toId) 尚无记录则写入；
  * 已有记录（重启后或已被事件累积过）**不覆盖**（防止重复播种冲掉运行期累积）。
