@@ -32,14 +32,20 @@ That's all it takes. OpenWorld handles the rest.
 
 ## Highlights
 
-- **One-sentence world creation** — describe any scenario and watch it materialize; AI-generated maps & characters, matched to your description, not templates
+### 🗺️ Generate a world of any scale from one sentence
+Not template assembly — a full pipeline: one sentence → LLM world/character design → structure-first collision ground truth → conditioned art generation → a fully playable bundle. Supports arbitrary N×N grid worlds, with **no hardcoded grid-size limit at the architecture level** (the only limit is generation time and local compute, not the design), across multiple themes and styles. Large worlds can be baked as a single image and sliced into seamless tiles — what you see is exactly what you can walk on.
+
+### 💰 A complete economy / stats / quest / reputation system
+Every character has an independent wallet and inventory, and can buy/sell at shops. Health and stamina drive real character needs. NPCs emergently generate delegated quests (deliver an item, pass a message, gather info…) driven by their **memory system**, with rewards and persisted state. Directional reputation actually shapes how NPCs price and treat you — someone who remembers you reacts very differently from a total stranger. A deterministic, rule-resolved combat system rounds it out. This isn't just a pretty world — it's one you can actually survive, trade, and adventure in.
+
+### 🏘️ Living-town-level social depth
+Characters aren't isolated NPCs shouting into the void independently: they have **daily schedules** (where they are and what they're doing at any given time), **personality traits** that shape dialogue tone and decision tendencies, **mood** that aggregates from experience and produces real consequences once it crosses a threshold (e.g. a mental break), a five-tier **relationship state machine** (stranger → acquaintance → friend/lover/enemy) that evolves through interaction and in turn affects prices and cooldowns, **gossip** that propagates between characters, and a **director system** watching relationships and mood across the whole town, actively orchestrating dramatic beats like conflict and reconciliation — so the story isn't random noise, it's tense, emergent narrative.
+
+### 👤 Characters can be added anytime, with no theoretical ceiling
+A world isn't frozen once generated. You can add a new character mid-simulation with a single sentence — the system expands it into a full persona, weaves it naturally into the existing worldview and factions, auto-generates sprites, and persists it across restarts. Likewise, **character count and world size are just runtime parameters — there's no hardcoded ceiling at the architecture level**; how big a world you can carry is purely a function of how much generation cost you're willing to spend.
+
+### Other capabilities
 - **Free movement / possess any character** — real-time WASD movement + click-to-path; single-click for the character panel, double-click to possess, double-click again to release; possessed characters coexist with the rest of the AI-driven simulation
-- **Multi-map generation + seamless traversal** — edge doors and a world map for switching between maps; supports large seamless worlds baked as one image and sliced into tiles
-- **Autonomous agent simulation** — characters make decisions, form relationships, hold conversations, and remember past events to shape distinct behavior patterns
-- **Economy / stats / quests / reputation / combat** — per-character wallet and inventory, shops; health and stamina; emergent memory-driven NPC quests; directional reputation that shapes prices and attitudes; deterministic rule-resolved combat
-- **Living-town social depth** — daily schedules, personality traits, mood aggregation with tiered consequences, a relationship system (stranger / acquaintance / friend / lover / enemy), gossip propagation, and a director system that orchestrates dramatic beats (including relationship conflict/reconciliation arcs)
-- **One-shot grid-world generation pipeline** — one sentence → LLM world/character design → structure-first collision ground truth → conditioned art generation → a fully playable bundle, across multiple themes and styles
-- **Runtime character creation** — expand a one-line persona into a full character that's woven into the existing worldview/factions, with auto-generated sprites, persisted across restarts
 - **God mode** — broadcast events, edit character profiles/memories, run sandbox chats with characters, and observe emergent developments
 - **Timeline system** — branch, replay, and compare different simulation runs
 - **Bilingual UI** — Chinese / English interface with one-click switching
