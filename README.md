@@ -1,9 +1,8 @@
 <p align="center">
-  <img src="docs/logo.png" alt="WorldX logo:d" width="200" />
+  <strong>OpenWorld</strong>
 </p>
 <p align="center">
-  <!-- <h1 align="center">WorldX</h1> -->
-  <p align="center"><strong>一句话，生成一个鲜活的 AI 世界。</strong></p>
+  <strong>一句话，生成一个鲜活的 AI 世界。</strong>
 </p>
 
 <p align="center">
@@ -15,7 +14,6 @@
   <img src="https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js&logoColor=white" alt="Node.js 18+">
   <img src="https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
   <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black" alt="React 19">
-  <img src="https://img.shields.io/badge/Phaser-3-cdf0e8?logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTEyIDJMMiAyMmgyMEwxMiAyeiIgZmlsbD0iIzMzMyIvPjwvc3ZnPg==" alt="Phaser 3">
   <img src="https://img.shields.io/badge/Status-Alpha-orange" alt="Alpha">
   <img src="https://img.shields.io/badge/PRs-Welcome-brightgreen.svg" alt="PRs Welcome">
 </p>
@@ -26,68 +24,33 @@
 
 ---
 
-说出你的要求，**WorldX** 会为你构筑一个完整的虚拟世界。
+说出你的要求，**OpenWorld** 会为你构筑一个完整的虚拟世界。
 AI 角色们会在这个世界里自主生活：他们做决策、与场景交互、建立关系、开展对话、记忆并思考，涌现出没人提前写好剧本的故事。
-你也可以作为"上帝"随时介入 —— 注入事件、编辑角色记忆或人格，看整个世界因此走向何方。你也能与任意角色展开一场架空对话。
+你也可以作为"上帝"随时介入 —— 注入事件、编辑角色记忆或人格，看整个世界因此走向何方；也能自由移动、附身任意角色，亲自走进这个世界，与任意角色展开一场架空对话。
 
 > "北宋汴京的夜市街，有算命的、当铺掌柜、小偷、捕快，还有一个穿越来的现代人"
 
-只需要这一句话，剩下的交给 WorldX。
-<table>
-<tr>
-<td align="center" valign="top" width="50%"><img src="docs/screenshot1.png" alt="WorldX: one-sentence world creation interface" width="400"/></td>
-<td align="center" valign="top" width="50%"><img src="docs/screenshot2.png" alt="WorldX: pixel world simulation with character dialogue sidebar" width="400"/></td>
-</tr>
-<tr>
-<td align="center" valign="top" width="50%"><img src="docs/screenshot3.png" alt="WorldX: pixel world simulation with character dialogue sidebar" width="400"/></td>
-<td align="center" valign="top" width="50%"><img src="docs/screenshot2_en.png" alt="WorldX: one-sentence world creation interface" width="400"/></td>
-</tr>
-</table>
-
-<p align="center">
-  <a href="https://www.bilibili.com/video/BV1HNosBLEE5">
-    <img src="https://img.shields.io/badge/📺_观看演示视频-Bilibili-00A1D6?logo=bilibili&logoColor=white&style=for-the-badge" alt="Bilibili Demo Video">
-  </a>
-</p>
-
-欢迎大家尝试并分享自己构建的世界😄
+只需要这一句话，剩下的交给 OpenWorld。
 
 ## 特性
 
-- **一句话创造世界** —— 描述任何场景，看着它变为现实
-- **AI 生成地图与角色** —— 任何风格，完全按照你的要求生成，不是模板拼接
-- **自主 Agent 驱动** —— 生成的世界中，角色自主决策、建立关系、展开对话
-- **记忆与人格** —— 角色记住过去的经历，并据此形成独特的行为模式
-- **多日演化** —— 支持跨越昼夜循环持续演进
+- **一句话创造世界** —— 描述任何场景，看着它变为现实，AI 生成地图与角色，完全按照你的要求，不是模板拼接
+- **自由移动 / 附身任意角色** —— WASD 实时移动 + 点击寻路；单击看人物面板、双击接管、再双击释放；被控角色照常与其余 AI 角色共存模拟
+- **多地图生成 + 无缝穿行** —— 边缘门 + 世界地图两种切图方式；支持整图一次出图、等分切块、无缝拼接的大世界
+- **自主 Agent 驱动** —— 角色自主决策、建立关系、展开对话，记忆过去的经历并据此形成独特的行为模式
+- **经济 / 数值 / 任务 / 声望 / 战斗** —— 每角色独立钱包与物品库、商铺买卖；生命值与体力两条数值；NPC 委托的涌现式记忆驱动任务；有向声望影响价格与态度；确定性规则结算的战斗系统
+- **"活小镇"社交深度** —— 角色作息计划、性格特质（Trait）、情绪（Mood）聚合与阈值化后果、关系系统（陌生人 / 熟人 / 朋友 / 恋人 / 仇人）、八卦传播、导演系统（戏剧化事件编排，含关系冲突/和解主题事件）
+- **网格世界一键生成管线** —— 一句话 → LLM 世界/角色设计 → 结构先行的碰撞真值 → 条件化出图 → 完整可玩 bundle，支持多主题、多风格
+- **运行时新增角色** —— 一句话人设扩写，结合既有世界观/势力自动融入，自动生成精灵图，重启后持久化
 - **上帝模式** —— 广播事件、编辑角色人设/记忆、与角色开展架空对话，观察世界中涌现出哪些有趣的发展
 - **时间线系统** —— 同一个世界也可孕育多个不同时间线
 - **中英双语** —— 双语支持
 
-<br>   
+<br>
 
 > 🚧 项目当前处于 Alpha 阶段，核心可用，持续优化中
 
-## 关于本 Fork
-
-本仓库是 [YGYOOO/WorldX](https://github.com/YGYOOO/WorldX)（MIT）的 fork，在保留其"一句话生成鲜活 AI 世界 + 精美出图"内核的基础上，
-用**规格 → 任务 → 测试 → 证据 → 追踪矩阵 → 离线全绿门禁**的 Harness 工程纪律，把它继续做成了一个更完整的开放世界模拟：
-
-- **自由移动 / 附身任意角色** —— WASD 实时移动 + 点击寻路；单击看人物面板、双击接管、再双击释放；被控角色照常与其余 AI 角色共存模拟
-- **多地图生成 + 无缝穿行** —— 边缘门 + 世界地图两种切图方式；支持整图一次出图、等分切块、无缝拼接的 2×2 大世界
-- **经济 / 数值 / 任务 / 声望 / 战斗** —— 每角色独立钱包与物品库、商铺买卖；生命值与体力两条数值；NPC 委托的涌现式记忆驱动任务；有向声望影响价格与态度；确定性规则结算的战斗系统
-- **自由智能体大脑（`WX_AGENT_BRAIN`）** —— 移植 AI Town 式的角色大脑（决策 / 对话 / 记忆 / 反思），LLM 只产意图、经命令与规则落地权威状态
-- **"活小镇"社交深度** —— 角色作息计划、性格特质（Trait）、情绪（Mood）聚合与阈值化后果、关系系统（陌生人 / 熟人 / 朋友 / 恋人 / 仇人）、八卦传播、导演系统（RimWorld Storyteller 式戏剧编排，含关系冲突/和解主题事件）
-- **网格世界一键生成管线** —— 一句话 → LLM 世界/角色设计 → 结构先行的碰撞真值 → 条件化出图 → 完整可玩 bundle，支持多主题、多风格
-- **运行时新增角色** —— 一句话人设扩写，结合既有世界观/势力自动融入，自动生成精灵图，重启后持久化
-
 完整 Phase 路线图、每个 Phase 的规格与验收出口见 [`PHASES.md`](./PHASES.md)；工程纪律见 [`CLAUDE.md`](./CLAUDE.md)。
-
-克隆本 fork：
-```bash
-git clone https://github.com/Yi-111-a/WorldX.git
-```
-
-> 以下"快速开始"章节沿用上游 WorldX 的运行方式，本 fork 在其之上运行，无需额外配置。
 
 ## 快速开始
 
@@ -101,8 +64,8 @@ git clone https://github.com/Yi-111-a/WorldX.git
 想先看看效果？项目内置了两个预生成的世界，配置 **世界驱动** 模型的大模型即可运行。
 
 ```bash
-git clone https://github.com/Yi-111-a/WorldX.git
-cd WorldX
+git clone https://github.com/Yi-111-a/OpenWorld.git
+cd OpenWorld
 cp .env.example .env
 # 编辑 .env —— 只填 SIMULATION_* 三行即可
 npm install
@@ -130,7 +93,7 @@ npm run create -- "赛博朋克风格的深夜拉面馆，黑客和仿生人在�
 
 ## 模型配置
 
-WorldX 使用 **4 个模型角色**，各自独立配置。除绘图模型支持 Google AI Studio 原生图片接口外，其余角色均采用 OpenAI 兼容的 `chat/completions` 协议。
+本项目使用 **4 个模型角色**，各自独立配置。除绘图模型支持 Google AI Studio 原生图片接口外，其余角色均采用 OpenAI 兼容的 `chat/completions` 协议。
 
 
 | 角色       | 环境变量前缀          | 用途             | 推荐模型                                      |
@@ -261,18 +224,9 @@ export ALL_PROXY=socks5://127.0.0.1:7890
 npm run dev
 ```
 
-
-
-## 架构  
-<img src="docs/chart1.png"/>
-<img src="docs/chart2.png"/>
-
-## 详细技术介绍
-https://zhuanlan.zhihu.com/p/2032410449854068566
-
 ## 项目结构
 ```
-WorldX/
+OpenWorld/
 ├── orchestrator/         # LLM 驱动的世界设计与配置生成
 │   ├── src/
 │   │   ├── index.mjs           # 管线入口：一句话 → 世界
@@ -297,11 +251,11 @@ WorldX/
 ├── shared/               # 共享工具（结构化输出解析）
 ├── library/worlds/       # 内置示例世界
 ├── output/worlds/        # 你生成的世界
-├── spec/                 # 本 fork 的规格文档（Requirement ID → 验收标准）
+├── spec/                 # 规格文档（Requirement ID → 验收标准）
 ├── harness/              # 追踪矩阵 + 离线验证门禁
 ├── evidence/             # 每个 Phase 的真实运行证据
 ├── docs/adr/             # 架构决策记录
-├── PHASES.md             # 本 fork 的 Phase 路线图（单一真相）
+├── PHASES.md             # Phase 路线图（单一真相）
 └── .env.example          # 配置模板
 ```
 
@@ -315,13 +269,5 @@ npm run create       # 通过命令行直接生成新世界
 - 客户端：`http://localhost:3200`
 - 服务器：`http://localhost:3100`
 
-## 交流群
-<img src="docs/qq_group.jpg" width="200px"/>
-
-
-## 感谢
--  [LinuxDO](https://linux.do/)
-
 ## License
 MIT
-
