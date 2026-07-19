@@ -30,6 +30,13 @@
 
 That's all it takes. OpenWorld handles the rest.
 
+<table>
+<tr>
+<td align="center" width="50%"><img src="docs/demo-explore.gif" alt="OpenWorld: free movement / possessing a character while exploring a generated pixel world" width="420"/><br/><sub>Free movement · possess any character</sub></td>
+<td align="center" width="50%"><img src="docs/demo-living-town.gif" alt="OpenWorld: living-town daily story digest" width="420"/><br/><sub>Living-town emergent narrative · daily digest</sub></td>
+</tr>
+</table>
+
 ## Highlights
 
 ### 🗺️ Generate a world of any scale from one sentence

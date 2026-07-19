@@ -32,6 +32,13 @@ AI 角色们会在这个世界里自主生活：他们做决策、与场景交�
 
 只需要这一句话，剩下的交给 OpenWorld。
 
+<table>
+<tr>
+<td align="center" width="50%"><img src="docs/demo-explore.gif" alt="OpenWorld：自由移动/附身角色，探索生成的像素世界" width="420"/><br/><sub>自由移动 · 附身任意角色</sub></td>
+<td align="center" width="50%"><img src="docs/demo-living-town.gif" alt="OpenWorld：活小镇每日剧情简报" width="420"/><br/><sub>"活小镇"涌现叙事 · 每日剧情简报</sub></td>
+</tr>
+</table>
+
 ## 特性
 
 ### 🗺️ 一句话生成任意规模的世界
